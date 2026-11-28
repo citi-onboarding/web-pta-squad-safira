@@ -1,0 +1,230 @@
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it } from "vitest";
+
+import { CustomerDetail } from "../components/customer-detail";
+import type { CustomerProfile } from "../types/customer";
+import { customerProfile, exemplo } from "./customer-test-data";
+
+function renderDetail(
+  customer: CustomerProfile = customerProfile(),
+  canStartOrders = true,
+) {
+  return render(
+    <MemoryRouter>
+      <CustomerDetail customer={customer} canStartOrders={canStartOrders} />
+    </MemoryRouter>,
+  );
+}
+
+function creditSummary() {
+  return screen.getByRole("region", { name: "Limite disponível" });
+}
+
+describe("CustomerDetail: client data", () => {
+  it("shows the name as the title, status, code, CNPJ, segment, city, salesperson and the way back", () => {
+    renderDetail();
+
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Construtora Exemplo Ltda",
+      }),
+    ).toBeInTheDocument();
+    for (const text of [
+      "Ativo",
+      "C9001",
+      "11.222.333/0001-81",
+      "Construtora",
+      "Recife/PE",
+      "Patrícia Lima",
+    ]) {
+      expect(screen.getAllByText(text).length).toBeGreaterThan(0);
+    }
+    expect(
+      screen.getByRole("link", { name: "Voltar para Clientes" }),
+    ).toHaveAttribute("href", "/clientes");
+  });
+
+  it("shows the salesperson code when there is no name", () => {
+    renderDetail(
+      customerProfile({ vendedorNome: null, codigoVendedor: "V09" }),
+    );
+
+    expect(screen.getByText("V09")).toBeInTheDocument();
+  });
+
+  it("shows when the client data was synchronized, in Recife time", () => {
+    renderDetail();
+
+    expect(screen.getByText("Dados de 27/11/2026 10:00")).toBeInTheDocument();
+  });
+
+  it("omits the data time when there was no synchronization", () => {
+    renderDetail(
+      customerProfile({
+        ultimaSincronizacao: { clientesEm: null, titulosEm: null },
+      }),
+    );
+
+    expect(screen.queryByText(/^Dados de/)).not.toBeInTheDocument();
+  });
+});
+
+describe("CustomerDetail: credit summary (RN-01)", () => {
+  it("shows the available credit and the sum, in reais, as calculated by the back end", () => {
+    renderDetail();
+
+    const summary = creditSummary();
+    expect(within(summary).getByText("R$ 12.000,00")).toBeInTheDocument();
+    expect(within(summary).getByText("R$ 20.000,00")).toBeInTheDocument();
+    expect(within(summary).getByText("R$ 5.000,00")).toBeInTheDocument();
+    expect(within(summary).getByText("R$ 3.000,00")).toBeInTheDocument();
+    for (const label of [
+      "Limite de crédito",
+      "Em aberto",
+      "Vencido",
+      "Disponível",
+    ]) {
+      expect(within(summary).getByText(label)).toBeInTheDocument();
+    }
+  });
+
+  it("never recalculates the available credit", () => {
+    renderDetail(
+      customerProfile({
+        credito: {
+          limiteCreditoCentavos: 2_000_000,
+          emAbertoCentavos: 500_000,
+          vencidoCentavos: 300_000,
+          limiteDisponivelCentavos: 987_654,
+        },
+      }),
+    );
+
+    expect(
+      within(creditSummary()).getByText("R$ 9.876,54"),
+    ).toBeInTheDocument();
+  });
+
+  it("tells in text how much of the limit is used", () => {
+    renderDetail();
+
+    expect(
+      within(creditSummary()).getByText("Usado: 40% do limite"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a client above the limit with a minus sign and in words", () => {
+    renderDetail(
+      customerProfile({
+        credito: {
+          limiteCreditoCentavos: 1_000_000,
+          emAbertoCentavos: 950_000,
+          vencidoCentavos: 300_000,
+          limiteDisponivelCentavos: -250_000,
+        },
+      }),
+    );
+
+    const summary = creditSummary();
+    expect(within(summary).getByText("-R$ 2.500,00")).toBeInTheDocument();
+    expect(within(summary).getByText("Acima do limite")).toBeInTheDocument();
+    expect(
+      within(summary).getByText("Usado: 100% do limite"),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("CustomerDetail: overdue receivables", () => {
+  it("lists number, installment, due date, days overdue and amount", () => {
+    renderDetail();
+
+    const table = screen.getByRole("table", { name: "Títulos vencidos" });
+    const row = within(table).getAllByRole("row")[1];
+    for (const text of [
+      "NF-1201",
+      "2",
+      "17/11/2026",
+      "10 dias",
+      "R$ 3.000,00",
+    ]) {
+      expect(within(row).getByText(text)).toBeInTheDocument();
+    }
+  });
+
+  it("says there is none", () => {
+    renderDetail(customerProfile({ titulosVencidos: [] }));
+
+    expect(screen.getByText("Nenhum título vencido.")).toBeInTheDocument();
+  });
+});
+
+describe("CustomerDetail: actions (RN-02)", () => {
+  it("leads an active client to a new order and to the triage", () => {
+    renderDetail();
+
+    expect(screen.getByRole("link", { name: "+ Novo pedido" })).toHaveAttribute(
+      "href",
+      `/pedidos/novo?cliente=${exemplo.id}`,
+    );
+    expect(
+      screen.getByRole("link", { name: "Subir documento na triagem" }),
+    ).toHaveAttribute("href", `/triagem?cliente=${exemplo.id}`);
+  });
+
+  it.each([
+    [
+      "BLOQUEADO",
+      "Bloqueado",
+      "Cliente bloqueado: não pode receber pedido novo.",
+    ],
+    ["INATIVO", "Inativo", "Cliente inativo: não pode receber pedido novo."],
+  ] as const)(
+    "disables the new order of a %s client and says why",
+    (status, chip, reason) => {
+      renderDetail(customerProfile({ status }));
+
+      expect(
+        screen.getByRole("button", { name: "+ Novo pedido" }),
+      ).toBeDisabled();
+      expect(
+        screen.queryByRole("link", { name: "+ Novo pedido" }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText(reason)).toBeInTheDocument();
+      expect(screen.getAllByText(chip).length).toBeGreaterThan(0);
+    },
+  );
+
+  it("offers no order or triage action to a role that does not create orders", () => {
+    renderDetail(customerProfile(), false);
+
+    expect(screen.queryByText("+ Novo pedido")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Subir documento na triagem"),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("CustomerDetail: reserved blocks", () => {
+  it("shows the client orders block without orders yet", () => {
+    renderDetail();
+
+    expect(
+      screen.getByRole("heading", { name: "Pedidos deste cliente no portal" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Nenhum pedido no portal ainda."),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps a place for the churn risk", () => {
+    renderDetail();
+
+    expect(
+      screen.getByText(
+        "O risco de deixar de comprar aparece aqui quando estiver calculado.",
+      ),
+    ).toBeInTheDocument();
+  });
+});
