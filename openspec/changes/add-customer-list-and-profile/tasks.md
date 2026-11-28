@@ -33,8 +33,8 @@
 
 ## 5. Consolidation
 
-- [ ] 5.0 Give the "Cliente não encontrado." and failure screens a level 1 heading read only by screen readers (found by the `distrilux-ui` review), test first.
-- [ ] 5.1 Developer writes Playwright + axe tests: list, search, profile, blocked client, client not found, and the 390 px width.
+- [x] 5.0 Give the "Cliente não encontrado." and failure screens a level 1 heading read only by screen readers (found by the `distrilux-ui` review), test first.
+- [x] 5.1 Developer writes Playwright + axe tests: list, search, profile, blocked client, client not found, and the 390 px width.
 - [ ] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`.
 - [ ] 5.3 Write `docs/changes/add-customer-list-and-profile.md` using `docs/templates/change.md`, and evaluate whether an ADR is needed.
 - [ ] 5.4 Run `openspec validate add-customer-list-and-profile --strict`.

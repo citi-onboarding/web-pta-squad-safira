@@ -25,6 +25,12 @@ function listAddress(state: unknown): string {
     : `/clientes?${new URLSearchParams({ busca }).toString()}`;
 }
 
+// Without the client's name, the page still needs a title for screen readers;
+// on the screen the message already says what happened.
+function PageTitle() {
+  return <h1 className="sr-only">Ficha do cliente</h1>;
+}
+
 export function CustomerPage() {
   const { id = "" } = useParams();
   const backTo = listAddress(useLocation().state);
@@ -40,6 +46,7 @@ export function CustomerPage() {
   if (customer.isError) {
     return (
       <div className="flex flex-col gap-6">
+        <PageTitle />
         <BackLink to={backTo} label="Clientes" />
         <ErrorState
           message="Não foi possível carregar o cliente. Tente de novo."
@@ -53,6 +60,7 @@ export function CustomerPage() {
   if (customer.data === null) {
     return (
       <div className="flex flex-col gap-6">
+        <PageTitle />
         <BackLink to={backTo} label="Clientes" />
         <EmptyState message="Cliente não encontrado." />
       </div>
