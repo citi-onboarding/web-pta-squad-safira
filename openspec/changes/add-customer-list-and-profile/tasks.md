@@ -35,8 +35,8 @@
 
 - [x] 5.0 Give the "Cliente não encontrado." and failure screens a level 1 heading read only by screen readers (found by the `distrilux-ui` review), test first.
 - [x] 5.1 Developer writes Playwright + axe tests: list, search, profile, blocked client, client not found, and the 390 px width.
-- [ ] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`.
-- [ ] 5.3 Write `docs/changes/add-customer-list-and-profile.md` using `docs/templates/change.md`, and evaluate whether an ADR is needed.
-- [ ] 5.4 Run `openspec validate add-customer-list-and-profile --strict`.
+- [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`.
+- [x] 5.3 Write `docs/changes/add-customer-list-and-profile.md` using `docs/templates/change.md`, and evaluate whether an ADR is needed.
+- [x] 5.4 Run `openspec validate add-customer-list-and-profile --strict`.
 - [ ] 5.5 After BACK-03, BACK-04, and BACK-05 run together locally, sign in as Patrícia and check the task checklist with real data.
 - [ ] 5.6 Open the pull request to `feat/FRONT-02-design-system`.
