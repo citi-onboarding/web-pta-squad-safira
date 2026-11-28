@@ -16,6 +16,10 @@ type CustomerListProps = {
   busca: string;
 };
 
+// Codes, CNPJs and money never break in the middle and use tabular figures
+// (DESIGN.md, "Typography"); the company name takes the line breaks instead.
+const FIGURE = "whitespace-nowrap tabular-nums";
+
 // The profile receives the search, so "← Clientes" returns to it.
 function nameColumn(busca: string): DataTableColumn<CustomerListItem> {
   return {
@@ -41,9 +45,17 @@ const salespersonColumn: DataTableColumn<CustomerListItem> = {
 
 function columnsFor(portfolio: "own" | "all", busca: string) {
   const columns: DataTableColumn<CustomerListItem>[] = [
-    { key: "codigoErp", header: "Código", cell: (c) => c.codigoErp },
+    {
+      key: "codigoErp",
+      header: "Código",
+      cell: (c) => <span className={FIGURE}>{c.codigoErp}</span>,
+    },
     nameColumn(busca),
-    { key: "cnpj", header: "CNPJ", cell: (c) => formatCnpj(c.cnpj) },
+    {
+      key: "cnpj",
+      header: "CNPJ",
+      cell: (c) => <span className={FIGURE}>{formatCnpj(c.cnpj)}</span>,
+    },
     {
       key: "cidade",
       header: "Cidade/UF",
@@ -65,7 +77,11 @@ function columnsFor(portfolio: "own" | "all", busca: string) {
       key: "limiteDisponivel",
       header: "Limite disponível",
       align: "end",
-      cell: (c) => formatMoney(c.limiteDisponivelCentavos),
+      cell: (c) => (
+        <span className={FIGURE}>
+          {formatMoney(c.limiteDisponivelCentavos)}
+        </span>
+      ),
     },
   );
 

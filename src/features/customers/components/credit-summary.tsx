@@ -41,7 +41,7 @@ export function CreditSummary({ credito, className }: CreditSummaryProps) {
 
   return (
     <Card aria-labelledby={titleId} className={className}>
-      <CardContent className="flex flex-col gap-4 py-5">
+      <CardContent className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h2 id={titleId} className="text-caption font-semibold text-muted">
             Limite disponível
@@ -50,14 +50,14 @@ export function CreditSummary({ credito, className }: CreditSummaryProps) {
             {formatMoney(credito.limiteDisponivelCentavos)}
           </p>
           {aboveLimit ? (
-            <p className="flex items-center gap-1.5 text-body font-semibold text-foreground">
+            <p className="flex items-center gap-2 text-body font-semibold text-foreground">
               <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
               Acima do limite
             </p>
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <div
             aria-hidden="true"
             className="h-2 overflow-hidden rounded-tile bg-highlight"
@@ -80,12 +80,13 @@ export function CreditSummary({ credito, className }: CreditSummaryProps) {
               <dd className="text-right tabular-nums">{formatMoney(cents)}</dd>
             </div>
           ))}
-          <div className="contents font-semibold">
-            <dt className="border-t pt-1">
+          {/* One continuous line above the result, across both columns. */}
+          <div className="col-span-2 mt-1 grid grid-cols-subgrid border-t pt-2 font-semibold">
+            <dt>
               <span aria-hidden="true">= </span>
               <span>Disponível</span>
             </dt>
-            <dd className="border-t pt-1 text-right tabular-nums">
+            <dd className="text-right tabular-nums">
               {formatMoney(credito.limiteDisponivelCentavos)}
             </dd>
           </div>

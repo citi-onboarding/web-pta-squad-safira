@@ -31,7 +31,10 @@ export function CustomersPage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-title-2 font-bold">Clientes</h1>
-      <CustomerSearch initialValue={busca} onSearch={handleSearch} />
+      {/* A search term is short: the field does not need the whole width. */}
+      <div className="max-w-xl">
+        <CustomerSearch initialValue={busca} onSearch={handleSearch} />
+      </div>
       {customers.isPending ? (
         <LoadingState label="Carregando clientes…" />
       ) : customers.isError ? (

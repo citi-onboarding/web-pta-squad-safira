@@ -129,8 +129,15 @@ export function CustomerDetail({
         ) : null}
       </header>
 
+      {/* The available limit comes first, so on the phone it sits right under
+          the name; on large screens it moves to its own column on the right. */}
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
-        <div className="flex flex-col gap-6">
+        <CreditSummary
+          credito={customer.credito}
+          className="lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1"
+        />
+
+        <div className="flex flex-col gap-6 lg:col-start-1 lg:row-start-1">
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-body">
             {facts.map(([label, value]) => (
               <div key={label} className="contents">
@@ -177,11 +184,6 @@ export function CustomerDetail({
             </p>
           </section>
         </div>
-
-        <CreditSummary
-          credito={customer.credito}
-          className="lg:sticky lg:top-6"
-        />
       </div>
     </div>
   );

@@ -85,7 +85,7 @@ export function AppShell() {
         />
         <ErpSyncIndicator
           status={syncStatus.data}
-          className="hidden min-w-0 md:flex"
+          className="hidden min-w-0 lg:flex"
         />
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex min-w-0 flex-col items-end leading-tight">
@@ -159,11 +159,13 @@ export function AppShell() {
             ) : null}
           </div>
         </nav>
-        <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
-          {/* On the phone the header has no room: the indicator goes here. */}
+        {/* min-w-0 lets a wide table scroll inside its own box instead of
+            pushing the whole page sideways. */}
+        <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">
+          {/* Below the large width the header has no room: the indicator goes here. */}
           <ErpSyncIndicator
             status={syncStatus.data}
-            className="mb-4 md:hidden"
+            className="mb-4 lg:hidden"
           />
           <ErpDownBanner status={syncStatus.data} className="mb-6" />
           <Outlet />

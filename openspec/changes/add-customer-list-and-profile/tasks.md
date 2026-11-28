@@ -28,8 +28,8 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Polish the screens following `DESIGN.md` and the `distrilux-ui` skill (with the Impeccable skill in Claude Code), keeping only design system components and tokens.
-- [ ] 4.2 Run the tests again after refactoring.
+- [x] 4.1 Polish the screens following `DESIGN.md` and the `distrilux-ui` skill (with the Impeccable skill in Claude Code), keeping only design system components and tokens.
+- [x] 4.2 Run the tests again after refactoring.
 
 ## 5. Consolidation
 
