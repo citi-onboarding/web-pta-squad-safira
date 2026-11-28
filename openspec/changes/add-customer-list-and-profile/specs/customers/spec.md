@@ -195,6 +195,29 @@ For an ATIVO client the profile SHALL offer "+ Novo pedido" to VENDEDOR and GERE
 - **WHEN** a finance user opens the profile of an active client
 - **THEN** the profile shows no "+ Novo pedido" action
 
+### Requirement: Document triage from the profile
+
+The profile SHALL offer "Subir documento na triagem" to VENDEDOR and GERENTE, leading to the "Triagem de documentos" page for that client (prototype 3.3). FINANCEIRO MUST NOT see the action, because the triage is not in the finance menu. Until the triage screen exists, the "Triagem de documentos" page SHALL show only its title.
+
+#### Scenario: Salesperson goes to the triage
+
+- **WHEN** the salesperson chooses "Subir documento na triagem" on a profile
+- **THEN** the portal opens the "Triagem de documentos" page for that client
+
+#### Scenario: Finance does not see the triage action
+
+- **WHEN** a finance user opens a profile
+- **THEN** the profile shows no "Subir documento na triagem" action
+
+### Requirement: Client orders in the portal
+
+The profile SHALL show the block "Pedidos deste cliente no portal". While orders are not recorded by the portal, the block SHALL say "Nenhum pedido no portal ainda.".
+
+#### Scenario: No order in the portal yet
+
+- **WHEN** the salesperson opens any profile
+- **THEN** the profile shows "Pedidos deste cliente no portal" and "Nenhum pedido no portal ainda."
+
 ### Requirement: Client outside the portfolio
 
 When the API answers 404 for a client, the portal SHALL show "Cliente não encontrado." with "← Clientes", without telling whether the client exists in another portfolio (RN-08).

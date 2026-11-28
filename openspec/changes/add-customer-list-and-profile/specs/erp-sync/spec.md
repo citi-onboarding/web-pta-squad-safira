@@ -27,3 +27,17 @@ Every signed-in page SHALL show, in the header, the end time of the last success
 
 - **WHEN** the status request fails
 - **THEN** the header shows no sync indicator and the page works normally
+
+### Requirement: ERP down banner
+
+When the latest synchronization result is a failure and there is a last successful synchronization, every signed-in page SHALL show at the top of its content an error banner reading "O ERP está fora do ar. Você está vendo os dados sincronizados em dd/mm/aaaa hh:mm.", announced to screen readers. Otherwise the banner MUST NOT be shown.
+
+#### Scenario: ERP down
+
+- **WHEN** the API returns a last successful synchronization at 27/11/2026 10:03 and the result FALHA
+- **THEN** the page shows "O ERP está fora do ar. Você está vendo os dados sincronizados em 27/11/2026 10:03."
+
+#### Scenario: ERP working
+
+- **WHEN** the latest result is SUCESSO
+- **THEN** the page shows no ERP down banner

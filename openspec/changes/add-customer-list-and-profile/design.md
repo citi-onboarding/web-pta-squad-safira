@@ -32,7 +32,7 @@ See `proposal.md` for the motivation and the scope, and `specs/customers/spec.md
   - `queries/customers-query.ts`: `customersQueryOptions(client, { busca })` and `customerQueryOptions(client, id)`.
   - `components/customer-search.tsx`, `customer-list.tsx`, `customer-detail.tsx`, `credit-summary.tsx`: render only; they receive data and callbacks.
 - `src/features/erp-sync`: `types/sync-status.ts`, `api/get-sync-status.ts`, `queries/sync-status-query.ts`, and `components/erp-sync-indicator.tsx`, which maps the status to the shared `SyncIndicator`. A separate feature because the indicator belongs to every page, not to the client area (`erp-sync` capability).
-- `src/app/routes/customers-page.tsx` and `customer-page.tsx` (task tree) replace `clients-page.tsx`; `new-order-page.tsx` is a title-only placeholder for FRONT-04.
+- `src/app/routes/customers-page.tsx` and `customer-page.tsx` (task tree) replace `clients-page.tsx`; `new-order-page.tsx` and `triage-page.tsx` are title-only placeholders for FRONT-04 and FRONT-08.
 
 ### API client
 
@@ -61,12 +61,16 @@ See `proposal.md` for the motivation and the scope, and `specs/customers/spec.md
 ### Access and navigation
 
 - `menuByRole` gains "Clientes" for GERENTE and FINANCEIRO after their initial page (prototype menus, PRD 4.2).
-- `canOpen` accepts the menu address and the addresses below it (`/clientes/…`), plus `/pedidos/novo` for VENDEDOR and GERENTE (the roles that create orders, PRD 4.2). The menu highlight in `AppShell` follows the same rule, so "Clientes" stays highlighted on a profile.
-- "+ Novo pedido" leads to `/pedidos/novo?cliente=<id>`; FRONT-04 replaces the placeholder and reads the client from the address.
+- `canOpen` accepts the menu address and the addresses below it (`/clientes/…`), plus `/pedidos/novo` and `/triagem` for VENDEDOR and GERENTE (the roles that create orders and use the triage, PRD 4.2 and the prototype menus). The menu highlight in `AppShell` follows the same rule, so "Clientes" stays highlighted on a profile.
+- "+ Novo pedido" leads to `/pedidos/novo?cliente=<id>` and "Subir documento na triagem" to `/triagem?cliente=<id>`; FRONT-04 and FRONT-08 replace the placeholders and read the client from the address.
 
 ### Sync indicator
 
-- `AppShell` renders `ErpSyncIndicator` in its reserved header place. `ultimoResultado === "FALHA"` means "ERP fora do ar"; without `ultimaSincronizacaoOk`, or when the request fails, nothing is shown (spec). The query does not retry on error and does not block the page.
+- `AppShell` renders `ErpSyncIndicator` in its reserved header place and, when the ERP is down, the shared error `Banner` at the top of the content. `ultimoResultado === "FALHA"` means "ERP fora do ar"; without `ultimaSincronizacaoOk`, or when the request fails, nothing is shown (spec). The query does not retry on error and does not block the page.
+
+### Prototype checklist
+
+- Every item of "Clientes – busca" and "Ficha do cliente" in the prototype checklist is covered by the specs, except: the "↻ Atualizar do ERP" button (the route is administrator-only, BACK-03 decision 4), the high-risk alert of the list (US-028, Should), and the next-attempt sentence of the ERP down banner (not returned by the API). The risk block and the client orders block are reserved places until FRONT-10 and FRONT-06.
 
 ### Tests
 
@@ -76,7 +80,7 @@ See `proposal.md` for the motivation and the scope, and `specs/customers/spec.md
 ## Risks / Trade-offs
 
 - [BACK-05 or BACK-03 contract changes before merge] → Zod fails at the boundary and the error state shows; the schemas cite the source commit to compare.
-- [`/pedidos/novo` is a placeholder] → the address is the contract with FRONT-04; recorded in the change summary.
+- [`/pedidos/novo` and `/triagem` are placeholders] → the addresses are the contract with FRONT-04 and FRONT-08; recorded in the change summary.
 - [Hand-copied schemas drift from the API] → the final check with real data (BACK-03, BACK-04, and BACK-05 running locally) exercises every schema before the pull request.
 - [Debounce makes tests slower] → component tests use fake timers for the pause.
 
