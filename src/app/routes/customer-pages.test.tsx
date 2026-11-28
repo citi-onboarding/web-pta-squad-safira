@@ -246,6 +246,10 @@ describe("client profile page", () => {
     expect(
       screen.getByRole("link", { name: "Voltar para Clientes" }),
     ).toBeInTheDocument();
+    // The page keeps a title for screen readers, hidden on the screen.
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Ficha do cliente" }),
+    ).toHaveClass("sr-only");
   });
 
   it("shows a failure and tries again", async () => {
@@ -263,6 +267,9 @@ describe("client profile page", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Não foi possível carregar o cliente. Tente de novo.",
     );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Ficha do cliente" }),
+    ).toHaveClass("sr-only");
     await userEvent
       .setup()
       .click(screen.getByRole("button", { name: "Tentar de novo" }));

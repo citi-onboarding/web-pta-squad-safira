@@ -227,6 +227,11 @@ When the API answers 404 for a client, the portal SHALL show "Cliente não encon
 - **WHEN** salesperson Patrícia opens the address of a client of another salesperson and the API answers 404
 - **THEN** the portal shows "Cliente não encontrado." and "← Clientes", and no data of that client
 
+#### Scenario: Screen reader names the page of a missing client
+
+- **WHEN** the profile shows "Cliente não encontrado." or the profile API failure
+- **THEN** the page has a level 1 heading "Ficha do cliente", read only by screen readers, and nothing changes on the screen
+
 ### Requirement: Profile states
 
 The profile SHALL announce that it is loading while it waits for the API, and on an API failure other than 404 SHALL show "Não foi possível carregar o cliente. Tente de novo." with "Tentar de novo". It SHALL show a reserved place for the churn risk with the text "O risco de deixar de comprar aparece aqui quando estiver calculado.".
