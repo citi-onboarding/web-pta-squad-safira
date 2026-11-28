@@ -7,13 +7,16 @@ import { RoleHomeRedirect } from "@/features/auth/components/role-home-redirect"
 import { RoleRoute } from "@/features/auth/components/role-route";
 
 import { AppShell } from "./layout/app-shell";
-import { ClientsPage } from "./routes/clients-page";
+import { CustomerPage } from "./routes/customer-page";
+import { CustomersPage } from "./routes/customers-page";
 import { FinanceQueuePage } from "./routes/finance-queue-page";
 import { LoginPage } from "./routes/login-page";
 import { MyOrdersPage } from "./routes/my-orders-page";
+import { NewOrderPage } from "./routes/new-order-page";
 import { NotFoundPage } from "./routes/not-found-page";
 import { RouteErrorPage } from "./routes/route-error-page";
 import { SalesDashboardPage } from "./routes/sales-dashboard-page";
+import { TriagePage } from "./routes/triage-page";
 import { UsersPage } from "./routes/users-page";
 
 export const routes: RouteObject[] = [
@@ -32,8 +35,11 @@ export const routes: RouteObject[] = [
               {
                 element: <RoleRoute />,
                 children: [
-                  { path: "/clientes", element: <ClientsPage /> },
+                  { path: "/clientes", element: <CustomersPage /> },
+                  { path: "/clientes/:id", element: <CustomerPage /> },
                   { path: "/pedidos", element: <MyOrdersPage /> },
+                  { path: "/pedidos/novo", element: <NewOrderPage /> },
+                  { path: "/triagem", element: <TriagePage /> },
                   { path: "/painel", element: <SalesDashboardPage /> },
                   { path: "/fila", element: <FinanceQueuePage /> },
                   { path: "/usuarios", element: <UsersPage /> },

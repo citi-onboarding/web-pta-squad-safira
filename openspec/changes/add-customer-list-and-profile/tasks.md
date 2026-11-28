@@ -18,13 +18,13 @@
 
 ## 3. Green
 
-- [ ] 3.1 Implement `formatCnpj` and `formatDate` in `src/shared/lib`.
-- [ ] 3.2 Implement the `customers` types, API functions, and query options.
-- [ ] 3.3 Implement `CustomerSearch`, `CustomerList`, `CreditSummary`, and `CustomerDetail` with the design system components.
-- [ ] 3.4 Implement the `erp-sync` feature and render the indicator and the ERP down banner in `AppShell`.
-- [ ] 3.5 Update `menuByRole`, `canOpen`, and the menu highlight in `AppShell`.
-- [ ] 3.6 Add `customers-page.tsx`, `customer-page.tsx`, `new-order-page.tsx`, and `triage-page.tsx`, update `router.tsx`, and remove `clients-page.tsx`.
-- [ ] 3.7 Run the tests until they pass.
+- [x] 3.1 Implement `formatCnpj` and `formatDate` in `src/shared/lib`.
+- [x] 3.2 Implement the `customers` types, API functions, and query options.
+- [x] 3.3 Implement `CustomerSearch`, `CustomerList`, `CreditSummary`, and `CustomerDetail` with the design system components.
+- [x] 3.4 Implement the `erp-sync` feature and render the indicator and the ERP down banner in `AppShell`.
+- [x] 3.5 Update `menuByRole`, `canOpen`, and the menu highlight in `AppShell`.
+- [x] 3.6 Add `customers-page.tsx`, `customer-page.tsx`, `new-order-page.tsx`, and `triage-page.tsx`, update `router.tsx`, and remove `clients-page.tsx`.
+- [x] 3.7 Run the tests until they pass.
 
 ## 4. Refactor
 

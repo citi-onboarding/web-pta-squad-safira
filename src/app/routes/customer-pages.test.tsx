@@ -135,8 +135,10 @@ describe("client list page", () => {
     );
     renderAt("/clientes", "VENDEDOR");
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Carregando clientes…",
+    // The layout has other status regions; look for the list's own message.
+    expect(await screen.findByText("Carregando clientes…")).toHaveAttribute(
+      "role",
+      "status",
     );
   });
 
@@ -193,8 +195,11 @@ describe("client profile page", () => {
     renderAt("/clientes?busca=exemplo", "VENDEDOR");
     const user = userEvent.setup();
 
+    // The list renders a table and, for the phone, cards with the same links.
     await user.click(
-      await screen.findByRole("link", { name: "Construtora Exemplo Ltda" }),
+      within(await screen.findByRole("table")).getByRole("link", {
+        name: "Construtora Exemplo Ltda",
+      }),
     );
     expect(
       await screen.findByRole("heading", {

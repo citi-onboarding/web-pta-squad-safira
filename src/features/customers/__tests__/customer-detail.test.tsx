@@ -12,7 +12,11 @@ function renderDetail(
 ) {
   return render(
     <MemoryRouter>
-      <CustomerDetail customer={customer} canStartOrders={canStartOrders} />
+      <CustomerDetail
+        customer={customer}
+        canStartOrders={canStartOrders}
+        backTo="/clientes"
+      />
     </MemoryRouter>,
   );
 }
@@ -76,7 +80,8 @@ describe("CustomerDetail: credit summary (RN-01)", () => {
     renderDetail();
 
     const summary = creditSummary();
-    expect(within(summary).getByText("R$ 12.000,00")).toBeInTheDocument();
+    // The available amount shows twice: in large type and at the end of the sum.
+    expect(within(summary).getAllByText("R$ 12.000,00")).toHaveLength(2);
     expect(within(summary).getByText("R$ 20.000,00")).toBeInTheDocument();
     expect(within(summary).getByText("R$ 5.000,00")).toBeInTheDocument();
     expect(within(summary).getByText("R$ 3.000,00")).toBeInTheDocument();
@@ -102,9 +107,7 @@ describe("CustomerDetail: credit summary (RN-01)", () => {
       }),
     );
 
-    expect(
-      within(creditSummary()).getByText("R$ 9.876,54"),
-    ).toBeInTheDocument();
+    expect(within(creditSummary()).getAllByText("R$ 9.876,54")).toHaveLength(2);
   });
 
   it("tells in text how much of the limit is used", () => {
@@ -128,7 +131,7 @@ describe("CustomerDetail: credit summary (RN-01)", () => {
     );
 
     const summary = creditSummary();
-    expect(within(summary).getByText("-R$ 2.500,00")).toBeInTheDocument();
+    expect(within(summary).getAllByText("-R$ 2.500,00")).toHaveLength(2);
     expect(within(summary).getByText("Acima do limite")).toBeInTheDocument();
     expect(
       within(summary).getByText("Usado: 100% do limite"),
