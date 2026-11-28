@@ -1,0 +1,41 @@
+# Tasks
+
+## 1. SDD
+
+- [x] 1.1 Write the proposal, the `customers` and `erp-sync` specs, and the design.
+- [x] 1.2 Run `openspec validate add-customer-list-and-profile --strict`.
+
+## 2. Red
+
+- [ ] 2.1 Generate the feature with `pnpm gen:feature customers` and remove the generated example files that the task tree does not use.
+- [ ] 2.2 Developer writes tests for the shared `formatCnpj` and `formatDate`.
+- [ ] 2.3 Developer writes tests for `getCustomers`, `getCustomer` (including `null` on 404), and their query options, with MSW.
+- [ ] 2.4 Developer writes component tests for the search (pause before searching, only the last term sent), the list (columns, values, salesperson column by role, negative credit, opening a profile), and the list states (loading, empty, refine, error with retry).
+- [ ] 2.5 Developer writes component tests for the profile (data, data freshness, credit summary, usage bar text, above the limit, overdue receivables or none, "+ Novo pedido" by status and role, churn risk placeholder) and its states (loading, not found, error with retry).
+- [ ] 2.6 Developer writes tests for `getSyncStatus` and the header indicator (synchronized, ERP down, nothing yet, request failed).
+- [ ] 2.7 Developer writes tests for the role access (menu entries of GERENTE and FINANCEIRO, client profile address allowed, administrator denied, `/pedidos/novo` for VENDEDOR and GERENTE) and for the pages with the router (search kept in the address and after coming back from a profile).
+- [ ] 2.8 Run the tests and confirm that they fail for the expected reason.
+
+## 3. Green
+
+- [ ] 3.1 Implement `formatCnpj` and `formatDate` in `src/shared/lib`.
+- [ ] 3.2 Implement the `customers` types, API functions, and query options.
+- [ ] 3.3 Implement `CustomerSearch`, `CustomerList`, `CreditSummary`, and `CustomerDetail` with the design system components.
+- [ ] 3.4 Implement the `erp-sync` feature and render the indicator in `AppShell`.
+- [ ] 3.5 Update `menuByRole`, `canOpen`, and the menu highlight in `AppShell`.
+- [ ] 3.6 Add `customers-page.tsx`, `customer-page.tsx`, and `new-order-page.tsx`, update `router.tsx`, and remove `clients-page.tsx`.
+- [ ] 3.7 Run the tests until they pass.
+
+## 4. Refactor
+
+- [ ] 4.1 Polish the screens following `DESIGN.md` and the `distrilux-ui` skill (with the Impeccable skill in Claude Code), keeping only design system components and tokens.
+- [ ] 4.2 Run the tests again after refactoring.
+
+## 5. Consolidation
+
+- [ ] 5.1 Developer writes Playwright + axe tests: list, search, profile, blocked client, client not found, and the 390 px width.
+- [ ] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`.
+- [ ] 5.3 Write `docs/changes/add-customer-list-and-profile.md` using `docs/templates/change.md`, and evaluate whether an ADR is needed.
+- [ ] 5.4 Run `openspec validate add-customer-list-and-profile --strict`.
+- [ ] 5.5 After BACK-03, BACK-04, and BACK-05 run together locally, sign in as Patrícia and check the task checklist with real data.
+- [ ] 5.6 Open the pull request to `feat/FRONT-02-design-system`.
