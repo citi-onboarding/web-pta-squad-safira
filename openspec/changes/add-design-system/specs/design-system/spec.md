@@ -23,6 +23,20 @@ The portal SHALL show every money amount in reais in the format `R$ 1.234,56`, i
 - **WHEN** an amount of -50000 cents is shown
 - **THEN** the screen shows the amount as negative, "-R$ 500,00"
 
+### Requirement: Type scale
+
+Every text SHALL keep the size of the type scale it was given (title 1, title 2, title 3, body, caption) when it also gets a text color, and the last size given SHALL win when a component's size is changed.
+
+#### Scenario: Colored text keeps its size
+
+- **WHEN** a component shows body text in the primary color, or caption text in the muted color
+- **THEN** the text keeps the body or caption size
+
+#### Scenario: Changing a component's size
+
+- **WHEN** a component with body text is given the caption size
+- **THEN** the text shows only the caption size
+
 ### Requirement: Client status
 
 The portal SHALL show a client's status with the text "Ativo", "Bloqueado" or "Inativo" and a distinct icon or outline for each, so the status is readable without relying on color.
@@ -199,8 +213,13 @@ Every signed-in screen SHALL show a header with the DistriLux logo, the person's
 
 #### Scenario: Page under a menu entry
 
-- **WHEN** a seller opens "/pedidos/" or a page under "/pedidos"
+- **WHEN** a seller opens "/pedidos/" or "/PEDIDOS"
 - **THEN** the phone select marks "Meus pedidos"
+
+#### Scenario: Back to the entry from a page under it
+
+- **WHEN** a seller is on a page under "/clientes" and chooses "Clientes" in the phone select
+- **THEN** the select first reads "Dentro de Clientes" and choosing "Clientes" opens the client list
 
 #### Scenario: Page outside the menu
 

@@ -71,6 +71,8 @@ Component tests live in `src/shared/components/ui/__tests__/`, one file per comp
 - [x] 5A.5 Modal does not close while its action is in progress
 - [x] 5A.6 Text field keeps the caller's description and adds the error message to it
 - [x] 5A.7 Keep "Enviando" with the pencil and dashed outline: `DESIGN.md` and the prototype give it the same look as "Rascunho" (review finding not applied)
+- [x] 5A.8 `cn` knows the type scale sizes, so a text color no longer removes them
+- [x] 5A.9 On a page under a menu entry, the phone select reads "Dentro de <entry>" and choosing the entry opens it
 
 ## 6. Manager app (`mobile-pta-squad-safira`, separate branch and pull request)
 

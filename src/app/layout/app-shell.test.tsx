@@ -12,6 +12,7 @@ import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
 
 import { routes } from "../router";
+import { AppShell } from "./app-shell";
 
 type Session = { id: string; nome: string; papel: string };
 
@@ -150,6 +151,41 @@ describe("signed-in layout", () => {
         level: 1,
         name: "Painel do comercial",
       }),
+    ).toBeInTheDocument();
+  });
+
+  it("goes back to the entry from a page under it in the phone select", async () => {
+    currentSession = SESSIONS.VENDEDOR;
+    const router = createMemoryRouter(
+      [
+        {
+          element: <AppShell />,
+          children: [
+            { path: "/clientes", element: <h1>Clientes</h1> },
+            { path: "/clientes/:code", element: <h1>Cliente C0102</h1> },
+          ],
+        },
+      ],
+      { initialEntries: ["/clientes/C0102"] },
+    );
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <AuthApiClientProvider client={createAuthApiClient()}>
+          <RouterProvider router={router} />
+        </AuthApiClientProvider>
+      </QueryClientProvider>,
+    );
+
+    const menu = await screen.findByRole("navigation");
+    const select = within(menu).getByRole("combobox", { name: "Ir para" });
+    expect(
+      within(select).getByRole("option", { selected: true }),
+    ).toHaveTextContent("Dentro de Clientes");
+
+    await userEvent.setup().selectOptions(select, "Clientes");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Clientes" }),
     ).toBeInTheDocument();
   });
 });

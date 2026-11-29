@@ -37,14 +37,26 @@ export function AppShell() {
   const menu = menuByRole[session.data.papel];
   // Same rule as NavLink: letter case, a trailing slash and the pages under
   // an entry still mark it. A page outside the menu marks none.
-  const current =
-    menu.find(
-      (entry) =>
-        matchPath(
-          { path: entry.path, caseSensitive: false, end: false },
-          location.pathname,
-        ) !== null,
-    )?.path ?? "";
+  const currentEntry = menu.find(
+    (entry) =>
+      matchPath(
+        { path: entry.path, caseSensitive: false, end: false },
+        location.pathname,
+      ) !== null,
+  );
+  const onEntryPage =
+    currentEntry !== undefined &&
+    matchPath(
+      { path: currentEntry.path, caseSensitive: false },
+      location.pathname,
+    ) !== null;
+  // Off the entry page, a blank first option lets any entry be chosen,
+  // including the one the page sits under.
+  const blankOption = !currentEntry
+    ? "Escolha uma página"
+    : onEntryPage
+      ? null
+      : `Dentro de ${currentEntry.label}`;
 
   function handleSignOut() {
     signOut.mutate(undefined, {
@@ -93,15 +105,14 @@ export function AppShell() {
           <SelectField
             label="Ir para"
             hideLabel
-            // Off the menu, a blank first option lets any entry be chosen.
             options={[
-              ...(current ? [] : [{ value: "", label: "Escolha uma página" }]),
+              ...(blankOption ? [{ value: "", label: blankOption }] : []),
               ...menu.map((entry) => ({
                 value: entry.path,
                 label: entry.label,
               })),
             ]}
-            value={current}
+            value={onEntryPage ? currentEntry.path : ""}
             onChange={(event) => {
               if (event.target.value) {
                 void navigate(event.target.value);

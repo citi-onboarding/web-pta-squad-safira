@@ -70,4 +70,20 @@ describe("Button", () => {
       );
     },
   );
+
+  it("keeps the body size in every variant", () => {
+    render(
+      <>
+        <Button>Entrar</Button>
+        <Button variant="secondary">Voltar</Button>
+      </>,
+    );
+
+    expect(screen.getByRole("button", { name: "Entrar" })).toHaveClass(
+      "text-body",
+    );
+    expect(screen.getByRole("button", { name: "Voltar" })).toHaveClass(
+      "text-body",
+    );
+  });
 });
