@@ -32,6 +32,14 @@ describe("CustomerList", () => {
     ).toBeInTheDocument();
   });
 
+  it("uses the singular when the portfolio total is 1", () => {
+    renderList(customerPage([exemplo], 1), "own");
+
+    expect(
+      screen.getByText("Mostrando só a sua carteira (1 cliente)."),
+    ).toBeInTheDocument();
+  });
+
   it("tells the other roles that every portfolio is shown", () => {
     renderList(customerPage(), "all");
 

@@ -30,12 +30,17 @@ The portal SHALL show the "Clientes" menu entry and open the client list and the
 
 ### Requirement: Client list on opening
 
-When the list opens without a search, the portal SHALL show the clients of the signed-in user's portfolio as the API returns them, without asking for a term. For a salesperson it SHALL say "Mostrando só a sua carteira (N clientes)." with N the total returned by the API; for the other roles it SHALL say "Clientes de todas as carteiras.".
+When the list opens without a search, the portal SHALL show the clients of the signed-in user's portfolio as the API returns them, without asking for a term. For a salesperson it SHALL say "Mostrando só a sua carteira (N clientes)." with N the total returned by the API, and "Mostrando só a sua carteira (1 cliente)." when the total is 1; for the other roles it SHALL say "Clientes de todas as carteiras.".
 
 #### Scenario: Salesperson opens the list
 
 - **WHEN** salesperson Patrícia opens "Clientes" and the API returns 28 clients in total
 - **THEN** the list shows her clients and the text "Mostrando só a sua carteira (28 clientes)."
+
+#### Scenario: Salesperson search with a single result
+
+- **WHEN** salesperson Patrícia searches "92.445.886/0001-03" and the API returns 1 client in total
+- **THEN** the list shows the text "Mostrando só a sua carteira (1 cliente)." in the singular
 
 #### Scenario: Manager opens the list
 
