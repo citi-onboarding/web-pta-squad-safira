@@ -11,19 +11,20 @@ export function ProtectedRoute() {
     return <p role="status">Carregando...</p>;
   }
 
+  // A failed later check keeps the known session, so the page stays.
+  if (session.data) {
+    return <Outlet />;
+  }
+
   if (session.isError) {
     return <p role="alert">{SIGN_IN_FAILURE_MESSAGE}</p>;
   }
 
-  if (!session.data) {
-    return (
-      <Navigate
-        to="/entrar"
-        replace
-        state={{ from: `${location.pathname}${location.search}` }}
-      />
-    );
-  }
-
-  return <Outlet />;
+  return (
+    <Navigate
+      to="/entrar"
+      replace
+      state={{ from: `${location.pathname}${location.search}` }}
+    />
+  );
 }

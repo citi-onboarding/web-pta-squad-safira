@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { LoginForm } from "@/features/auth/components/login-form";
-import { initialPathFor } from "@/features/auth/types/role-access";
+import { canOpen, initialPathFor } from "@/features/auth/types/role-access";
 import type { Session } from "@/features/auth/types/session";
 
 export function LoginPage() {
@@ -12,7 +12,7 @@ export function LoginPage() {
   function handleSignedIn(session: Session) {
     const requested = state?.from;
     const target =
-      requested && requested !== "/entrar"
+      requested && canOpen(session.papel, requested.split(/[?#]/)[0])
         ? requested
         : initialPathFor(session.papel);
 

@@ -4,7 +4,10 @@ import type { FormEvent } from "react";
 import { ApiError } from "@/shared/lib/api/errors";
 
 import { useSignIn } from "../queries/sign-in-mutation";
-import { SIGN_IN_FAILURE_MESSAGE } from "../types/auth-messages";
+import {
+  SIGN_IN_FAILURE_MESSAGE,
+  TOO_MANY_ATTEMPTS_MESSAGE,
+} from "../types/auth-messages";
 import type { Session } from "../types/session";
 
 type LoginFormProps = {
@@ -15,11 +18,15 @@ export function LoginForm({ onSignedIn }: LoginFormProps) {
   const emailId = useId();
   const passwordId = useId();
   const signIn = useSignIn();
+  const errorStatus =
+    signIn.error instanceof ApiError ? signIn.error.status : undefined;
   const errorMessage = !signIn.error
     ? null
-    : signIn.error instanceof ApiError && signIn.error.status === 401
+    : errorStatus === 401
       ? "E-mail ou senha incorretos"
-      : SIGN_IN_FAILURE_MESSAGE;
+      : errorStatus === 429
+        ? TOO_MANY_ATTEMPTS_MESSAGE
+        : SIGN_IN_FAILURE_MESSAGE;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

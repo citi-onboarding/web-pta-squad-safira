@@ -129,6 +129,17 @@ describe("sign-in and redirection", () => {
     ).toBeInTheDocument();
   });
 
+  it("returns to the requested page with its search", async () => {
+    const { router } = renderApp(["/pedidos?status=aberto"]);
+
+    await signIn("patricia@distrilux.test");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Meus pedidos" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.search).toBe("?status=aberto");
+  });
+
   it("sends the user to their initial page when the requested page belongs to another role", async () => {
     renderApp(["/usuarios"]);
 
