@@ -123,4 +123,33 @@ describe("signed-in layout", () => {
       await screen.findByRole("heading", { level: 1, name: "Meus pedidos" }),
     ).toBeInTheDocument();
   });
+
+  it.each(["/pedidos/", "/PEDIDOS"])(
+    "marks the same entry as the desktop menu in the phone select (%s)",
+    async (path) => {
+      renderAt(path, "VENDEDOR");
+
+      const menu = await screen.findByRole("navigation");
+      expect(
+        within(menu).getByRole("combobox", { name: "Ir para" }),
+      ).toHaveValue("/pedidos");
+    },
+  );
+
+  it("lets the phone select leave a page that is not in the menu", async () => {
+    renderAt("/clientes", "GERENTE");
+
+    const menu = await screen.findByRole("navigation");
+    const select = within(menu).getByRole("combobox", { name: "Ir para" });
+    expect(select).not.toHaveValue("/painel");
+
+    await userEvent.setup().selectOptions(select, "Painel do comercial");
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Painel do comercial",
+      }),
+    ).toBeInTheDocument();
+  });
 });

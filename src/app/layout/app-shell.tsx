@@ -1,5 +1,11 @@
 import { LogOut } from "lucide-react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import {
+  matchPath,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 
 import { useSession } from "@/features/auth/queries/session-query";
 import { useSignOut } from "@/features/auth/queries/sign-out-mutation";
@@ -29,9 +35,16 @@ export function AppShell() {
   }
 
   const menu = menuByRole[session.data.papel];
+  // Same rule as NavLink: letter case, a trailing slash and the pages under
+  // an entry still mark it. A page outside the menu marks none.
   const current =
-    menu.find((entry) => entry.path === location.pathname)?.path ??
-    menu[0].path;
+    menu.find(
+      (entry) =>
+        matchPath(
+          { path: entry.path, caseSensitive: false, end: false },
+          location.pathname,
+        ) !== null,
+    )?.path ?? "";
 
   function handleSignOut() {
     signOut.mutate(undefined, {
@@ -80,12 +93,20 @@ export function AppShell() {
           <SelectField
             label="Ir para"
             hideLabel
-            options={menu.map((entry) => ({
-              value: entry.path,
-              label: entry.label,
-            }))}
+            // Off the menu, a blank first option lets any entry be chosen.
+            options={[
+              ...(current ? [] : [{ value: "", label: "Escolha uma página" }]),
+              ...menu.map((entry) => ({
+                value: entry.path,
+                label: entry.label,
+              })),
+            ]}
             value={current}
-            onChange={(event) => void navigate(event.target.value)}
+            onChange={(event) => {
+              if (event.target.value) {
+                void navigate(event.target.value);
+              }
+            }}
             className="flex-1 md:hidden"
           />
           <ul className="hidden flex-col gap-1 md:flex">

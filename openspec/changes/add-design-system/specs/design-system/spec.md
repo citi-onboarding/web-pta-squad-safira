@@ -65,6 +65,11 @@ Every form field SHALL have a visible label linked to it, SHALL show a visible f
 - **WHEN** a field has an error
 - **THEN** the field is marked invalid and its error message is announced
 
+#### Scenario: Field with a hint and an error
+
+- **WHEN** a field already described by a hint gets an error
+- **THEN** the field is announced with both the hint and the error message
+
 #### Scenario: Disabled field
 
 - **WHEN** a field is disabled
@@ -161,7 +166,7 @@ The portal SHALL show, on every signed-in screen, when the data was last synchro
 
 ### Requirement: Dialogs
 
-Dialogs SHALL keep the keyboard focus inside them while open, SHALL close when the person presses Esc or the cancel action, and SHALL return the focus to where it was.
+Dialogs SHALL keep the keyboard focus inside them while open, SHALL close when the person presses Esc or the cancel action, and SHALL return the focus to where it was. While the dialog's action is in progress, the dialog SHALL NOT close, so the person sees how the action ends (RN-07: "Não feche nem recarregue").
 
 #### Scenario: Closing with Esc
 
@@ -173,9 +178,14 @@ Dialogs SHALL keep the keyboard focus inside them while open, SHALL close when t
 - **WHEN** a dialog is open and the person presses Tab repeatedly
 - **THEN** the focus moves only among the dialog's controls
 
+#### Scenario: Action in progress
+
+- **WHEN** the dialog's action is in progress and the person presses Esc, clicks outside, presses "Fechar" or the cancel action
+- **THEN** the dialog stays open until the action ends
+
 ### Requirement: Signed-in layout
 
-Every signed-in screen SHALL show a header with the DistriLux logo, the person's name and role and the theme switch, a menu with the entries of the person's role and the current entry highlighted, and the content area. On a 390 px phone the menu SHALL become a select below the header, without horizontal scrolling.
+Every signed-in screen SHALL show a header with the DistriLux logo, the person's name and role and the theme switch, a menu with the entries of the person's role and the current entry highlighted, and the content area. On a 390 px phone the menu SHALL become a select below the header, without horizontal scrolling. The select SHALL mark the same entry the desktop menu highlights, including on the pages under an entry, and SHALL let the person go to any entry from a page that is not in the menu.
 
 #### Scenario: Current page highlighted
 
@@ -186,6 +196,16 @@ Every signed-in screen SHALL show a header with the DistriLux logo, the person's
 
 - **WHEN** a signed-in screen is opened at 390 px width
 - **THEN** the menu is a select below the header and nothing needs horizontal scrolling
+
+#### Scenario: Page under a menu entry
+
+- **WHEN** a seller opens "/pedidos/" or a page under "/pedidos"
+- **THEN** the phone select marks "Meus pedidos"
+
+#### Scenario: Page outside the menu
+
+- **WHEN** a sales manager opens a page their role cannot open
+- **THEN** the phone select marks no entry and choosing "Painel do comercial" opens it
 
 ### Requirement: Light and dark themes
 
@@ -262,6 +282,11 @@ When the back end rejects the credentials, the sign-in screen SHALL show an aler
 - **WHEN** the back end rejects the credentials
 - **THEN** the screen shows the alert "E-mail ou senha incorretos." and both the email and the password fields are marked as invalid
 
+#### Scenario: Correcting after a wrong password
+
+- **WHEN** after a rejected sign-in the visitor changes the email or the password
+- **THEN** the alert disappears and neither field is marked invalid
+
 ### Requirement: Sign-in fields are checked before sending
 
 The sign-in screen SHALL check the fields itself, in the portal's own style, before sending anything: an empty email shows "Preencha o e-mail.", an empty password shows "Preencha a senha.", and an email that is not valid shows "Digite um e-mail válido, como nome@distrilux.com.br.". Each message SHALL appear under its field, mark that field invalid, and no request SHALL be sent to the back end.
@@ -318,3 +343,18 @@ The sign-in screen SHALL show the prototype shortcuts ("Gerente comercial", "Fin
 
 - **WHEN** in demo mode the visitor chooses "Erro" in "Simular"
 - **THEN** the screen shows the credential error state without calling the back end
+
+#### Scenario: Shortcut starts a clean sign-in
+
+- **WHEN** in demo mode, with the error shown (rejected or simulated), the visitor chooses a shortcut
+- **THEN** the error disappears, "Simular" returns to "Normal", and submitting with a password sends the sign-in request
+
+#### Scenario: Demo flag spelled in another way
+
+- **WHEN** the portal is built with the demo flag set to "TRUE", "1" or "yes"
+- **THEN** the portal opens in demo mode
+
+#### Scenario: Unknown demo flag
+
+- **WHEN** the portal is built with the demo flag set to a value it does not know
+- **THEN** the portal opens outside demo mode instead of failing

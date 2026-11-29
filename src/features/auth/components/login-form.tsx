@@ -87,7 +87,11 @@ export function LoginForm({ onSignedIn, demoMode = false }: LoginFormProps) {
     );
   }
 
+  // Changing either field also takes back a rejected sign-in.
   function clearFieldError(field: keyof FieldErrors) {
+    if (errorStatus === 401) {
+      signIn.reset();
+    }
     setFieldErrors((current) =>
       current[field] ? { ...current, [field]: undefined } : current,
     );
@@ -102,7 +106,9 @@ export function LoginForm({ onSignedIn, demoMode = false }: LoginFormProps) {
       passwordRef.current.value = "";
       passwordRef.current.focus();
     }
+    signIn.reset();
     setFieldErrors({});
+    setSimulated("normal");
   }
 
   function handleSimulate(state: SimulatedState) {

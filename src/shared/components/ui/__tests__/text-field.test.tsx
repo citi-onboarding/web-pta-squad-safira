@@ -43,6 +43,24 @@ describe("TextField", () => {
     );
   });
 
+  it("keeps the caller's description next to its error message", () => {
+    render(
+      <>
+        <p id="quantidade-dica">Em unidades</p>
+        <TextField
+          label="Quantidade"
+          name="quantidade"
+          aria-describedby="quantidade-dica"
+          error="Use número inteiro maior que zero"
+        />
+      </>,
+    );
+
+    expect(screen.getByLabelText("Quantidade")).toHaveAccessibleDescription(
+      "Em unidades Use número inteiro maior que zero",
+    );
+  });
+
   it("can be marked invalid without its own message", () => {
     render(<TextField label="Senha" name="senha" invalid />);
 

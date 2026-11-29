@@ -128,6 +128,33 @@ describe("LoginForm", () => {
     expect(onSignedIn).not.toHaveBeenCalled();
   });
 
+  it.each(["E-mail", "Senha"])(
+    "clears the credential error once the visitor changes the %s",
+    async (label) => {
+      server.use(
+        http.post(`${API_URL}/auth/login`, () =>
+          HttpResponse.json(
+            { message: "Invalid email or password." },
+            { status: 401 },
+          ),
+        ),
+      );
+      renderWithAuth(<LoginForm onSignedIn={vi.fn()} />);
+
+      const user = await fillAndSubmit(EMAIL, "wrong");
+      await screen.findByRole("alert");
+      await user.type(screen.getByLabelText(label), "x");
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.getByLabelText("E-mail")).not.toHaveAttribute(
+        "aria-invalid",
+      );
+      expect(screen.getByLabelText("Senha")).not.toHaveAttribute(
+        "aria-invalid",
+      );
+    },
+  );
+
   it("keeps the signed-in user as the current session and notifies the page", async () => {
     let receivedBody: unknown;
     server.use(
@@ -329,6 +356,56 @@ describe("LoginForm in demo mode", () => {
     expect(screen.getByLabelText("Senha")).toHaveValue("");
     expect(screen.getByLabelText("Senha")).toHaveFocus();
     expect(requests).toBe(0);
+  });
+
+  it("starts a clean sign-in from a shortcut after the simulated error", async () => {
+    let requests = 0;
+    server.use(
+      http.post(`${API_URL}/auth/login`, () => {
+        requests += 1;
+        return HttpResponse.json(sessionsByRole.GERENTE);
+      }),
+    );
+    renderWithAuth(<LoginForm onSignedIn={vi.fn()} demoMode />);
+    const user = userEvent.setup();
+    const simulate = screen.getByRole("group", { name: "Simular" });
+    const shortcuts = screen.getByRole("group", {
+      name: "Atalhos do protótipo",
+    });
+
+    await user.click(within(simulate).getByRole("button", { name: "Erro" }));
+    await user.click(
+      within(shortcuts).getByRole("button", { name: "Gerente comercial" }),
+    );
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      within(simulate).getByRole("button", { name: "Normal" }),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    await user.type(screen.getByLabelText("Senha"), PASSWORD);
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    await waitFor(() => expect(requests).toBe(1));
+  });
+
+  it("clears a rejected sign-in when a shortcut is chosen", async () => {
+    server.use(
+      http.post(`${API_URL}/auth/login`, () =>
+        HttpResponse.json(
+          { message: "Invalid email or password." },
+          { status: 401 },
+        ),
+      ),
+    );
+    renderWithAuth(<LoginForm onSignedIn={vi.fn()} demoMode />);
+
+    const user = await fillAndSubmit(EMAIL, "wrong");
+    await screen.findByRole("alert");
+    await user.click(screen.getByRole("button", { name: "Financeiro" }));
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("E-mail")).not.toHaveAttribute("aria-invalid");
   });
 
   it("shows the credential error state without calling the back end", async () => {

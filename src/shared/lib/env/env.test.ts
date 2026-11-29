@@ -37,6 +37,24 @@ describe("environment", () => {
     expect(parseEnvironment({ VITE_DEMO_MODE: "" }).VITE_DEMO_MODE).toBe(false);
   });
 
+  it.each(["TRUE", "True", "1", "yes", " true "])(
+    "turns demo mode on when the flag is spelled %j",
+    (value) => {
+      expect(parseEnvironment({ VITE_DEMO_MODE: value }).VITE_DEMO_MODE).toBe(
+        true,
+      );
+    },
+  );
+
+  it.each(["FALSE", "0", "no", "maybe"])(
+    "keeps demo mode off instead of failing when the flag is %j",
+    (value) => {
+      expect(parseEnvironment({ VITE_DEMO_MODE: value }).VITE_DEMO_MODE).toBe(
+        false,
+      );
+    },
+  );
+
   it("rejects invalid public values", () => {
     expect(() => parseEnvironment({ VITE_API_URL: "not-a-url" })).toThrow(
       "Invalid environment variables",

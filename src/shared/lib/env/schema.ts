@@ -9,10 +9,13 @@ export const envSchema = z.object({
   VITE_APP_URL: z.url().default("http://localhost:5173"),
   VITE_API_URL: z.url().default("http://localhost:3001"),
   // Shows the prototype controls on the sign-in screen. Only for demo builds.
+  // Any value it does not know keeps demo mode off instead of failing.
   VITE_DEMO_MODE: z
-    .enum(["true", "false", ""])
+    .string()
     .default("false")
-    .transform((value) => value === "true"),
+    .transform((value) =>
+      ["true", "1", "yes"].includes(value.trim().toLowerCase()),
+    ),
 });
 
 export type Env = z.infer<typeof envSchema>;

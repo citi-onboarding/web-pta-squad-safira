@@ -12,9 +12,18 @@ type TextFieldProps = Omit<ComponentProps<"input">, "id"> & {
   invalid?: boolean;
 };
 
-export function TextField({ label, error, invalid, ...props }: TextFieldProps) {
+export function TextField({
+  label,
+  error,
+  invalid,
+  "aria-describedby": describedBy,
+  ...props
+}: TextFieldProps) {
   const id = useId();
   const messageId = `${id}-message`;
+  const description =
+    [describedBy, error ? messageId : undefined].filter(Boolean).join(" ") ||
+    undefined;
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -25,10 +34,10 @@ export function TextField({ label, error, invalid, ...props }: TextFieldProps) {
         {label}
       </label>
       <Input
+        {...props}
         id={id}
         aria-invalid={Boolean(error) || invalid || undefined}
-        aria-describedby={error ? messageId : undefined}
-        {...props}
+        aria-describedby={description}
       />
       {error ? <FieldMessage id={messageId}>{error}</FieldMessage> : null}
     </div>

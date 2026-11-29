@@ -62,6 +62,16 @@ Component tests live in `src/shared/components/ui/__tests__/`, one file per comp
 - [x] 5.5 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`
 - [x] 5.6 Write `docs/changes/add-design-system.md`
 
+## 5A. Review fixes of pull request #11
+
+- [x] 5A.1 Phone menu marks the entry the desktop menu highlights (trailing slash, letter case, pages under an entry) and navigates from a page outside the menu
+- [x] 5A.2 `VITE_DEMO_MODE` accepts "true"/"1"/"yes" in any letter case; any other value means outside demo mode instead of failing
+- [x] 5A.3 Sign-in: changing a field after a rejected sign-in clears the alert and the invalid marks
+- [x] 5A.4 Demo shortcuts clear the error and return "Simular" to "Normal"
+- [x] 5A.5 Modal does not close while its action is in progress
+- [x] 5A.6 Text field keeps the caller's description and adds the error message to it
+- [x] 5A.7 Keep "Enviando" with the pencil and dashed outline: `DESIGN.md` and the prototype give it the same look as "Rascunho" (review finding not applied)
+
 ## 6. Manager app (`mobile-pta-squad-safira`, separate branch and pull request)
 
 - [ ] 6.1 Replace the template values in `src/styles/tokens.json` with the brand tokens and Barlow with Inter (`src/providers/app-providers.tsx`)

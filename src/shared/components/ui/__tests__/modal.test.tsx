@@ -1,11 +1,19 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, {
+  PointerEventsCheckLevel,
+} from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Modal } from "../modal";
 
-function Harness({ onAction = vi.fn() }: { onAction?: () => void }) {
+function Harness({
+  onAction = vi.fn(),
+  actionLoading = false,
+}: {
+  onAction?: () => void;
+  actionLoading?: boolean;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -20,6 +28,7 @@ function Harness({ onAction = vi.fn() }: { onAction?: () => void }) {
         cancelLabel="Voltar"
         actionLabel="Recusar pedido"
         onAction={onAction}
+        actionLoading={actionLoading}
       >
         <label htmlFor="motivo">Motivo</label>
         <textarea id="motivo" />
@@ -74,5 +83,23 @@ describe("Modal", () => {
       await user.tab();
       expect(dialog).toContainElement(document.activeElement as HTMLElement);
     }
+  });
+
+  it("stays open while its action is in progress", async () => {
+    render(<Harness actionLoading />);
+    const user = await openModal();
+    const dialog = screen.getByRole("dialog", { name: "Recusar pedido" });
+
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Voltar" }));
+    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    // Radix blocks pointer events on the page behind; click it anyway.
+    await userEvent
+      .setup({ pointerEventsCheck: PointerEventsCheckLevel.Never })
+      .click(document.body);
+
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Voltar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Fechar" })).toBeDisabled();
   });
 });
