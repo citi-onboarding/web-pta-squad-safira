@@ -42,7 +42,7 @@ This is the single numbered list; `design.md` and `docs/changes/add-sign-in-and-
 4. What the portal shows when the back end answers with an error other than 401 or cannot be reached. FRONT-01 only defines the credential error. Following the PR #10 review: the sign-in screen and protected pages show "Não foi possível entrar. Tente novamente.", and a protected page shows "Carregando..." while the session is checked.
 5. Whether the credentialed API client (`credentials: "include"`) should be the default for every feature. Provisionally, only the `auth` feature creates one; another feature can create its own the same way.
 6. Whether end-to-end tests may simulate the API with `page.route`. Provisionally, yes.
-7. What `/` should show. Following the PR #10 review: the initial page of the signed-in role, or the sign-in screen without a session. The boilerplate `home-page.tsx` stays in the repository, unused.
+7. What `/` should show. Following the PR #10 review: the initial page of the signed-in role, or the sign-in screen without a session. The boilerplate `home-page.tsx` was deleted after the second review, since nothing used it.
 8. What happens when "Sair" fails (no connection, 429). FRONT-01 only says it calls `/auth/logout` and clears the cache. Following the PR #10 review: the user stays on the page and sees "Não foi possível sair. Tente novamente.".
 
 ### Decisions already taken

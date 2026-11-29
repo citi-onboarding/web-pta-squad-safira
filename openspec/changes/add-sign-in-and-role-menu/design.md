@@ -39,7 +39,7 @@ The `auth` feature exposes `createAuthApiClient()`, which calls `createBrowserAp
 
 ### D2. Contract types and API functions
 
-- `types/session.ts`: Zod schemas `roleSchema` (`VENDEDOR | GERENTE | FINANCEIRO | ADMINISTRADOR`), `sessionSchema` (`{ id, nome, papel }`), and `credentialsSchema` (`{ email, senha }`), copied from the BACK-01 `openapi.json`.
+- `types/session.ts`: Zod schemas `roleSchema` (`VENDEDOR | GERENTE | FINANCEIRO | ADMINISTRADOR`), `sessionSchema` (`{ id, nome, papel }`), copied from the BACK-01 `openapi.json`, and the plain `Credentials` type (`{ email, senha }`); nothing validates the form data with a schema, because the fields are required in the form and the back end checks them.
 - `api/login.ts` (`login`), `api/get-session.ts` (`getSession`), `api/logout.ts` (`logout`): one function per file, each receiving the `ApiClient`, with relative paths `auth/login`, `auth/me`, `auth/logout`.
 - `getSession` turns a 401 `ApiError` into `null`; any other error is rethrown.
 - _Why one file per call_: matches the files `pnpm gen:feature` generates. FRONT-01 lists only `api/login.ts`; the two extra files are within the same folder.
@@ -70,10 +70,11 @@ The `auth` feature exposes `createAuthApiClient()`, which calls `createBrowserAp
 ### D5. Route composition in `src/app/router.tsx`
 
 ```
-/                       HomePage (boilerplate, unchanged)
-(pathless)              AuthApiClientProvider
+(providers.tsx)         AuthApiClientProvider
+(pathless)              AuthRoot (pageshow)
   /entrar                 LoginPage (public)
   (pathless)              ProtectedRoute -> no session: <Navigate to="/entrar" state={{ from }} replace />
+    /                       RoleHomeRedirect -> the role's initial page
     (pathless)              AppShell (menu + Sair + <Outlet />)
       (pathless)              RoleRoute -> role not allowed: "Você não tem acesso a esta página"
         /clientes, /pedidos, /painel, /fila, /usuarios
@@ -81,11 +82,11 @@ The `auth` feature exposes `createAuthApiClient()`, which calls `createBrowserAp
 ```
 
 - `ProtectedRoute` shows "Carregando..." while the session query is pending, so no protected content flashes before the answer; when the query fails (not a 401, which resolves to "no session"), it shows the generic sign-in failure message instead of redirecting.
-- `/` is a child of `ProtectedRoute` that redirects to the role's initial page (`RoleHomeRedirect`); without a session, `ProtectedRoute` sends the visitor to `/entrar`, and after sign-in `/` resolves to the initial page. The boilerplate `HomePage` is no longer routed; `src/app/router.test.tsx` and `e2e/application.spec.ts` are updated only where they asserted that page.
+- `/` is a child of `ProtectedRoute` that redirects to the role's initial page (`RoleHomeRedirect`); without a session, `ProtectedRoute` sends the visitor to `/entrar`, and after sign-in `/` resolves to the initial page. The boilerplate `HomePage` is no longer routed and was deleted after the PR #10 review; `src/app/router.test.tsx` and `e2e/application.spec.ts` are updated only where they asserted that page.
 - After sign-in, the login page navigates to `state.from` when present, not `/entrar`, and `canOpen(role, from)`; otherwise to the role's initial page, as the prototype does (`login(u)` always opens the role's first menu entry). A requested page of another role therefore no longer shows the access-denied message after sign-in (review of pull request #10, decided by the squad manager on 29/11).
 - `ProtectedRoute` checks the session data before the error: when a later check of a known session fails (TanStack Query keeps the data and sets the error), the page stays.
 - `ProtectedRoute`, `RoleRoute`, and the access-denied message live in `src/features/auth/components/`; `AppShell` and the pages live in `src/app/`.
-- The `/` and `*` routes keep their current pages, so `router.test.tsx` and `e2e/application.spec.ts` stay as they are.
+- The `*` route keeps its page.
 
 ### D6. Placeholder destination pages
 

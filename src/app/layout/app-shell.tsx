@@ -1,14 +1,15 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 
-import { useSessao } from "@/features/auth/queries/session-query";
+import { useSession } from "@/features/auth/queries/session-query";
 import { useSignOut } from "@/features/auth/queries/sign-out-mutation";
 import { menuByRole } from "@/features/auth/types/role-access";
 
 export function AppShell() {
   const navigate = useNavigate();
-  const session = useSessao();
+  const session = useSession();
   const signOut = useSignOut();
 
+  // "Sair" clears the session before the sign-in screen replaces this page.
   if (!session.data) {
     return null;
   }

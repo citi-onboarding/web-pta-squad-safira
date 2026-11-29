@@ -13,11 +13,6 @@ export const sessionSchema = z.object({
   papel: roleSchema,
 });
 
-export const credentialsSchema = z.object({
-  email: z.email(),
-  senha: z.string().min(1),
-});
-
 export type Role = z.infer<typeof roleSchema>;
 export type Session = z.infer<typeof sessionSchema>;
-export type Credentials = z.infer<typeof credentialsSchema>;
+export type Credentials = { email: string; senha: string };

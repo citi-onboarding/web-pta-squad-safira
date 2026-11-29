@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 
 import { server } from "@/shared/testing/msw/server";
 
-import { useSessao } from "../queries/session-query";
+import { useSession } from "../queries/session-query";
 import { API_URL, sessionsByRole } from "./auth-test-data";
 import { renderHookWithAuth } from "./render-with-auth";
 
-describe("useSessao", () => {
+describe("useSession", () => {
   it("returns the signed-in user", async () => {
     server.use(
       http.get(`${API_URL}/auth/me`, () =>
@@ -16,7 +16,7 @@ describe("useSessao", () => {
       ),
     );
 
-    const { result } = renderHookWithAuth(() => useSessao());
+    const { result } = renderHookWithAuth(() => useSession());
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual(sessionsByRole.FINANCEIRO);
@@ -34,7 +34,7 @@ describe("useSessao", () => {
       }),
     );
 
-    const { result } = renderHookWithAuth(() => useSessao());
+    const { result } = renderHookWithAuth(() => useSession());
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toBeNull();

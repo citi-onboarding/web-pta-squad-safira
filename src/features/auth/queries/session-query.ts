@@ -15,7 +15,7 @@ export function sessionQueryOptions(client: ApiClient) {
   });
 }
 
-export function useSessao() {
+export function useSession() {
   const client = useAuthApiClient();
 
   return useQuery(sessionQueryOptions(client));

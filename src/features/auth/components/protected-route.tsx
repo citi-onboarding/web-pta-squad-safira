@@ -1,11 +1,11 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
-import { useSessao } from "../queries/session-query";
+import { useSession } from "../queries/session-query";
 import { SIGN_IN_FAILURE_MESSAGE } from "../types/auth-messages";
 
 export function ProtectedRoute() {
   const location = useLocation();
-  const session = useSessao();
+  const session = useSession();
 
   if (session.isPending) {
     return <p role="status">Carregando...</p>;

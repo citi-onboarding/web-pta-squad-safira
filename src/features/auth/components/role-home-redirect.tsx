@@ -1,10 +1,10 @@
 import { Navigate } from "react-router-dom";
 
-import { useSessao } from "../queries/session-query";
+import { useSession } from "../queries/session-query";
 import { initialPathFor } from "../types/role-access";
 
 export function RoleHomeRedirect() {
-  const session = useSessao();
+  const session = useSession();
 
   if (!session.data) {
     return null;

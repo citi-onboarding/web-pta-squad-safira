@@ -5,6 +5,8 @@ import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { createAuthApiClient } from "@/features/auth/api/auth-api-client";
+import { AuthApiClientProvider } from "@/features/auth/components/auth-api-client-provider";
 import { env } from "@/shared/lib/env/env";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
@@ -81,7 +83,9 @@ function renderApp(initialEntries: string[], initialIndex?: number) {
 
   render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <AuthApiClientProvider client={createAuthApiClient()}>
+        <RouterProvider router={router} />
+      </AuthApiClientProvider>
     </QueryClientProvider>,
   );
 
