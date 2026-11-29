@@ -40,5 +40,5 @@
 - [x] 5.4 Run `openspec validate add-customer-list-and-profile --strict`.
 - [x] 5.4.1 Fix the review findings of `citi-review-change`, test first: loading on every search, the field following the address, the empty portfolio messages, an invalid client id, and the missing scenario tests.
 - [x] 5.5 After BACK-03, BACK-04, and BACK-05 run together locally, sign in as Patrícia and check the task checklist with real data.
-- [ ] 5.5.1 Write "1 cliente" in the singular when the portfolio total is 1 (found in the check with real data), test first.
+- [x] 5.5.1 Write "1 cliente" in the singular when the portfolio total is 1 (found in the check with real data), test first.
 - [ ] 5.6 Open the pull request to `feat/FRONT-02-design-system`.

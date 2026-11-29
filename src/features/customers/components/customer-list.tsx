@@ -91,7 +91,7 @@ function columnsFor(portfolio: "own" | "all", busca: string) {
 export function CustomerList({ page, portfolio, busca }: CustomerListProps) {
   const scope =
     portfolio === "own"
-      ? `Mostrando só a sua carteira (${String(page.total)} clientes).`
+      ? `Mostrando só a sua carteira (${String(page.total)} ${page.total === 1 ? "cliente" : "clientes"}).`
       : "Clientes de todas as carteiras.";
 
   return (
