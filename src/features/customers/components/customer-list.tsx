@@ -100,9 +100,11 @@ export function CustomerList({ page, portfolio, busca }: CustomerListProps) {
       {page.itens.length === 0 ? (
         <EmptyState
           message={
-            busca === ""
-              ? "Nenhum cliente na carteira."
-              : "Nenhum cliente encontrado na sua busca."
+            busca !== ""
+              ? "Nenhum cliente encontrado na sua busca."
+              : portfolio === "own"
+                ? "Nenhum cliente na sua carteira."
+                : "Nenhum cliente cadastrado."
           }
         />
       ) : (

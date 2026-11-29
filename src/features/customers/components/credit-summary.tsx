@@ -27,7 +27,8 @@ function usedPercent({
   return Math.min(100, Math.round((used / limiteCreditoCentavos) * 100));
 }
 
-// RN-01: the values come from the back end; the screen never recalculates them.
+// RN-01: the amounts come from the back end and are shown as they are; the
+// screen only works out the share of the limit used, to draw the bar.
 export function CreditSummary({ credito, className }: CreditSummaryProps) {
   const titleId = useId();
   const percent = usedPercent(credito);

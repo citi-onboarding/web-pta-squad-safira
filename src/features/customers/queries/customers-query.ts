@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
@@ -11,9 +11,9 @@ export function customersQueryOptions(
 ) {
   return queryOptions({
     queryKey: ["customers", "list", search] as const,
+    // Each search shows its own loading state: the previous results are not
+    // kept, so they are never read as the answer to the new term.
     queryFn: () => getCustomers(client, search),
-    // Keep the previous results on screen while the next search loads.
-    placeholderData: keepPreviousData,
   });
 }
 
