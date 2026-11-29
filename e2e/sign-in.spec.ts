@@ -168,18 +168,35 @@ test("a wrong password shows the credential error without naming the wrong field
 test("a page outside the role shows the access-denied message instead of the page", async ({
   page,
 }) => {
-  await page.goto("/usuarios");
-  await expect(page).toHaveURL("/entrar");
-
+  await page.goto("/entrar");
   await signIn(page, "patricia@distrilux.test");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Clientes" }),
+  ).toBeVisible();
 
-  await expect(page).toHaveURL("/usuarios");
+  await page.goto("/usuarios");
+
   await expect(
     page.getByText("Você não tem acesso a esta página"),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { level: 1, name: "Usuários" }),
   ).toHaveCount(0);
+  await expectNoAccessibilityViolations(page);
+});
+
+test("signing in from a page of another role leads to the role's initial page", async ({
+  page,
+}) => {
+  await page.goto("/usuarios");
+  await expect(page).toHaveURL("/entrar");
+
+  await signIn(page, "patricia@distrilux.test");
+
+  await expect(page).toHaveURL("/clientes");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Clientes" }),
+  ).toBeVisible();
 });
 
 test("after signing out, the browser back button shows no data", async ({

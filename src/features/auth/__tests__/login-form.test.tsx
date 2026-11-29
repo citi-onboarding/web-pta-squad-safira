@@ -165,6 +165,24 @@ describe("LoginForm", () => {
     );
   });
 
+  it("asks the visitor to wait when the back end refuses too many attempts", async () => {
+    server.use(
+      http.post(`${API_URL}/auth/login`, () =>
+        HttpResponse.json({}, { status: 429 }),
+      ),
+    );
+    const onSignedIn = vi.fn();
+    renderWithAuth(<LoginForm onSignedIn={onSignedIn} />);
+
+    await fillAndSubmit(EMAIL, PASSWORD);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Muitas tentativas. Aguarde um minuto e tente novamente.",
+    );
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
+    expect(onSignedIn).not.toHaveBeenCalled();
+  });
+
   it.each([
     [
       "an error status other than 401",

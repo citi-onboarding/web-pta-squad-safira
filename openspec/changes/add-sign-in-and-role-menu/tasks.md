@@ -51,3 +51,11 @@
 - [x] 7.2 Red: developer writes the failing tests and runs them
 - [x] 7.3 Green: minimal production code; update `router.test.tsx`, `providers.test.tsx`, and `e2e/application.spec.ts` only where they asserted the boilerplate home page
 - [x] 7.4 Refactor, all gates, and the change summary
+
+## 8. Review fixes of pull request #10 (29/11)
+
+- [x] 8.1 Update the spec and design with the squad manager's decisions: initial page when the requested page belongs to another role (as the prototype does), a specific message for 429, a page access table by route pattern, and the credentialed client created in `src/app`.
+- [x] 8.2 Red: developer writes the failing tests (requested page of another role, `/clientes/` and `/Clientes`, access table rows, later session check failure, 429 message, and the Playwright check) and runs them: 7 unit tests failed (`canOpen` denied `/clientes/` and `/Clientes`; the page of another role showed access denied after sign-in; the later check failure replaced the page; 429 showed the generic message), and the Playwright test stayed on `/usuarios`.
+- [ ] 8.3 Green: minimal production code.
+- [ ] 8.4 Refactor: move the client creation to `src/app/providers.tsx`, rename `useSessao` to `useSession`, delete `home-page.tsx`, replace `credentialsSchema` with a plain type, and remove the repeated session guard; keep every test green.
+- [ ] 8.5 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, and update the change summary.

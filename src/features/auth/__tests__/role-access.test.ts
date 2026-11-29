@@ -37,6 +37,10 @@ describe("role access table", () => {
     ["FINANCEIRO", "/clientes", false],
     ["ADMINISTRADOR", "/usuarios", true],
     ["ADMINISTRADOR", "/painel", false],
+    ["VENDEDOR", "/clientes/", true],
+    ["VENDEDOR", "/Clientes", true],
+    ["VENDEDOR", "/USUARIOS/", false],
+    ["VENDEDOR", "/desconhecida", false],
   ] as const)("answers whether %s may open %s: %s", (role, path, allowed) => {
     expect(canOpen(role, path)).toBe(allowed);
   });

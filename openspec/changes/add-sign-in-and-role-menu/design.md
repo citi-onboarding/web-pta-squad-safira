@@ -31,7 +31,7 @@ Constraints from `AGENTS.md`: features never import other features; `src/app` co
 
 ### D1. Session cookie through an auth-owned API client
 
-The `auth` feature exposes `createAuthApiClient()`, which calls `createBrowserApiClient({ credentials: "include" })`. `AuthRoot` (a feature component that `src/app/router.tsx` places in a pathless root route around the sign-in and protected routes) creates it once, when the routes mount, and passes it down through a small React context owned by the feature (`AuthApiClientProvider` / `useAuthApiClient`). Creating it at module load would keep the original `fetch`, which MSW replaces only after the test server starts. `src/app/providers.tsx` is not changed. Tests render the same provider with a client built by `createApiClient` against the MSW base URL.
+The `auth` feature exposes `createAuthApiClient()`, which calls `createBrowserApiClient({ credentials: "include" })`. `src/app/providers.tsx` creates it once, when `AppProviders` mounts, and gives it to the router through a small React context owned by the feature (`AuthApiClientProvider` / `useAuthApiClient`), because `AGENTS.md` keeps provider composition in `src/app` and forbids components from creating the HTTP transport (review of pull request #10, decided by the squad manager on 29/11). Creating it at module load would keep the original `fetch`, which MSW replaces only after the test server starts. `AuthRoot` keeps only the `pageshow` handling (D7). Tests render the same provider with a client built by `createApiClient` against the MSW base URL.
 
 - _Why_: the front end (`:5173`) and the API (`:3001`) are different origins, so the browser only sends the cookie with `include`. The user chose not to change `src/shared`.
 - _Rejected_: changing the default in `src/shared/lib/api/create-client.ts` (affects every feature; decision deferred to the squad manager); a module-level singleton imported by components (breaks the injection rule).
@@ -47,14 +47,14 @@ The `auth` feature exposes `createAuthApiClient()`, which calls `createBrowserAp
 
 ### D3. Session query and sign-in / sign-out mutations
 
-- `queries/session-query.ts`: `sessionQueryOptions(client)` with key `["auth", "session"]` and `retry: false` (a 401 is not retried because it already resolves to `null`); `useSessao()` wraps `useQuery` with the injected client.
+- `queries/session-query.ts`: `sessionQueryOptions(client)` with key `["auth", "session"]` and `retry: false` (a 401 is not retried because it already resolves to `null`); `useSession()` wraps `useQuery` with the injected client.
 - Sign-in uses `useMutation`. On success it writes the returned user into `["auth", "session"]` with `setQueryData` (no extra `GET /auth/me` round trip) and navigates. On a 401 `ApiError` the form shows "E-mail ou senha incorretos". The pending state of the mutation drives the button (`disabled`, `aria-busy`, label kept as "Entrar").
 - Sign-out calls `logout`, then `queryClient.clear()`, then navigates to `/entrar` with `replace: true`.
 - _Rejected_: storing the user in React state or `localStorage` (duplicates server state, forbidden by `AGENTS.md`).
 
 ### D4. Role table
 
-`types/role-access.ts` (in the feature) holds, per role, the ordered menu entries `{ path, label }`; the first entry is the initial page. The allowed addresses of a role are exactly its menu entries.
+`types/role-access.ts` (in the feature) holds two tables: per role, the ordered menu entries `{ path, label }`, whose first entry is the initial page; and the page access table, one row per route pattern with the roles that may open it. `canOpen(role, path)` matches the path against the patterns with React Router's `matchPath` (case-insensitive, trailing slash ignored, parameters such as `/pedidos/:id` allowed); an address that matches no row is denied (review of pull request #10, decided by the squad manager on 29/11).
 
 | Role          | Menu (in order)                               | Initial page              |
 | ------------- | --------------------------------------------- | ------------------------- |
@@ -63,9 +63,9 @@ The `auth` feature exposes `createAuthApiClient()`, which calls `createBrowserAp
 | FINANCEIRO    | `/fila` Fila do financeiro                    | `/fila`                   |
 | ADMINISTRADOR | `/usuarios` Usuários                          | `/usuarios` (provisional) |
 
-- _Why_: menu, redirection, and access denial cannot drift apart because they read the same rows.
-- _Rejected_: a separate `allowedRoles` list on each route (two places to update per page).
-- _Limit_: an address is allowed only when it matches a menu entry exactly, so a future detail page such as `/clientes/123` needs this rule widened by the task that adds it.
+- _Why_: a page that is not a menu entry (a detail page, a form) can be allowed without adding a menu entry, and the comparison matches what React Router renders, so `/clientes/` is never denied while it shows the `/clientes` page.
+- _Rejected_: allowing exactly the menu entries (the first version: it denied `/clientes/` and every future detail page); roles in each route's `handle` (the login page in `src/app` would need the route tree to check `state.from`, and `src/features` cannot import it).
+- _Trade-off_: a new page needs a row in the access table as well as its route; without one it is denied, which fails safe.
 
 ### D5. Route composition in `src/app/router.tsx`
 
@@ -82,7 +82,8 @@ The `auth` feature exposes `createAuthApiClient()`, which calls `createBrowserAp
 
 - `ProtectedRoute` shows "Carregando..." while the session query is pending, so no protected content flashes before the answer; when the query fails (not a 401, which resolves to "no session"), it shows the generic sign-in failure message instead of redirecting.
 - `/` is a child of `ProtectedRoute` that redirects to the role's initial page (`RoleHomeRedirect`); without a session, `ProtectedRoute` sends the visitor to `/entrar`, and after sign-in `/` resolves to the initial page. The boilerplate `HomePage` is no longer routed; `src/app/router.test.tsx` and `e2e/application.spec.ts` are updated only where they asserted that page.
-- After sign-in, the login page navigates to `state.from` when present and not `/entrar`; otherwise to the role's initial page. If `state.from` is outside the role, the access-denied message appears there, as the spec requires.
+- After sign-in, the login page navigates to `state.from` when present, not `/entrar`, and `canOpen(role, from)`; otherwise to the role's initial page, as the prototype does (`login(u)` always opens the role's first menu entry). A requested page of another role therefore no longer shows the access-denied message after sign-in (review of pull request #10, decided by the squad manager on 29/11).
+- `ProtectedRoute` checks the session data before the error: when a later check of a known session fails (TanStack Query keeps the data and sets the error), the page stays.
 - `ProtectedRoute`, `RoleRoute`, and the access-denied message live in `src/features/auth/components/`; `AppShell` and the pages live in `src/app/`.
 - The `/` and `*` routes keep their current pages, so `router.test.tsx` and `e2e/application.spec.ts` stay as they are.
 

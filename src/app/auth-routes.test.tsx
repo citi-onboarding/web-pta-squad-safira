@@ -129,10 +129,24 @@ describe("sign-in and redirection", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the access-denied message when the requested page is outside the role", async () => {
+  it("sends the user to their initial page when the requested page belongs to another role", async () => {
     renderApp(["/usuarios"]);
 
     await signIn("patricia@distrilux.test");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Clientes" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Você não tem acesso a esta página"),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("access by role", () => {
+  it("shows the access-denied message to a signed-in user who opens a page of another role", async () => {
+    signInAs("patricia@distrilux.test");
+    renderApp(["/usuarios"]);
 
     expect(
       await screen.findByText("Você não tem acesso a esta página"),
@@ -141,6 +155,21 @@ describe("sign-in and redirection", () => {
       screen.queryByRole("heading", { level: 1, name: "Usuários" }),
     ).not.toBeInTheDocument();
   });
+
+  it.each(["/clientes/", "/Clientes"])(
+    "shows the page at %s, as the router matches it",
+    async (path) => {
+      signInAs("patricia@distrilux.test");
+      renderApp([path]);
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Clientes" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("Você não tem acesso a esta página"),
+      ).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe("menu by role", () => {

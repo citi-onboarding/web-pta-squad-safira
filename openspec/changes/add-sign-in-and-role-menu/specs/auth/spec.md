@@ -38,12 +38,21 @@ When the back end rejects the credentials, the sign-in screen SHALL show "E-mail
 
 ### Requirement: Other sign-in failures
 
-When a sign-in fails for any reason other than rejected credentials (another error status such as 429 or 503, or no connection), the sign-in screen SHALL show "Não foi possível entrar. Tente novamente." inside the form.
+When a sign-in fails for any reason other than rejected credentials or too many attempts (another error status such as 503, or no connection), the sign-in screen SHALL show "Não foi possível entrar. Tente novamente." inside the form.
 
 #### Scenario: Back end unavailable
 
-- **WHEN** the sign-in request fails with an error status other than 401 or does not reach the back end
+- **WHEN** the sign-in request fails with an error status other than 401 and 429, or does not reach the back end
 - **THEN** the form shows "Não foi possível entrar. Tente novamente.", the visitor stays on the sign-in screen, and the button leaves the in-progress state
+
+### Requirement: Too many sign-in attempts
+
+When the back end refuses a sign-in because of too many attempts (429), the sign-in screen SHALL show "Muitas tentativas. Aguarde um minuto e tente novamente." inside the form.
+
+#### Scenario: Sign-in limit reached
+
+- **WHEN** the back end answers the sign-in request with 429
+- **THEN** the form shows "Muitas tentativas. Aguarde um minuto e tente novamente.", the visitor stays on the sign-in screen, and the button leaves the in-progress state
 
 ### Requirement: Fresh start on sign-in
 
@@ -70,7 +79,7 @@ The portal SHALL determine the current user from the back end and SHALL treat a 
 
 ### Requirement: Protected pages
 
-Every page except the sign-in screen SHALL require a session. A visitor without a session SHALL be sent to the sign-in screen, and after signing in SHALL return to the page originally requested. While the session is being checked, the portal SHALL show "Carregando..." and nothing from the page. When the session check fails for a reason other than "no session", the portal SHALL show "Não foi possível entrar. Tente novamente." instead of the page and SHALL NOT send the visitor to the sign-in screen.
+Every page except the sign-in screen SHALL require a session. A visitor without a session SHALL be sent to the sign-in screen, and after signing in SHALL return to the page originally requested when their role may open it, and otherwise SHALL see the initial page of their role. While the session is being checked, the portal SHALL show "Carregando..." and nothing from the page. When the session check fails for a reason other than "no session" and the portal does not know the signed-in user yet, the portal SHALL show "Não foi possível entrar. Tente novamente." instead of the page and SHALL NOT send the visitor to the sign-in screen. When a later check of a known session fails, the portal SHALL keep showing the page.
 
 #### Scenario: Session being checked
 
@@ -81,6 +90,11 @@ Every page except the sign-in screen SHALL require a session. A visitor without 
 
 - **WHEN** the session check fails with an error status other than 401 or does not reach the back end
 - **THEN** the portal shows "Não foi possível entrar. Tente novamente." and neither the page nor the sign-in screen
+
+#### Scenario: A later session check fails
+
+- **WHEN** a signed-in user is on a protected page and a later session check fails with an error status other than 401 or does not reach the back end
+- **THEN** the portal keeps showing the page and shows no failure message
 
 #### Scenario: Opening the root address
 
@@ -94,8 +108,13 @@ Every page except the sign-in screen SHALL require a session. A visitor without 
 
 #### Scenario: Returning to the requested page
 
-- **WHEN** that visitor signs in successfully
+- **WHEN** that visitor signs in successfully and their role may open the page
 - **THEN** the portal shows the page originally requested
+
+#### Scenario: Requested page of another role
+
+- **WHEN** a visitor without a session opens the "Usuários" page and then signs in as a VENDEDOR
+- **THEN** the portal shows the "Clientes" page, not the access-denied message
 
 ### Requirement: Initial page by role
 
@@ -132,12 +151,17 @@ The menu SHALL list only the entries of the signed-in role, followed by "Sair": 
 
 ### Requirement: Access denied
 
-When a signed-in user opens a page their role may not use, the portal SHALL show "Você não tem acesso a esta página" and SHALL NOT render the page content.
+Each page SHALL declare the roles that may open it, independently of the menu. When a signed-in user opens a page their role may not use, or an address that no page declares, the portal SHALL show "Você não tem acesso a esta página" and SHALL NOT render the page content. An address SHALL be compared with the pages ignoring letter case and a trailing slash, as the portal's routes are.
 
 #### Scenario: Salesperson opens the users page
 
 - **WHEN** a signed-in VENDEDOR opens the "Usuários" page
 - **THEN** the portal shows "Você não tem acesso a esta página" and not the users page
+
+#### Scenario: Address with a trailing slash or other letter case
+
+- **WHEN** a signed-in VENDEDOR opens `/clientes/` or `/Clientes`
+- **THEN** the portal shows the "Clientes" page, not the access-denied message
 
 ### Requirement: Sign out
 
