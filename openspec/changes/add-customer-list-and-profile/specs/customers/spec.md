@@ -21,7 +21,7 @@ The portal SHALL show the "Clientes" menu entry and open the client list and the
 #### Scenario: Salesperson opens a client profile
 
 - **WHEN** a salesperson opens the address of a client profile
-- **THEN** the portal shows the profile, not the access denied message
+- **THEN** the portal shows the profile, not the access denied message, and "Clientes" stays marked as the current menu entry
 
 #### Scenario: Administrator opens the client area
 
@@ -71,6 +71,11 @@ The portal SHALL search the term typed in the field "Buscar por nome, código ou
 - **WHEN** the salesperson clears the field
 - **THEN** the list shows the whole portfolio again
 
+#### Scenario: The field follows the address
+
+- **WHEN** the salesperson is on the search for "exemplo" and chooses "Clientes" in the menu
+- **THEN** the field is empty and the list shows the whole portfolio
+
 ### Requirement: Client list content
 
 Each listed client SHALL show the code, the company name, the CNPJ formatted as 00.000.000/0000-00, the city and state, the status (Ativo, Bloqueado, or Inativo, always with its text), and the available credit in reais (R$ 1.234,56), negative amounts with a minus sign. The salesperson name SHALL be shown for GERENTE and FINANCEIRO and MUST NOT be shown for VENDEDOR. Choosing a client SHALL open its profile. At the 390 px phone width the list MUST not need horizontal scrolling.
@@ -102,12 +107,22 @@ Each listed client SHALL show the code, the company name, the CNPJ formatted as 
 
 ### Requirement: Client list states
 
-The list SHALL announce that it is loading while it waits for the API. When the API returns no client for a term, it SHALL show "Nenhum cliente encontrado na sua busca.". When the total is larger than the clients shown, it SHALL show "Mostrando N de T. Refine a busca.". When the API fails, it SHALL show a message that says what happened, without technical codes, and a "Tentar de novo" action that asks again.
+The list SHALL announce that it is loading while it waits for the API, on opening and on every new search, and MUST NOT show the results or messages of the previous search while it waits. When the API returns no client without a term, it SHALL show "Nenhum cliente na sua carteira." for VENDEDOR and "Nenhum cliente cadastrado." for GERENTE and FINANCEIRO. When the API returns no client for a term, it SHALL show "Nenhum cliente encontrado na sua busca.". When the total is larger than the clients shown, it SHALL show "Mostrando N de T. Refine a busca.". When the API fails, it SHALL show a message that says what happened, without technical codes, and a "Tentar de novo" action that asks again.
 
 #### Scenario: Waiting for the API
 
 - **WHEN** the list is waiting for the API
 - **THEN** the portal shows that it is loading
+
+#### Scenario: Waiting for a new search
+
+- **WHEN** the salesperson already sees the results for "exemplo" and searches for "não existe" while the API has not answered
+- **THEN** the portal shows that it is loading and no longer shows the results for "exemplo"
+
+#### Scenario: Empty portfolio
+
+- **WHEN** the API returns no client without a term
+- **THEN** the portal shows "Nenhum cliente na sua carteira." for a salesperson and "Nenhum cliente cadastrado." for a sales manager
 
 #### Scenario: No client found
 
@@ -220,12 +235,17 @@ The profile SHALL show the block "Pedidos deste cliente no portal". While orders
 
 ### Requirement: Client outside the portfolio
 
-When the API answers 404 for a client, the portal SHALL show "Cliente não encontrado." with "← Clientes", without telling whether the client exists in another portfolio (RN-08).
+When the API answers 404 for a client, or 400 because the address does not hold a valid client id, the portal SHALL show "Cliente não encontrado." with "← Clientes", without telling whether the client exists in another portfolio (RN-08).
 
 #### Scenario: Salesperson opens a client of another portfolio
 
 - **WHEN** salesperson Patrícia opens the address of a client of another salesperson and the API answers 404
 - **THEN** the portal shows "Cliente não encontrado." and "← Clientes", and no data of that client
+
+#### Scenario: Address without a valid client id
+
+- **WHEN** the salesperson opens "/clientes/abc" and the API answers 400
+- **THEN** the portal shows "Cliente não encontrado." and "← Clientes"
 
 #### Scenario: Screen reader names the page of a missing client
 

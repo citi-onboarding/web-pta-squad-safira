@@ -95,6 +95,19 @@ describe("getCustomer", () => {
     );
   });
 
+  it("returns null when the address does not hold a valid client id", async () => {
+    server.use(
+      http.get(`${API_URL}/clientes/abc`, () =>
+        HttpResponse.json(
+          { title: "Bad Request", status: 400, detail: "Invalid id." },
+          { status: 400 },
+        ),
+      ),
+    );
+
+    await expect(getCustomer(createTestClient(), "abc")).resolves.toBe(null);
+  });
+
   it("lets other failures through", async () => {
     server.use(
       http.get(`${API_URL}/clientes/${exemplo.id}`, () =>

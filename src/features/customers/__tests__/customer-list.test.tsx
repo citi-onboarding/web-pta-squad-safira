@@ -100,6 +100,20 @@ describe("CustomerList", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
+  it("tells a salesperson that the portfolio is empty", () => {
+    renderList(customerPage([]), "own", "");
+
+    expect(
+      screen.getByText("Nenhum cliente na sua carteira."),
+    ).toBeInTheDocument();
+  });
+
+  it("tells the other roles that there is no client", () => {
+    renderList(customerPage([]), "all", "");
+
+    expect(screen.getByText("Nenhum cliente cadastrado.")).toBeInTheDocument();
+  });
+
   it("asks to refine the search when there are more matches than shown", () => {
     const sixty = Array.from({ length: 60 }, (_, index) => ({
       ...exemplo,

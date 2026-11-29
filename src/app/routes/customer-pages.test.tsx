@@ -166,6 +166,77 @@ describe("client list page", () => {
     ).toBeInTheDocument();
   });
 
+  it.each(["exemplo", "C9001", "11.222.333/0001-81", "11222333000181"])(
+    "finds the client by name, code or CNPJ: %s",
+    async (term) => {
+      server.use(
+        http.get(`${API}/clientes`, ({ request }) => {
+          const busca = new URL(request.url).searchParams.get("busca");
+          searches.push(busca);
+          return HttpResponse.json(customerPage([exemplo]));
+        }),
+      );
+      renderAt(`/clientes?busca=${encodeURIComponent(term)}`, "VENDEDOR");
+
+      expect(
+        await within(await screen.findByRole("table")).findByRole("link", {
+          name: "Construtora Exemplo Ltda",
+        }),
+      ).toBeInTheDocument();
+      // The term goes to the API as typed.
+      expect(searches).toEqual([term]);
+    },
+  );
+
+  it("announces a new search and hides the previous results while it waits", async () => {
+    server.use(
+      http.get(`${API}/clientes`, async ({ request }) => {
+        const busca = new URL(request.url).searchParams.get("busca");
+        if (busca === "não existe") {
+          await new Promise(() => {});
+        }
+        return HttpResponse.json(customerPage());
+      }),
+    );
+    renderAt("/clientes?busca=exemplo", "VENDEDOR");
+    const table = await screen.findByRole("table");
+    const field = screen.getByRole("searchbox", {
+      name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+    });
+
+    const user = userEvent.setup();
+    await user.clear(field);
+    await user.type(field, "não existe");
+
+    expect(await screen.findByText("Carregando clientes…")).toHaveAttribute(
+      "role",
+      "status",
+    );
+    expect(table).not.toBeInTheDocument();
+  });
+
+  it("empties the field when Clientes is chosen in the menu", async () => {
+    renderAt("/clientes?busca=exemplo", "VENDEDOR");
+    const field = await screen.findByRole("searchbox", {
+      name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+    });
+    expect(field).toHaveValue("exemplo");
+
+    const menu = screen.getByRole("navigation");
+    await userEvent
+      .setup()
+      .click(within(menu).getByRole("link", { name: "Clientes" }));
+
+    expect(
+      await screen.findByRole("searchbox", {
+        name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+      }),
+    ).toHaveValue("");
+    await waitFor(() => {
+      expect(searches.at(-1)).toBe(null);
+    });
+  });
+
   it.each(["GERENTE", "FINANCEIRO"] as const)(
     "shows every portfolio with the salesperson to the %s",
     async (role) => {
@@ -250,6 +321,22 @@ describe("client profile page", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Ficha do cliente" }),
     ).toHaveClass("sr-only");
+  });
+
+  it("says the client was not found when the address holds no valid id", async () => {
+    server.use(
+      http.get(`${API}/clientes/abc`, () =>
+        HttpResponse.json(
+          { title: "Bad Request", status: 400, detail: "Invalid id." },
+          { status: 400 },
+        ),
+      ),
+    );
+    renderAt("/clientes/abc", "VENDEDOR");
+
+    expect(
+      await screen.findByText("Cliente não encontrado."),
+    ).toBeInTheDocument();
   });
 
   it("shows a failure and tries again", async () => {
