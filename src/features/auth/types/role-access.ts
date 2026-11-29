@@ -13,36 +13,53 @@ export const menuByRole: Record<Role, readonly MenuEntry[]> = {
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Meus pedidos" },
   ],
-  GERENTE: [{ path: "/painel", label: "Painel do comercial" }],
-  FINANCEIRO: [{ path: "/fila", label: "Fila do financeiro" }],
+  // Prototype menus and PRD 4.2: manager and finance see every client.
+  GERENTE: [
+    { path: "/painel", label: "Painel do comercial" },
+    { path: "/clientes", label: "Clientes" },
+  ],
+  FINANCEIRO: [
+    { path: "/fila", label: "Fila do financeiro" },
+    { path: "/clientes", label: "Clientes" },
+  ],
   // Provisional: the squad manager has not confirmed the administrator's initial page.
   ADMINISTRADOR: [{ path: "/usuarios", label: "Usuários" }],
 };
+
+// Pages a role may open that are not menu entries: the new order and the
+// triage, for the roles that create orders (PRD 4.2), reached from a client.
+const extraPathsByRole: Record<Role, readonly string[]> = {
+  VENDEDOR: ["/pedidos/novo", "/triagem"],
+  GERENTE: ["/pedidos/novo", "/triagem"],
+  FINANCEIRO: [],
+  ADMINISTRADOR: [],
+};
+
+// The address itself or a page below it, such as /clientes/:id under
+// /clientes. Matches like the router: letter case and a trailing slash are
+// ignored, and /clientes-antigos is not below /clientes.
+function isAtOrBelow(path: string, base: string): boolean {
+  return (
+    matchPath({ path: base, caseSensitive: false, end: false }, path) !== null
+  );
+}
+
+function isAt(path: string, base: string): boolean {
+  return matchPath({ path: base, caseSensitive: false }, path) !== null;
+}
 
 export function initialPathFor(role: Role): string {
   return menuByRole[role][0].path;
 }
 
-export type PageAccess = {
-  pattern: string;
-  roles: readonly Role[];
-};
+// The menu entry that contains the address, to highlight it on inner pages.
+export function menuEntryFor(role: Role, path: string): MenuEntry | undefined {
+  return menuByRole[role].find((entry) => isAtOrBelow(path, entry.path));
+}
 
-// The roles that may open each page. A page needs a row here as well as its
-// route; an address that matches no row is denied.
-export const pageAccess: readonly PageAccess[] = [
-  { pattern: "/clientes", roles: ["VENDEDOR"] },
-  { pattern: "/pedidos", roles: ["VENDEDOR"] },
-  { pattern: "/painel", roles: ["GERENTE"] },
-  { pattern: "/fila", roles: ["FINANCEIRO"] },
-  { pattern: "/usuarios", roles: ["ADMINISTRADOR"] },
-];
-
-// Matches like the router: letter case and a trailing slash are ignored.
 export function canOpen(role: Role, path: string): boolean {
-  return pageAccess.some(
-    (page) =>
-      page.roles.includes(role) &&
-      matchPath({ path: page.pattern, caseSensitive: false }, path) !== null,
+  return (
+    menuEntryFor(role, path) !== undefined ||
+    extraPathsByRole[role].some((extra) => isAt(path, extra))
   );
 }

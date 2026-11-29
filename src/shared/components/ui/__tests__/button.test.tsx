@@ -1,8 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
-import { Button } from "../button";
+import { Button, ButtonLink } from "../button";
 
 describe("Button", () => {
   it("runs its action when pressed", async () => {
@@ -85,5 +86,21 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "Voltar" })).toHaveClass(
       "text-body",
     );
+  });
+});
+
+describe("ButtonLink", () => {
+  it("is a link to its address with the look of a button", () => {
+    render(
+      <MemoryRouter>
+        <ButtonLink to="/pedidos/novo" variant="secondary">
+          + Novo pedido
+        </ButtonLink>
+      </MemoryRouter>,
+    );
+
+    const link = screen.getByRole("link", { name: "+ Novo pedido" });
+    expect(link).toHaveAttribute("href", "/pedidos/novo");
+    expect(link).toHaveClass("border-primary");
   });
 });
