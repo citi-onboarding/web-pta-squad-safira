@@ -51,7 +51,7 @@ Let a salesperson find a client of their own portfolio and see whether and how m
 - `pnpm build`: succeeded.
 - `pnpm test:e2e`: 47 tests passed. `e2e/customers.spec.ts` covers the list, the profile, a blocked client and a client not found at 1440, 800 and 390 px in both themes (axe and no horizontal scrolling), the search by CNPJ with punctuation, going back with the search kept, and a search without results.
 - `openspec validate add-customer-list-and-profile --strict`: valid.
-- With real data (task 5.5): pending until BACK-03, BACK-04 and BACK-05 run together.
+- With real data (task 5.5), on 29/11/2026, with the API of BACK-05 merged with BACK-03 and BACK-04 and synchronized with the ERP: signed in as Patrícia, the list showed her 28 clients; `barreiros`, `C0116`, `92.445.886/0001-03` and `92445886000103` found the same client; the profile of C0116 showed R$ 42.000,00 − R$ 1.515,78 − R$ 757,89 = R$ 39.726,33, the same value as in the list; the blocked client showed the notice and the disabled order button; and a client of another salesperson opened by its address showed "Cliente não encontrado.". Patrícia's salesperson code was changed to the ERP value in the local database only (see the BACK-05 pull request).
 
 ## Related artifacts
 
