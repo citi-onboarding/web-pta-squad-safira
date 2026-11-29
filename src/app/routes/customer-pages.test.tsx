@@ -10,6 +10,8 @@ import {
   customerProfile,
   exemplo,
 } from "@/features/customers/__tests__/customer-test-data";
+import { createAuthApiClient } from "@/features/auth/api/auth-api-client";
+import { AuthApiClientProvider } from "@/features/auth/components/auth-api-client-provider";
 import { env } from "@/shared/lib/env/env";
 import { server } from "@/shared/testing/msw/server";
 
@@ -71,7 +73,9 @@ function renderAt(path: string, role: keyof typeof SESSIONS) {
 
   render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <AuthApiClientProvider client={createAuthApiClient()}>
+        <RouterProvider router={router} />
+      </AuthApiClientProvider>
     </QueryClientProvider>,
   );
 

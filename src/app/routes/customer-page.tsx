@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "react-router-dom";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
-import { useSessao } from "@/features/auth/queries/session-query";
+import { useSession } from "@/features/auth/queries/session-query";
 import { CustomerDetail } from "@/features/customers/components/customer-detail";
 import { customerQueryOptions } from "@/features/customers/queries/customers-query";
 import { BackLink } from "@/shared/components/ui/back-link";
@@ -35,7 +35,7 @@ export function CustomerPage() {
   const { id = "" } = useParams();
   const backTo = listAddress(useLocation().state);
   const client = useAuthApiClient();
-  const session = useSessao();
+  const session = useSession();
   const customer = useQuery(customerQueryOptions(client, id));
   const role = session.data?.papel;
 

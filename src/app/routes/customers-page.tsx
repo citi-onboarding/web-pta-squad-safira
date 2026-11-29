@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
-import { useSessao } from "@/features/auth/queries/session-query";
+import { useSession } from "@/features/auth/queries/session-query";
 import { CustomerList } from "@/features/customers/components/customer-list";
 import { CustomerSearch } from "@/features/customers/components/customer-search";
 import { customersQueryOptions } from "@/features/customers/queries/customers-query";
@@ -21,7 +21,7 @@ function isFromSearch(state: unknown): boolean {
 
 export function CustomersPage() {
   const client = useAuthApiClient();
-  const session = useSessao();
+  const session = useSession();
   const [searchParams, setSearchParams] = useSearchParams();
   const busca = searchParams.get("busca") ?? "";
   const customers = useQuery(customersQueryOptions(client, { busca }));
