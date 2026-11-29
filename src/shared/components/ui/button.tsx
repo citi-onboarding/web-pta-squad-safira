@@ -1,6 +1,8 @@
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
+import { Link } from "react-router-dom";
+import type { LinkProps } from "react-router-dom";
 
 import { cn } from "@/shared/lib/cn";
 
@@ -41,6 +43,26 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
+      className={cn(buttonVariants({ variant }), className)}
+      {...props}
+    />
+  );
+}
+
+type ButtonLinkProps = LinkProps &
+  Pick<VariantProps<typeof buttonVariants>, "variant">;
+
+// A link that leads to another page with the look of a button, such as
+// "+ Novo pedido". Use Button for actions that stay on the page.
+export function ButtonLink({
+  className,
+  variant = "primary",
+  ...props
+}: ButtonLinkProps) {
+  return (
+    <Link
+      data-slot="button"
+      data-variant={variant}
       className={cn(buttonVariants({ variant }), className)}
       {...props}
     />

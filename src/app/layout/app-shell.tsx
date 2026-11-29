@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import {
   matchPath,
@@ -7,10 +8,14 @@ import {
   useNavigate,
 } from "react-router-dom";
 
+import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
 import { useSession } from "@/features/auth/queries/session-query";
 import { useSignOut } from "@/features/auth/queries/sign-out-mutation";
-import { menuByRole } from "@/features/auth/types/role-access";
+import { menuByRole, menuEntryFor } from "@/features/auth/types/role-access";
 import type { Role } from "@/features/auth/types/session";
+import { ErpDownBanner } from "@/features/erp-sync/components/erp-down-banner";
+import { ErpSyncIndicator } from "@/features/erp-sync/components/erp-sync-indicator";
+import { syncStatusQueryOptions } from "@/features/erp-sync/queries/sync-status-query";
 import logo from "@/shared/assets/brand/logo-horizontal.svg";
 import { SelectField } from "@/shared/components/ui/select-field";
 import { ThemeSwitch } from "@/shared/components/ui/theme-switch";
@@ -28,6 +33,7 @@ export function AppShell() {
   const location = useLocation();
   const session = useSession();
   const signOut = useSignOut();
+  const syncStatus = useQuery(syncStatusQueryOptions(useAuthApiClient()));
 
   // "Sair" clears the session before the sign-in screen replaces this page.
   if (!session.data) {
@@ -37,13 +43,7 @@ export function AppShell() {
   const menu = menuByRole[session.data.papel];
   // Same rule as NavLink: letter case, a trailing slash and the pages under
   // an entry still mark it. A page outside the menu marks none.
-  const currentEntry = menu.find(
-    (entry) =>
-      matchPath(
-        { path: entry.path, caseSensitive: false, end: false },
-        location.pathname,
-      ) !== null,
-  );
+  const currentEntry = menuEntryFor(session.data.papel, location.pathname);
   const onEntryPage =
     currentEntry !== undefined &&
     matchPath(
@@ -83,7 +83,10 @@ export function AppShell() {
             WebkitMaskRepeat: "no-repeat",
           }}
         />
-        {/* The ERP sync indicator goes here once there is sync data (BACK-04). */}
+        <ErpSyncIndicator
+          status={syncStatus.data}
+          className="hidden min-w-0 lg:flex"
+        />
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex min-w-0 flex-col items-end leading-tight">
             <span className="max-w-full truncate text-body font-semibold">
@@ -156,7 +159,15 @@ export function AppShell() {
             ) : null}
           </div>
         </nav>
-        <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
+        {/* min-w-0 lets a wide table scroll inside its own box instead of
+            pushing the whole page sideways. */}
+        <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">
+          {/* Below the large width the header has no room: the indicator goes here. */}
+          <ErpSyncIndicator
+            status={syncStatus.data}
+            className="mb-4 lg:hidden"
+          />
+          <ErpDownBanner status={syncStatus.data} className="mb-6" />
           <Outlet />
         </main>
       </div>

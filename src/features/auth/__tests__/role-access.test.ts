@@ -11,8 +11,20 @@ describe("role access table", () => {
         { path: "/pedidos", label: "Meus pedidos" },
       ],
     ],
-    ["GERENTE", [{ path: "/painel", label: "Painel do comercial" }]],
-    ["FINANCEIRO", [{ path: "/fila", label: "Fila do financeiro" }]],
+    [
+      "GERENTE",
+      [
+        { path: "/painel", label: "Painel do comercial" },
+        { path: "/clientes", label: "Clientes" },
+      ],
+    ],
+    [
+      "FINANCEIRO",
+      [
+        { path: "/fila", label: "Fila do financeiro" },
+        { path: "/clientes", label: "Clientes" },
+      ],
+    ],
     ["ADMINISTRADOR", [{ path: "/usuarios", label: "Usuários" }]],
   ] as const)("lists only the menu entries of %s", (role, entries) => {
     expect(menuByRole[role]).toEqual(entries);
@@ -34,13 +46,28 @@ describe("role access table", () => {
     ["GERENTE", "/painel", true],
     ["GERENTE", "/fila", false],
     ["FINANCEIRO", "/fila", true],
-    ["FINANCEIRO", "/clientes", false],
+    ["FINANCEIRO", "/clientes", true],
     ["ADMINISTRADOR", "/usuarios", true],
     ["ADMINISTRADOR", "/painel", false],
     ["VENDEDOR", "/clientes/", true],
     ["VENDEDOR", "/Clientes", true],
     ["VENDEDOR", "/USUARIOS/", false],
     ["VENDEDOR", "/desconhecida", false],
+    // Pages below a menu entry, such as a client profile.
+    ["VENDEDOR", "/clientes/0f8b3c2a-1d4e-4f5a-8b9c-0d1e2f3a4b5c", true],
+    ["GERENTE", "/clientes/0f8b3c2a-1d4e-4f5a-8b9c-0d1e2f3a4b5c", true],
+    ["FINANCEIRO", "/clientes/0f8b3c2a-1d4e-4f5a-8b9c-0d1e2f3a4b5c", true],
+    ["ADMINISTRADOR", "/clientes", false],
+    ["ADMINISTRADOR", "/clientes/0f8b3c2a-1d4e-4f5a-8b9c-0d1e2f3a4b5c", false],
+    // A path that only starts with the same letters is not below the entry.
+    ["VENDEDOR", "/clientes-antigos", false],
+    // New order and triage, for the roles that create orders (PRD 4.2).
+    ["VENDEDOR", "/pedidos/novo", true],
+    ["GERENTE", "/pedidos/novo", true],
+    ["FINANCEIRO", "/pedidos/novo", false],
+    ["VENDEDOR", "/triagem", true],
+    ["GERENTE", "/triagem", true],
+    ["FINANCEIRO", "/triagem", false],
   ] as const)("answers whether %s may open %s: %s", (role, path, allowed) => {
     expect(canOpen(role, path)).toBe(allowed);
   });
