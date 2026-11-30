@@ -2,8 +2,9 @@
 /**
  * Checks that the agent skills are discoverable by both Claude Code and Codex.
  *
- * `.agents/skills/citi-*` is the single source. Claude Code only discovers
- * skills under `.claude/skills/`, so each CITi skill is mirrored there — by
+ * `.agents/skills/` is the single source of the skills the squad writes (the
+ * CITi ones and any other, such as `distrilux-ui`). Claude Code only discovers
+ * skills under `.claude/skills/`, so each of them is mirrored there — by
  * symlink where the filesystem supports it, by copy otherwise (Windows refuses
  * symlinks without Developer Mode). That mirror is generated and git-ignored;
  * `prepare` regenerates it on every `pnpm install`. The `openspec-*` skills are
@@ -26,7 +27,6 @@ import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
-const CITI_PREFIX = "citi-";
 const OPENSPEC_PREFIX = "openspec-";
 
 export function agentsSkillsDir(root) {
@@ -50,6 +50,13 @@ function createReporter() {
       notes.push(message);
     },
   };
+}
+
+/** Every skill written in this repository: all but the OpenSpec ones. */
+function listAuthoredSkills(dir) {
+  return listSkillDirs(dir, "").filter(
+    (name) => !name.startsWith(OPENSPEC_PREFIX),
+  );
 }
 
 function listSkillDirs(dir, prefix) {
@@ -115,7 +122,7 @@ export function syncMirror({
   const results = [];
 
   fs.mkdirSync(claudeSkills, { recursive: true });
-  for (const name of listSkillDirs(agentsSkills, CITI_PREFIX)) {
+  for (const name of listAuthoredSkills(agentsSkills)) {
     const source = path.join(agentsSkills, name);
     const target = path.join(claudeSkills, name);
     fs.rmSync(target, { recursive: true, force: true });
@@ -142,11 +149,11 @@ export function syncMirror({
 export function checkCitiSkills({ root }, reporter = createReporter()) {
   const agentsSkills = agentsSkillsDir(root);
   const claudeSkills = claudeSkillsDir(root);
-  const sources = listSkillDirs(agentsSkills, CITI_PREFIX);
+  const sources = listAuthoredSkills(agentsSkills);
 
   if (sources.length === 0) {
     reporter.fail(
-      "Nenhuma skill citi-* encontrada em .agents/skills/.",
+      "Nenhuma skill autoral encontrada em .agents/skills/.",
       "A fonte única das skills do CITi vive em .agents/skills/citi-<nome>/SKILL.md.",
     );
     return reporter;
@@ -222,7 +229,7 @@ export function checkCitiSkills({ root }, reporter = createReporter()) {
   }
 
   reporter.note(
-    `${sources.length} skills citi-* espelhadas em .claude/skills/.`,
+    `${sources.length} skills autorais espelhadas em .claude/skills/.`,
   );
   return reporter;
 }
@@ -298,7 +305,7 @@ export function checkNoDuplicatedRules({ root }, reporter = createReporter()) {
       .filter((line) => line.length > 60),
   );
 
-  for (const name of listSkillDirs(agentsSkillsDir(root), CITI_PREFIX)) {
+  for (const name of listAuthoredSkills(agentsSkillsDir(root))) {
     const file = path.join(agentsSkillsDir(root), name, "SKILL.md");
     if (!fs.existsSync(file)) continue;
     for (const [index, raw] of fs
@@ -338,7 +345,7 @@ if (
       args.find((arg) => arg.startsWith("--mode="))?.slice("--mode=".length) ??
       "symlink";
     process.stdout.write(
-      `Espelhando .agents/skills/citi-* em .claude/skills/ (modo: ${mode})\n`,
+      `Espelhando as skills de .agents/skills/ em .claude/skills/ (modo: ${mode})\n`,
     );
     for (const { name, strategy } of syncMirror({ root, mode })) {
       process.stdout.write(
