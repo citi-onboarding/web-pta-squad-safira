@@ -25,7 +25,7 @@
 
 ## 5. Refactor
 
-- [ ] 5.1 Review names, duplication, and the components against `DESIGN.md`; run the tests again. Record the date and the result here.
+- [x] 5.1 Review names, duplication, and the components against `DESIGN.md`; run the tests again. 2026-12-02: the section titles use `useId` instead of fixed ids, and `ReactNode` is imported directly; the components use only shared pieces and semantic tokens. Typecheck and lint clean; `pnpm test` (with `NODE_OPTIONS=--no-experimental-webstorage`) 60 files, 423 tests passed.
 
 ## 6. Sprint 1 leftovers
 

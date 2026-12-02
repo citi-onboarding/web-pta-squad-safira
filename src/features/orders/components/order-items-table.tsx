@@ -74,6 +74,7 @@ export function OrderItemsTable({
   onQuantityChange,
   onRemove,
 }: OrderItemsTableProps) {
+  const titleId = useId();
   const columns: DataTableColumn<EditableLine>[] = [
     { key: "codigo", header: "Código", cell: (line) => line.codigoErp },
     { key: "produto", header: "Produto", cell: (line) => line.descricao },
@@ -127,11 +128,8 @@ export function OrderItemsTable({
   ];
 
   return (
-    <section
-      aria-labelledby="order-items-title"
-      className="flex flex-col gap-3"
-    >
-      <h2 id="order-items-title" className="text-title-3 font-semibold">
+    <section aria-labelledby={titleId} className="flex flex-col gap-3">
+      <h2 id={titleId} className="text-title-3 font-semibold">
         {`Itens do pedido (${String(lines.length)}/${String(MAX_LINES)})`}
       </h2>
       {lines.length === 0 ? (

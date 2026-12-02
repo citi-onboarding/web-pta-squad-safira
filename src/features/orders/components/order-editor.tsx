@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { BackLink } from "@/shared/components/ui/back-link";
@@ -128,7 +129,7 @@ export function OrderEditor({
 type OrderAssemblyProps = Omit<OrderEditorProps, "orderId"> & {
   // The order of the server's latest answer.
   order: Order;
-  backLink: React.ReactNode;
+  backLink: ReactNode;
   saveDelayMs: number;
   searchDelayMs: number;
 };
@@ -144,6 +145,7 @@ function OrderAssembly({
 }: OrderAssemblyProps) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const addProductTitleId = useId();
   const queryKey = orderQueryOptions(client, order.id).queryKey;
   const [lines, setLines] = useState<EditableLine[]>(() =>
     linesFromOrder(order),
@@ -279,10 +281,10 @@ function OrderAssembly({
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
         <div className="flex min-w-0 flex-col gap-6">
           <section
-            aria-labelledby="add-product-title"
+            aria-labelledby={addProductTitleId}
             className="flex flex-col gap-3"
           >
-            <h2 id="add-product-title" className="text-title-3 font-semibold">
+            <h2 id={addProductTitleId} className="text-title-3 font-semibold">
               Adicionar produto
             </h2>
             <ProductSearch
