@@ -84,12 +84,12 @@ Playwright + axe (`e2e/new-order.spec.ts`): an empty draft, a draft above the li
 
 ## Validations executed
 
-All on 2026-12-02, on branch `feat/newOrderScreen`:
+All on 2026-12-02, on branch `feat/newOrderScreen`, after merging `origin/develop` (PR #18) and the source review:
 
 - `pnpm format:check`: passed.
-- `pnpm verify`: passed; 60 test files and 423 tests, typecheck, lint (architecture included), `openspec validate --all --strict` 5/5, and the skills check.
-- `pnpm test:coverage`: 423 tests passed; 97.27% statements, 93.35% branches, 96.14% functions, 97.22% lines.
-- `pnpm test:e2e`: 62 passed, including the 14 of `e2e/new-order.spec.ts` (axe with no violations and no horizontal scroll at 390 px, both themes).
+- `pnpm verify`: passed; 61 test files and 428 tests, typecheck, lint (architecture included), `openspec validate --all --strict` 6/6, and the skills check.
+- `pnpm test:coverage`: 428 tests passed; 97.29% statements, 93.41% branches, 96.16% functions, 97.25% lines.
+- `pnpm test:e2e`: 63 passed, including the 15 of `e2e/new-order.spec.ts` (axe with no violations and no horizontal scroll at 390 px, both themes, and the 10-item order found again after a reload).
 - `pnpm build`: passed (Vite's chunk-size warning, not an error).
 - `openspec validate add-new-order-screen --strict`: valid (part of `pnpm verify`).
 - Red, Green, and Refactor evidence is in `openspec/changes/add-new-order-screen/tasks.md`.
