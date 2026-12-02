@@ -10,8 +10,8 @@
 
 ## 3. Green
 
-- [ ] 3.1 Add `public/apple-touch-icon.png` and the link in `index.html` (D5).
-- [ ] 3.2 Update `DESIGN.md`: visual proposal, Charts, Manager app, weights, Logo (D1–D4).
+- [x] 3.1 Add `public/apple-touch-icon.png` and the link in `index.html` (D5).
+- [x] 3.2 Update `DESIGN.md`: visual proposal, Charts, Manager app, weights, Logo (D1–D4).
 - [ ] 3.3 Run the tests and confirm they pass.
 
 ## 4. Refactor
