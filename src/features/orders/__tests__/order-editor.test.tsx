@@ -1,0 +1,722 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it, vi } from "vitest";
+
+import { formatMoney } from "@/shared/lib/format-money";
+import { server } from "@/shared/testing/msw/server";
+
+import { OrderEditor } from "../components/order-editor";
+import type { OrderRole } from "../components/order-editor";
+import type { Order, OrderItemLine, ProductListItem } from "../types/orders";
+import {
+  API_URL,
+  CLIENTE_ID,
+  ORDER_ID,
+  cabo,
+  createTestClient,
+  disjuntor,
+  line,
+  order,
+  problem,
+  product,
+  productPage,
+  savedOrder,
+} from "./order-test-data";
+import { renderOrder } from "./render-order";
+
+const SEARCH_LABEL = "Buscar produto por código ou descrição";
+
+function serveOrder(answer: Order | Response) {
+  server.use(
+    http.get(`${API_URL}/pedidos/${ORDER_ID}`, () =>
+      answer instanceof Response ? answer : HttpResponse.json(answer),
+    ),
+  );
+}
+
+// Answers every save with the order the API would return for the lines,
+// unless the test gives another answer.
+function servePut(
+  base: Order,
+  respond?: (itens: OrderItemLine[]) => Response | undefined,
+) {
+  const bodies: OrderItemLine[][] = [];
+  const catalog = new Map(
+    [cabo, disjuntor, ...Array.from({ length: 70 }, (_, i) => product(i))].map(
+      (item) => [item.id, item],
+    ),
+  );
+  server.use(
+    http.put(`${API_URL}/pedidos/${ORDER_ID}/itens`, async ({ request }) => {
+      const { itens } = (await request.json()) as { itens: OrderItemLine[] };
+      bodies.push(itens);
+      const custom = respond?.(itens);
+      if (custom) return custom;
+      return HttpResponse.json(
+        savedOrder(
+          base,
+          itens.map((item) => {
+            const known = catalog.get(item.produtoId);
+            if (!known) throw new Error("Unknown product in the test.");
+            return line(known, item.quantidade);
+          }),
+        ),
+      );
+    }),
+  );
+  return bodies;
+}
+
+function serveProducts(itens: ProductListItem[]) {
+  const searches: (string | null)[] = [];
+  server.use(
+    http.get(`${API_URL}/produtos`, ({ request }) => {
+      searches.push(new URL(request.url).searchParams.get("busca"));
+      return HttpResponse.json(productPage(itens));
+    }),
+  );
+  return searches;
+}
+
+function setup({
+  base = order(),
+  role = "VENDEDOR" as OrderRole,
+}: { base?: Order; role?: OrderRole } = {}) {
+  serveOrder(base);
+  const onSend = vi.fn();
+  const rendered = renderOrder(
+    <OrderEditor
+      client={createTestClient()}
+      orderId={ORDER_ID}
+      role={role}
+      onSend={onSend}
+      saveDelayMs={10}
+      searchDelayMs={10}
+    />,
+  );
+  return { ...rendered, onSend, user: userEvent.setup() };
+}
+
+const itemsTable = () => screen.getByRole("table", { name: "Itens do pedido" });
+const resultsTable = () =>
+  screen.getByRole("table", { name: "Produtos encontrados" });
+
+function resultRow(code: string) {
+  const row = within(resultsTable()).getByText(code).closest("tr");
+  if (!row) throw new Error(`No result row for ${code}.`);
+  return within(row);
+}
+
+async function addProduct(
+  user: ReturnType<typeof userEvent.setup>,
+  code: string,
+  quantity: string,
+  term = "cabo",
+) {
+  const field = await screen.findByRole("searchbox", { name: SEARCH_LABEL });
+  await user.clear(field);
+  await user.type(field, term);
+  await screen.findByRole("table", { name: "Produtos encontrados" });
+  const row = resultRow(code);
+  const quantityField = row.getByRole("spinbutton", { name: "Quantidade" });
+  await user.clear(quantityField);
+  if (quantity !== "") await user.type(quantityField, quantity);
+  await user.click(row.getByRole("button", { name: "Adicionar" }));
+}
+
+describe("order screen header", () => {
+  it("shows the back link, the title, the status, and the save time", async () => {
+    setup();
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Novo pedido · Construtora Exemplo Ltda",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", {
+        name: "Voltar para Construtora Exemplo Ltda",
+      }),
+    ).toHaveAttribute("href", `/clientes/${CLIENTE_ID}`);
+    expect(screen.getByTestId("order-status")).toHaveTextContent("Rascunho");
+    expect(
+      screen.getByText("Rascunho #12 salvo automaticamente às 14:05"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a loading state while the order loads", () => {
+    setup();
+
+    expect(screen.getByText("Carregando pedido…")).toBeInTheDocument();
+  });
+
+  it("says the order was not found", async () => {
+    renderOrder(
+      <OrderEditor
+        client={createTestClient()}
+        orderId={ORDER_ID}
+        role="VENDEDOR"
+        onSend={vi.fn()}
+      />,
+    );
+    serveOrder(HttpResponse.json({}, { status: 404 }));
+
+    expect(
+      await screen.findByText("Pedido não encontrado."),
+    ).toBeInTheDocument();
+  });
+
+  it("offers to try again when the order fails to load", async () => {
+    let calls = 0;
+    server.use(
+      http.get(`${API_URL}/pedidos/${ORDER_ID}`, () => {
+        calls += 1;
+        return calls === 1
+          ? HttpResponse.json({}, { status: 500 })
+          : HttpResponse.json(order());
+      }),
+    );
+    renderOrder(
+      <OrderEditor
+        client={createTestClient()}
+        orderId={ORDER_ID}
+        role="VENDEDOR"
+        onSend={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText(
+        "Não foi possível carregar o pedido. Tente de novo.",
+      ),
+    ).toBeInTheDocument();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Novo pedido · Construtora Exemplo Ltda",
+      }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("order that no longer accepts changes", () => {
+  it("shows only the message and the back link", async () => {
+    setup({ base: order({ status: "ENVIADO_AO_ERP" }) });
+
+    expect(
+      await screen.findByText("Este pedido não pode mais ser alterado."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", {
+        name: "Voltar para Construtora Exemplo Ltda",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Enviar ao ERP" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("searchbox", { name: SEARCH_LABEL }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("product search", () => {
+  it("searches after the pause and lists at most 8 products", async () => {
+    const searches = serveProducts(
+      Array.from({ length: 10 }, (_, i) => product(i)),
+    );
+    const { user } = setup();
+    const field = await screen.findByRole("searchbox", { name: SEARCH_LABEL });
+
+    expect(field).toHaveAttribute("placeholder", SEARCH_LABEL);
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Adicionar produto" }),
+    ).toBeInTheDocument();
+    await user.type(field, "cabo");
+
+    const table = await screen.findByRole("table", {
+      name: "Produtos encontrados",
+    });
+    expect(searches).toEqual(["cabo"]);
+    expect(within(table).getAllByRole("row")).toHaveLength(9);
+    for (const header of ["Código", "Produto", "Un", "Preço"]) {
+      expect(
+        within(table).getByRole("columnheader", { name: header }),
+      ).toBeInTheDocument();
+    }
+    const quantity = within(table).getAllByRole("spinbutton", {
+      name: "Quantidade",
+    })[0];
+    expect(quantity).toHaveAttribute("type", "number");
+    expect(quantity).toHaveAttribute("min", "1");
+    expect(quantity).toHaveAttribute("step", "1");
+    expect(quantity).toHaveValue(1);
+    expect(
+      within(table).getAllByRole("button", { name: "Adicionar" }),
+    ).toHaveLength(8);
+  });
+
+  it("says when no active product is found", async () => {
+    serveProducts([]);
+    const { user } = setup();
+
+    await user.type(
+      await screen.findByRole("searchbox", { name: SEARCH_LABEL }),
+      "xyz",
+    );
+
+    expect(
+      await screen.findByText(
+        "Nenhum produto ativo encontrado. Produtos inativos no ERP não aparecem.",
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("adding a product", () => {
+  it("adds the product with its quantity and clears the search", async () => {
+    serveProducts([cabo, disjuntor]);
+    const puts = servePut(order());
+    const { user } = setup();
+
+    await addProduct(user, "P9001", "2");
+
+    expect(
+      within(itemsTable()).getByRole("spinbutton", {
+        name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+      }),
+    ).toHaveValue(2);
+    expect(screen.getByRole("searchbox", { name: SEARCH_LABEL })).toHaveValue(
+      "",
+    );
+    await waitFor(() => {
+      expect(puts).toEqual([[{ produtoId: cabo.id, quantidade: 2 }]]);
+    });
+  });
+
+  it.each(["0", "1.5", ""])(
+    "refuses the quantity %j typed in the search",
+    async (quantity) => {
+      serveProducts([cabo]);
+      const puts = servePut(order());
+      const { user } = setup();
+
+      await addProduct(user, "P9001", quantity);
+
+      expect(
+        screen.getByText(
+          "Quantidade precisa ser um número inteiro maior que zero.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Itens do pedido (0/50)")).toBeInTheDocument();
+      expect(puts).toEqual([]);
+    },
+  );
+
+  it("sums a repeated product and says the resulting quantity", async () => {
+    serveProducts([cabo]);
+    const base = order({ itens: [line(cabo, 2)] });
+    const puts = servePut(base);
+    const { user } = setup({ base });
+
+    await addProduct(user, "P9001", "3");
+
+    expect(
+      screen.getByText("P9001 já estava no pedido: quantidade somada (5)."),
+    ).toBeInTheDocument();
+    expect(
+      within(itemsTable()).getByRole("spinbutton", {
+        name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+      }),
+    ).toHaveValue(5);
+    await waitFor(() => {
+      expect(puts.at(-1)).toEqual([{ produtoId: cabo.id, quantidade: 5 }]);
+    });
+  });
+
+  it("refuses a 51st line but still sums into an existing one", async () => {
+    const fifty = Array.from({ length: 50 }, (_, i) => line(product(i), 1));
+    serveProducts([product(60), product(0)]);
+    const base = order({ itens: fifty });
+    const puts = servePut(base);
+    const { user } = setup({ base });
+
+    await addProduct(user, "P1060", "1", "produto");
+
+    expect(
+      screen.getByText("Um pedido tem no máximo 50 itens (RN-06)."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
+
+    await addProduct(user, "P1000", "2", "produto");
+
+    expect(
+      screen.getByText("P1000 já estava no pedido: quantidade somada (3)."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(puts.at(-1)).toHaveLength(50);
+    });
+  });
+});
+
+describe("order items", () => {
+  it("says there are no items yet", async () => {
+    setup();
+
+    expect(
+      await screen.findByText("Itens do pedido (0/50)"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Nenhum item ainda. Busque um produto acima."),
+    ).toBeInTheDocument();
+  });
+
+  it("lists the items with the server's prices and subtotals", async () => {
+    setup({ base: order({ itens: [line(cabo, 2), line(disjuntor, 10)] }) });
+
+    const table = await screen.findByRole("table", { name: "Itens do pedido" });
+    for (const header of [
+      "Código",
+      "Produto",
+      "Un",
+      "Preço de tabela",
+      "Qtd",
+      "Subtotal",
+    ]) {
+      expect(
+        within(table).getByRole("columnheader", { name: header }),
+      ).toBeInTheDocument();
+    }
+    expect(within(table).getByText(formatMoney(57_980))).toBeInTheDocument();
+    expect(within(table).getByText(formatMoney(47_500))).toBeInTheDocument();
+    expect(
+      within(table).getAllByRole("button", { name: "Remover" }),
+    ).toHaveLength(2);
+    expect(screen.getByText("Itens do pedido (2/50)")).toBeInTheDocument();
+  });
+
+  it("marks an invalid quantity, shows no subtotal, and does not save", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    const puts = servePut(base);
+    const { user } = setup({ base });
+    const field = within(
+      await screen.findByRole("table", { name: "Itens do pedido" }),
+    ).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.clear(field);
+    await user.type(field, "0");
+
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(
+      within(itemsTable()).getByText("Use número inteiro maior que zero"),
+    ).toBeInTheDocument();
+    expect(within(itemsTable()).getByText("—")).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(puts).toEqual([]);
+  });
+
+  it("removes a line", async () => {
+    const base = order({ itens: [line(cabo, 2), line(disjuntor, 10)] });
+    const puts = servePut(base);
+    const { user } = setup({ base });
+
+    await user.click(
+      within(
+        await screen.findByRole("table", { name: "Itens do pedido" }),
+      ).getAllByRole("button", { name: "Remover" })[0],
+    );
+
+    expect(screen.getByText("Itens do pedido (1/50)")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(puts).toEqual([[{ produtoId: disjuntor.id, quantidade: 10 }]]);
+    });
+  });
+});
+
+describe("automatic saving", () => {
+  it("saves the whole list once and shows the server's total", async () => {
+    serveProducts([cabo]);
+    const puts = servePut(order());
+    const { user } = setup();
+
+    await addProduct(user, "P9001", "2");
+
+    const box = screen.getByRole("region", { name: "Resumo do pedido" });
+    await waitFor(() => {
+      expect(within(box).getByText(formatMoney(57_980))).toBeInTheDocument();
+    });
+    expect(puts).toHaveLength(1);
+    expect(
+      screen.getByText("Rascunho #12 salvo automaticamente às 14:08"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the status the server returns for an order blocked by credit", async () => {
+    const base = order({
+      status: "BLOQUEADO_POR_CREDITO",
+      itens: [line(cabo, 2)],
+    });
+    servePut(base);
+    const { user } = setup({ base });
+
+    expect(await screen.findByTestId("order-status")).toHaveTextContent(
+      "Bloqueado por crédito",
+    );
+    const field = within(itemsTable()).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+    await user.clear(field);
+    await user.type(field, "3");
+
+    await waitFor(() => {
+      expect(screen.getByTestId("order-status")).toHaveTextContent("Rascunho");
+    });
+  });
+});
+
+describe("errors when saving", () => {
+  it.each([
+    [
+      "PRODUTO_INATIVO",
+      disjuntor.id,
+      "P9002 está inativo no ERP. Remova o item para salvar.",
+    ],
+    [
+      "PRODUTO_NAO_ENCONTRADO",
+      disjuntor.id,
+      "P9002 não existe mais no catálogo. Remova o item para salvar.",
+    ],
+    [
+      "VALOR_ACIMA_DO_PERMITIDO",
+      undefined,
+      "O total passou do valor máximo de um pedido. Reduza as quantidades.",
+    ],
+  ])("explains %s", async (codigo, produtoId, text) => {
+    const base = order({ itens: [line(cabo, 2), line(disjuntor, 1)] });
+    servePut(base, () =>
+      HttpResponse.json(problem(422, codigo, produtoId), { status: 422 }),
+    );
+    const { user } = setup({ base });
+    const field = within(
+      await screen.findByRole("table", { name: "Itens do pedido" }),
+    ).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.clear(field);
+    await user.type(field, "4");
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(field).toHaveValue(4);
+  });
+
+  it("explains an order that no longer accepts changes", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    servePut(base, () =>
+      HttpResponse.json(problem(409, "STATUS_NAO_EDITAVEL"), { status: 409 }),
+    );
+    const { user } = setup({ base });
+    const field = within(
+      await screen.findByRole("table", { name: "Itens do pedido" }),
+    ).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.clear(field);
+    await user.type(field, "4");
+
+    expect(
+      await screen.findByText("Este pedido não pode mais ser alterado."),
+    ).toBeInTheDocument();
+  });
+
+  it("offers to try again after a network failure", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    let failed = false;
+    const puts = servePut(base, () => {
+      if (failed) return undefined;
+      failed = true;
+      return HttpResponse.error();
+    });
+    const { user } = setup({ base });
+    const field = within(
+      await screen.findByRole("table", { name: "Itens do pedido" }),
+    ).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.clear(field);
+    await user.type(field, "4");
+    expect(
+      await screen.findByText(
+        "Não foi possível salvar o rascunho. Tente de novo.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(
+          "Não foi possível salvar o rascunho. Tente de novo.",
+        ),
+      ).not.toBeInTheDocument();
+    });
+    expect(puts.at(-1)).toEqual([{ produtoId: cabo.id, quantidade: 4 }]);
+  });
+});
+
+describe("client and credit box", () => {
+  it("shows the client and the server's values", async () => {
+    setup({ base: order({ itens: [line(cabo, 2)] }) });
+
+    const box = await screen.findByRole("region", { name: "Resumo do pedido" });
+    expect(within(box).getByText("Cliente")).toBeInTheDocument();
+    expect(
+      within(box).getByText("Construtora Exemplo Ltda"),
+    ).toBeInTheDocument();
+    expect(within(box).getByText("C9001")).toBeInTheDocument();
+    expect(within(box).getByText("Limite disponível")).toBeInTheDocument();
+    expect(within(box).getByText(formatMoney(1_200_000))).toBeInTheDocument();
+    expect(within(box).getByText("Total do pedido")).toBeInTheDocument();
+    expect(within(box).getByText(formatMoney(57_980))).toBeInTheDocument();
+    expect(
+      within(box).getByText("Disponível após o pedido"),
+    ).toBeInTheDocument();
+    expect(within(box).getByText(formatMoney(1_142_020))).toBeInTheDocument();
+    expect(
+      within(box).getByText("Total e limite recalculados a cada mudança"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Acima do limite disponível: o envio será barrado."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("warns above the limit and keeps the send button enabled", async () => {
+    setup({
+      base: order({
+        itens: [line(cabo, 2)],
+        limiteDisponivelCentavos: 7_980,
+        disponivelAposPedidoCentavos: -50_000,
+      }),
+    });
+
+    const box = await screen.findByRole("region", { name: "Resumo do pedido" });
+    const after = within(box).getByText(formatMoney(-50_000));
+    expect(after).toHaveClass("font-bold", "text-danger");
+    expect(
+      within(box).getByText(
+        "Acima do limite disponível: o envio será barrado.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enviar ao ERP" })).toBeEnabled();
+  });
+});
+
+describe("order actions", () => {
+  it("disables sending without items and says why", async () => {
+    setup();
+
+    expect(
+      await screen.findByRole("button", { name: "Enviar ao ERP" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText("Adicione pelo menos um item para enviar."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enviar" })).toBeDisabled();
+  });
+
+  it("disables sending with an invalid quantity and says why", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    servePut(base);
+    const { user } = setup({ base });
+    const field = within(
+      await screen.findByRole("table", { name: "Itens do pedido" }),
+    ).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.clear(field);
+    await user.type(field, "1.5");
+
+    expect(
+      screen.getByRole("button", { name: "Enviar ao ERP" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText("Corrija as quantidades marcadas para enviar."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enviar" })).toBeDisabled();
+  });
+
+  it("hands the order over when sending", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    const { user, onSend } = setup({ base });
+
+    await user.click(
+      await screen.findByRole("button", { name: "Enviar ao ERP" }),
+    );
+
+    expect(onSend).toHaveBeenCalledWith(
+      expect.objectContaining({ id: ORDER_ID }),
+    );
+  });
+
+  it("saves pending changes and goes to the salesperson's orders", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    const puts = servePut(base);
+    const { user, router } = setup({ base });
+    const field = within(
+      await screen.findByRole("table", { name: "Itens do pedido" }),
+    ).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.clear(field);
+    await user.type(field, "7");
+    await user.click(
+      screen.getByRole("button", { name: "Salvar rascunho e sair" }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/pedidos");
+    });
+    expect(puts.at(-1)).toEqual([{ produtoId: cabo.id, quantidade: 7 }]);
+  });
+
+  it("takes the sales manager back to the client's profile", async () => {
+    const { user, router } = setup({ role: "GERENTE" });
+
+    await user.click(
+      await screen.findByRole("button", { name: "Salvar rascunho e sair" }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/clientes/${CLIENTE_ID}`);
+    });
+  });
+});
+
+describe("phone bar", () => {
+  it("shows the total, the available limit, and the send button", async () => {
+    setup({ base: order({ itens: [line(cabo, 2)] }) });
+
+    const bar = await screen.findByRole("region", {
+      name: "Total e envio",
+    });
+    expect(
+      within(bar).getByText(`Total ${formatMoney(57_980)}`),
+    ).toBeInTheDocument();
+    expect(
+      within(bar).getByText(`Disponível ${formatMoney(1_200_000)}`),
+    ).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Enviar" })).toBeEnabled();
+  });
+});

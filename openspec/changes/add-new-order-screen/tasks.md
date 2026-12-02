@@ -7,14 +7,14 @@
 
 ## 2. Setup
 
-- [ ] 2.1 Run `pnpm gen:feature orders`; keep `types/orders.ts` and `queries/orders-query.ts`, keep `api/get-orders.ts` for FRONT-06, and delete `components/orders-card.tsx` and its test.
+- [x] 2.1 Run `pnpm gen:feature orders`; keep `types/orders.ts` and `queries/orders-query.ts`, keep `api/get-orders.ts` for FRONT-06, and delete `components/orders-card.tsx` and its test.
 
 ## 3. Red
 
-- [ ] 3.1 Developer writes unit tests with MSW for every scenario of `specs/orders/spec.md`, for the API functions and query options, for `formatTime` and `UsageBar`, and for the role access of the three roles that create or read orders.
-- [ ] 3.2 Developer updates `src/app/routes/customer-pages.test.tsx`: "+ Novo pedido" now opens the draft and lands on `/pedidos/<id>/editar`.
-- [ ] 3.3 Developer writes `e2e/new-order.spec.ts`: desktop and 390 px, light and dark theme, axe, no horizontal scroll at 390 px.
-- [ ] 3.4 Run the tests and confirm that they fail for the expected reason. Record the date and the result here.
+- [x] 3.1 Developer writes unit tests with MSW for every scenario of `specs/orders/spec.md`, for the API functions and query options, for `formatTime` and `UsageBar`, and for the role access of the three roles that create or read orders.
+- [x] 3.2 Developer updates `src/app/routes/customer-pages.test.tsx`: "+ Novo pedido" now opens the draft and lands on `/pedidos/<id>/editar`.
+- [x] 3.3 Developer writes `e2e/new-order.spec.ts`: desktop and 390 px, light and dark theme, axe, no horizontal scroll at 390 px.
+- [x] 3.4 Run the tests and confirm that they fail for the expected reason. 2026-12-01: typecheck and lint pass with `Not implemented` skeletons (API functions, `OrderDraftOpener`, `OrderEditor`, `formatTime`, `UsageBar`, the edit page). Unit and route tests: 66 failed, 67 passed. The failures are `Not implemented`, screen elements not found, and the sales manager still denied on `/pedidos/<id>/editar`. The new tests that pass are rules that already hold and must keep holding (the salesperson reaches `/pedidos/<id>/editar` under "Meus pedidos"; finance and the administrator are denied; the sales manager has no `/pedidos`) and the two tests generated for `get-orders.ts`. e2e (`playwright test e2e/new-order.spec.ts`, after installing Chromium): 14 failed, every one waiting for an element of the screen.
 
 ## 4. Green
 
