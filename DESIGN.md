@@ -256,7 +256,7 @@ All text/background pairs must reach WCAG AA contrast in both themes. Switch the
 
 ## Typography
 
-- In code the typeface is **Inter** (the brand face, Neue Haas Grotesk, is paid; the guide allows Inter with the same rules). Weights: Regular, Medium, Bold.
+- In code the typeface is **Inter** (the brand face, Neue Haas Grotesk, is paid; the guide allows Inter with the same rules). Weights: Regular (400), Medium (500), Semibold (600) and Bold (700). The type scale uses Regular, Semibold and Bold; Medium is for short interface labels (links, navigation, banners, the sync indicator).
 - Numbers (money, codes, CNPJ, quantities) use tabular figures (`font-variant-numeric: tabular-nums`) and are aligned right in tables.
 - Uppercase only in small captions of numbers ("CRÉDITO DISPONÍVEL"), without extra letter spacing. Every other label uses sentence case ("Crédito disponível").
 - The logo is never typed: always the SVG file (it is drawn from Eurostile Extended, used nowhere else).
@@ -333,6 +333,55 @@ Live in `src/shared/components/ui/`. Features and screens use them; they never r
 - **Error:** says what happened and what to do, never technical codes, with a "Tentar de novo" button.
 - **Disabled action:** shows the reason next to it (e.g. "+ Novo pedido" for a blocked client, RN-02).
 
+## Visual proposal (client presentation)
+
+The visual proposal is the stylized version of the DistriLux prototype that the squad manager presented to the client at the kickoff (25/11/2026). It is not the original DistriLux prototype (the deliberately plain wireframe), which still owns the content, the flow and the states of every screen. It is not the brand guide either ("DistriLux — Brand guidelines 1.0 (proposta visual)"), which is the source of the palette, type and logo of this file.
+
+Status: presented, and the client liked it; formal approval by the client is pending. The squad manager approved its weekly gauge for the product on 01/12/2026.
+
+### What it decides
+
+The layout, the information and the states of the screens it covers. Those screens show the same information as the proposal.
+
+- **Sign-in (portal and manager app):** brand panel on the left, form on the right; states normal, error ("E-mail ou senha incorretos.") and signing in. Detailed in "Sign-in screen".
+- **Painel do comercial (portal):**
+  - a notice box for the manager: contracts close to their notice deadline, and orders waiting for finance for more than one business day, each with "Marcar como tratado";
+  - three tabs: Semana, Clientes em atraso, Evolução mensal;
+  - **Semana:** the weekly revenue gauge (see Charts), the number of overdue clients and of high-risk clients, bars per seller and per state (UF);
+  - **Clientes em atraso:** a table whose row opens the client's overdue invoices;
+  - **Evolução mensal:** one bar per month from January 2025 to the current month, the current month hatched because it is partial; selecting a month opens the breakdown per seller and per category.
+- **Manager app:** sign-in, and the week with a smaller gauge and pull to refresh; states error, signing in and no access. See "Manager app".
+
+### What it does not decide
+
+- Colors: it was drawn in grays because the identity was still open. The palette and tokens of this file replace them.
+- Fonts: it used Manrope, JetBrains Mono and Archivo. The screens use Inter (see Typography) and the logo SVG.
+- Themes: portal screens have the light and dark themes of this file; the manager app is light only.
+
+### How to use it
+
+For each screen task, check three references: the prototype checklist, the original DistriLux prototype and this proposal.
+
+## Charts
+
+- Charts use the palette through the tokens, like every other component, and follow the dark tokens in the dark theme.
+- The value is always written as text next to the chart, in tabular figures, and screen readers read the figures from that text. The chart's own label names what it shows ("Faturamento da semana comparado à semana anterior"); it carries the figures only when no text next to it does. The drawing never carries a number alone.
+
+### Weekly revenue gauge
+
+The gauge of the visual proposal, used in the Painel do comercial (Semana tab) and in the manager app.
+
+- Semicircle with this week's revenue, and a mark for the previous week.
+- Scale: the end of the arc is 25% above the larger of the two weeks, rounded up to the next R$ 100.000 (at least R$ 100.000). Values beyond the end stop at the end.
+- Track Bruma, filled arc Azul Capibaribe, needle and previous-week mark Marinho, ticks Ardósia.
+- Next to it: the revenue in `R$ 1.234,56` and the variation against the previous week, with an arrow (▲ up, ▼ down) and the words "alta de" / "queda de" for screen readers. The arrow follows the rounded number on screen: when it shows 0,0%, there is no arrow, the color is the text color, and screen readers hear "sem variação". Without revenue in the previous week, a sentence says there is nothing to compare.
+
+### Bars
+
+- Bars per seller and per state: Azul Capibaribe over a Bruma track, 8 px high (the proposal draws 6 px; 8 px keeps the 4 px grid), 4 px corners, as long as the share of the largest value. Name on the left and value on the right, above the bar.
+- Monthly bars: Azul Capibaribe; the current month hatched, because it is partial.
+- Celeste keeps its palette role for chart accents that are not text; the gauge and the bars do not use it.
+
 ## Do's and Don'ts
 
 - Do use a card only when it really groups something. Never a box around a single element.
@@ -347,7 +396,7 @@ Live in `src/shared/components/ui/`. Features and screens use them; they never r
 
 - Horizontal version for the portal; stacked version for square or narrow spaces.
 - Minimum size on screen: 160 px wide (horizontal), 72 px (stacked).
-- App icon, adaptive icon and favicon: the stacked negative logo on Marinho. Splash: the version with the light on "LUX" on Marinho. At favicon size the logo is below its minimum; check that it still reads in the browser tab.
+- App icon, adaptive icon, favicon and Home Screen icon: the stacked negative logo on Marinho. The Home Screen icon (`apple-touch-icon.png`, 180 × 180 px) is a full Marinho square without rounded corners, because iOS applies its own mask, with the logo 112 px wide so it keeps the ½X clear space; the portal and the web version of the manager app each serve one from `public/`. Splash: the version with the light on "LUX" on Marinho. At favicon size the logo is below its minimum; check that it still reads in the browser tab.
 - Clear space: at least ½X on every side (X = logo height); at least 1X from the tile wall.
 - On the dark brand panel the logo is all Porcelana and only the top of "LUX" fades into the background. That is its only effect: no glow, shadow or outline.
 
@@ -386,6 +435,17 @@ Files in `src/shared/assets/brand/`. Use them as they are; never redraw or retyp
 - Field checks: the portal checks the fields itself, never with the browser's balloon. Messages under the field, with icon and Pitanga border: "Preencha o e-mail.", "Preencha a senha.", "Digite um e-mail válido, como nome@distrilux.com.br.".
 - Signing in: the button reads "Entrando…" and is disabled until the answer.
 - Prototype shortcuts ("Gerente comercial", "Financeiro", which fill in only the email) and "Simular Normal / Erro / Entrando": only in demo mode (`VITE_DEMO_MODE=true`), below a divider. The normal build does not show them.
+
+## Manager app
+
+The Expo app of the sales manager (role GERENTE only), in the `mobile-pta-squad-safira` repository. It uses the same values as this file through its own token file, `src/styles/tokens.json`; when a value changes here, it changes there in the same task.
+
+- Screens: sign-in titled "Comercial" (same email and password as the portal) and "Esta semana" (week revenue with the gauge, overdue clients, clients at risk, bars per seller, the ERP data date and pull to refresh).
+- Light appearance only, until a dark theme is designed for the app.
+- Type: the screen scale of the Typography table as `fontSize` tokens (`text-title-1`, `text-title-2`, `text-title-3`, `text-body`, `text-caption`); Tailwind's default sizes are not available. Inter is loaded as one face per weight and picked by its own class (`font-sans`, `font-sans-semibold`, `font-sans-bold`), never with a font-weight class. The app's token file still lists Light (300) and Medium (500), which no screen uses; they leave the app when it drops those faces.
+- Field outlines: `input` (`#7C8BA8`); Pitanga when the field is in error.
+- Disabled buttons: Névoa fill and Ardósia text in every variant, at full opacity.
+- Icons: app icon, Android adaptive icon and splash on Marinho; the web version has its own Home Screen icon (see Logo).
 
 ## Money
 
