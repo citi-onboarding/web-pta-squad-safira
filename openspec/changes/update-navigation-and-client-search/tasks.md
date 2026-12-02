@@ -33,11 +33,12 @@
 
 ## 5. Consolidation
 
-- [ ] 5.1 Developer writes Playwright + axe tests: "Sair" visible after scrolling at 1280 × 720, new page from the top, browser back position, pages and search with a typing mistake, and the 390 px width.
-- [ ] 5.2 Update `DESIGN.md`: application shell (sticky header and menu from tablet width) and the Pagination component as the rule for lists.
-- [ ] 5.3 Write ADR-002 (search and pages in the browser, and its limit) and add it to the ADR index.
-- [ ] 5.4 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`.
+- [x] 5.0 Keep the keyboard focus below the sticky header (found by the `distrilux-ui` review): Playwright test first (the row ended under the header), then `scroll-padding-top` from `md` in `globals.css`.
+- [x] 5.1 Developer writes Playwright + axe tests: "Sair" visible after scrolling at 1280 × 720, new page from the top, browser back position, pages and search with a typing mistake, and the 390 px width.
+- [x] 5.2 Update `DESIGN.md`: application shell (sticky header and menu from tablet width) and the Pagination component as the rule for lists.
+- [x] 5.3 Write ADR-002 (search and pages in the browser, and its limit) and add it to the ADR index.
+- [x] 5.4 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`.
 - [ ] 5.5 Check by hand with the back end running: menu on a long page, the five pages, searches with mistakes, a profile and back, and 390 px.
-- [ ] 5.6 Write `docs/changes/update-navigation-and-client-search.md` and add it to `docs/changes/README.md`.
+- [x] 5.6 Write `docs/changes/update-navigation-and-client-search.md` (the index of `docs/changes/README.md` is updated after merge).
 - [ ] 5.7 Note in the pull request that, when archiving, the `customers` request per term and "Refine a busca" leave the `add-customer-list-and-profile` spec.
 - [ ] 5.8 Run `/citi-code-review` and `/code-review` and fix what they find, test first.

@@ -282,12 +282,15 @@ The guide's sizes are in pt, for print; the screen scale keeps its hierarchy and
 - Header: logo (`logo-horizontal.svg`, or the negative version in the dark theme), ERP sync indicator, the person's name and role, theme switch next to the user menu.
 - Side menu with the entries of the person's role, the current one highlighted, and "Sair" at the end.
 - Content area with constant spacing; no tile drawing on work screens.
-- On the phone (390 px) the side menu becomes a select below the header.
+- From tablet width (768 px) up, the header and the side menu stay in place and only the content scrolls, so "Sair" is always in view. Whatever the browser scrolls into view, such as the element reached with Tab, stops below the header, never under it.
+- A new page opens at its top; the browser back button returns to where the person was.
+- On the phone (390 px) the side menu becomes a select below the header, and the header and the select scroll away with the page: fixed, they would take a large part of a small screen.
 
 ### Phone (390 px)
 
 - Client search and order screens work at 390 px without horizontal scrolling.
 - The side menu becomes a selector on the phone.
+- The pagination shows "Anterior", "Página 2 de 5" and "Próxima" instead of the page numbers.
 - Touch targets at least 40 px high.
 
 ## Elevation & Depth
@@ -323,6 +326,7 @@ Live in `src/shared/components/ui/`. Features and screens use them; they never r
 - **Table:** header row, numeric columns aligned right with tabular figures; on 390 px rows become stacked cards (as in the prototype).
 - **Modal:** darkened backdrop, title, cancel and action buttons; Esc closes it; focus stays inside and returns to the trigger.
 - **ERP sync indicator (header):** "Sincronizado com o ERP em 19/11/2026 14:02" with a check icon, or "ERP fora do ar · dados de 19/11/2026 14:02" with a warning icon. The prototype's green dot becomes an icon: there is no green.
+- **Pagination:** every list that may not fit one page is split into pages of 25 items, with "Anterior", the page numbers (the current one filled in Capibaribe and announced as the current page) and "Próxima" below the list. "Anterior" and "Próxima" stay in place, in the disabled color, at the ends. Past 7 pages: the first, the last, the current one and its neighbours, and "…" for the rest. Each page is an address (`?pagina=2`), so it can be reloaded, shared and reached with the browser back button; a new search goes back to page 1. After a page change the focus goes to the text at the top of the list, which tells screen readers "Página 2 de 5". No "Mostrando 26–50 de 122" text: the marked page already says where the person is.
 - **Back link:** an arrow and the destination ("← Clientes", "← Voltar"), announced as "Voltar para Clientes". Used at the top of inner screens.
 - **Theme switch:** see Overview.
 
@@ -387,6 +391,7 @@ The gauge of the visual proposal, used in the Painel do comercial (Semana tab) a
 - Do use a card only when it really groups something. Never a box around a single element.
 - Do fit the amount of information to the size of each component.
 - Do keep red (Pitanga) for errors only, always with an icon and text.
+- Do split long lists with the Pagination component. Don't cut a list and ask the person to refine the search.
 - Don't use purple, gradients (except the light on top of "LUX" in the logo), glows outside the brand drawing, gradient text, emoji labels, "Novo ✨" badges, pulsing elements or uneven spacing.
 - Don't use circuit-board imagery.
 - Don't put the tile behind text, tables, numbers or forms.
