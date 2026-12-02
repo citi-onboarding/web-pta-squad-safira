@@ -34,6 +34,6 @@
 
 ## 7. Consolidation
 
-- [ ] 7.1 Fill "Files compared with the task" in the design.
-- [ ] 7.2 Write `docs/changes/add-new-order-screen.md` from `docs/templates/change.md`, citing the test of each checklist item, and evaluate whether an ADR is needed.
-- [ ] 7.3 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:e2e`, and `pnpm build`, and record the results with the date.
+- [x] 7.1 Fill "Files compared with the task" in the design.
+- [x] 7.2 Write `docs/changes/add-new-order-screen.md` from `docs/templates/change.md`, citing the test of each checklist item, and evaluate whether an ADR is needed.
+- [x] 7.3 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:e2e`, and `pnpm build`, and record the results with the date. 2026-12-02: `pnpm format:check`: passed. `pnpm verify`: passed; 60 test files and 423 tests, typecheck, lint (architecture included), `openspec validate --all --strict` 5/5, and the skills check. `pnpm test:coverage`: 423 tests passed; 97.27% statements, 93.35% branches, 96.14% functions, 97.22% lines. `pnpm test:e2e`: 62 passed, including the 14 of `e2e/new-order.spec.ts` (axe with no violations and no horizontal scroll at 390 px, both themes). `pnpm build`: passed (Vite's chunk-size warning, not an error). The gates ran on this machine with `NODE_OPTIONS=--no-experimental-webstorage` (on `pnpm verify` and `pnpm test:coverage`): it has Node 26.13.1, whose experimental `localStorage` hides the jsdom one and breaks 13 theme tests that existed before this task (`src/shared/lib/theme.test.ts` and `src/shared/components/ui/__tests__/theme-switch.test.tsx`). `package.json` asks for Node >=22.12 and the CI runs Node 22, where the flag is not needed; the CI run is the clean evidence.

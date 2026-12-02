@@ -101,7 +101,26 @@ The code of the product comes from the line with the `produtoId` of the problem.
 
 ## Files compared with the task
 
-Filled in at Consolidation with the files actually changed.
+The files the task names, all delivered:
+
+- `openspec/changes/add-new-order-screen/`: proposal, design, the `orders` spec, and tasks.
+- `src/features/orders/`, generated with `pnpm gen:feature orders`: `types/orders.ts` (kept, with the BACK-06 schemas and their source commit) and `queries/orders-query.ts` (kept, with the order and product-search options); `api/get-orders.ts` and its generated tests stay for FRONT-06; `components/orders-card.tsx` and its test were deleted.
+- `src/app/router.tsx`, `src/app/routes/new-order-page.tsx` (the placeholder replaced), and the new `src/app/routes/edit-order-page.tsx`.
+- `src/features/auth/types/role-access.ts` and `role-access.test.ts`, with VENDEDOR, GERENTE, and FINANCEIRO.
+- `src/shared/testing/msw/handlers.ts`, with `/produtos` and `/pedidos`.
+- `e2e/new-order.spec.ts`.
+- `docs/changes/add-new-order-screen.md` and the index of `docs/changes/README.md`.
+- The Sprint 1 leftovers: the three earlier changes archived under `openspec/changes/archive/2026-12-02-*`, their specs synced to `openspec/specs/`, their summaries pointing to the archive, and `docs/adr/ADR-001-design-system.md` pointing to the archived change.
+
+Beyond the task's list, and why:
+
+- `src/app/routes/customer-pages.test.tsx` (named by the task as outside its tree): it clicked "+ Novo pedido" and expected the title "Novo pedido". The page now opens the draft and lands on `/pedidos/<id>/editar`, so the test answers `POST /pedidos` and `GET /pedidos/<id>` and checks the new title and address.
+- `src/app/routes/order-pages.test.tsx`: the routing scenarios (address replaced, reload without a new draft, access by role, where "Salvar rascunho e sair" leads).
+- `src/features/orders/api/open-order-draft.ts`, `get-order.ts`, `save-order-items.ts`, and `search-products.ts`: one call each, as the architecture asks.
+- `src/features/orders/components/`: `order-draft-opener.tsx`, `order-editor.tsx`, `product-search.tsx`, `order-items-table.tsx`, `order-summary.tsx`, and `order-phone-bar.tsx`, the parts of the screen.
+- `src/features/orders/types/order-lines.ts` (rules of the lines being edited and the save-error texts by code) and `order-messages.ts` (the screen texts).
+- `src/features/orders/__tests__/`: `orders-api.test.ts`, `order-draft-opener.test.tsx`, `order-editor.test.tsx`, the fixtures `order-test-data.ts`, and the render helper `render-order.tsx`.
+- `src/shared/lib/format-time.ts` and `src/shared/components/ui/usage-bar.tsx`, with their tests: the save time "HH:MM" in Recife and the bar of the credit box, shared because they are not specific to orders.
 
 ## Risks / Trade-offs
 
