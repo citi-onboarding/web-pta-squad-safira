@@ -70,7 +70,9 @@ Unit tests with MSW (`src/features/orders/__tests__/order-editor.test.tsx` unles
 | Shared pieces                                                                  | `src/shared/lib/format-time.test.ts`, `src/shared/components/ui/__tests__/usage-bar.test.tsx`                                                                                                                                     |
 | Client profile leads to the order screen                                       | `src/app/routes/customer-pages.test.tsx` "opens the client's draft and lands on its order screen"                                                                                                                                 |
 
-Playwright + axe (`e2e/new-order.spec.ts`): an empty draft, a draft above the limit, and the search results, at desktop and 390 px in both themes, with no axe violations and no horizontal scroll; the flow of adding a product; the phone bar.
+Playwright + axe (`e2e/new-order.spec.ts`): an empty draft, a draft above the limit, and the search results, at desktop and 390 px in both themes, with no axe violations and no horizontal scroll; the flow of adding a product; the phone bar; and the task's "Pronto quando" path: from the client profile through "+ Novo pedido", an order of 10 items at 390 px without horizontal scroll, then a reload that finds the same draft (same address, "Rascunho #12", 10 items, same total) without opening another one.
+
+**Not measured:** the non-functional requirement of building an order of up to 10 items in less than 3 minutes (PRD section 8, cited in the task's details). What was verified is accessibility (axe) and the 390 px layout; the time to build an order was not timed with a person.
 
 ## Impact
 

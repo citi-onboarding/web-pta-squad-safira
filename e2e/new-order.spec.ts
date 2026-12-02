@@ -34,7 +34,46 @@ const PRODUCTS = [
     unidade: "un",
     precoTabelaCentavos: 4_750,
   },
+  // P9003 to P9010, R$ 10,00 each, for an order of 10 items.
+  ...Array.from({ length: 8 }, (_, index) => {
+    const n = String(index + 3).padStart(2, "0");
+    return {
+      id: `7b2e4d3f-9c8e-4f6a-8b1c-2d3e4f5a00${n}`,
+      codigoErp: `P90${n}`,
+      descricao: `Tomada 2P+T 10 A modelo ${n}`,
+      categoria: "Tomadas",
+      unidade: "un",
+      precoTabelaCentavos: 1_000,
+    };
+  }),
 ];
+
+// The client profile of BACK-05, for the path that starts there.
+const CLIENT_PROFILE = {
+  id: CLIENTE_ID,
+  codigoErp: "C9001",
+  razaoSocial: "Construtora Exemplo Ltda",
+  cnpj: "11222333000181",
+  cidade: "Recife",
+  uf: "PE",
+  status: "ATIVO",
+  codigoVendedor: "V01",
+  vendedorNome: "Patrícia Lins",
+  limiteDisponivelCentavos: 1_200_000,
+  segmento: "Revenda de materiais elétricos",
+  credito: {
+    limiteCreditoCentavos: 2_000_000,
+    emAbertoCentavos: 500_000,
+    vencidoCentavos: 300_000,
+    limiteDisponivelCentavos: 1_200_000,
+  },
+  titulosVencidos: [],
+  ultimoPedidoEm: null,
+  ultimaSincronizacao: {
+    clientesEm: "2026-11-28T13:00:00.000Z",
+    titulosEm: "2026-11-28T13:00:00.000Z",
+  },
+};
 
 type Line = { produtoId: string; quantidade: number };
 
@@ -96,8 +135,10 @@ function orderFor(lines: Line[], tight = false) {
   };
 }
 
+// Returns how many drafts the page asked to open.
 async function simulateApi(page: Page, initial: Line[], tight = false) {
   let lines = initial;
+  const calls = { opened: 0 };
 
   await page.route(`${API}/**`, async (route: Route) => {
     const request = route.request();
@@ -142,7 +183,12 @@ async function simulateApi(page: Page, initial: Line[], tight = false) {
       });
       return;
     }
+    if (url.pathname === `/clientes/${CLIENTE_ID}`) {
+      await route.fulfill({ status: 200, headers, json: CLIENT_PROFILE });
+      return;
+    }
     if (url.pathname === "/pedidos" && request.method() === "POST") {
+      calls.opened += 1;
       await route.fulfill({
         status: 201,
         headers,
@@ -174,6 +220,8 @@ async function simulateApi(page: Page, initial: Line[], tight = false) {
       json: { title: "Not Found", status: 404, detail: "Not found." },
     });
   });
+
+  return calls;
 }
 
 async function expectNoAccessibilityViolations(page: Page) {
@@ -270,6 +318,60 @@ for (const viewport of VIEWPORTS) {
 }
 
 test.describe("new order flow", () => {
+  // "Pronto quando" of FRONT-04: from the client profile, an order of 10
+  // items at 390 px without horizontal scroll, and the same draft after a
+  // reload.
+  test("builds a 10-item order from the client profile at 390 px and finds it after a reload", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const calls = await simulateApi(page, []);
+    await page.goto(`/clientes/${CLIENTE_ID}`);
+
+    await page.getByRole("link", { name: "+ Novo pedido" }).click();
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: TITLE }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/pedidos/${ORDER_ID}/editar$`));
+
+    const search = page.getByRole("searchbox", {
+      name: "Buscar produto por código ou descrição",
+    });
+    for (const product of PRODUCTS) {
+      await search.fill(product.codigoErp);
+      await page.getByRole("button", { name: "Adicionar" }).first().click();
+      await expect(search).toHaveValue("");
+    }
+
+    // R$ 289,90 + R$ 47,50 + 8 × R$ 10,00, as the simulated server answers.
+    const bar = page.getByRole("region", { name: "Total e envio" });
+    await expect(page.getByText("Itens do pedido (10/50)")).toBeVisible();
+    await expect(bar.getByText("Total R$ 417,40")).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    const saved = await page
+      .getByText(/^Rascunho #12 salvo automaticamente às \d{2}:\d{2}$/)
+      .textContent();
+    if (!saved) throw new Error("The save time is not shown.");
+
+    await page.reload();
+
+    await expect(page).toHaveURL(new RegExp(`/pedidos/${ORDER_ID}/editar$`));
+    await expect(
+      page.getByRole("heading", { level: 1, name: TITLE }),
+    ).toBeVisible();
+    await expect(page.getByText("Itens do pedido (10/50)")).toBeVisible();
+    await expect(bar.getByText("Total R$ 417,40")).toBeVisible();
+    await expect(page.getByText(saved, { exact: true })).toBeVisible();
+    for (const product of PRODUCTS) {
+      await expect(
+        page.getByText(product.descricao, { exact: true }).first(),
+      ).toBeAttached();
+    }
+    await expectNoHorizontalScroll(page);
+    expect(calls.opened).toBe(1);
+  });
+
   test("adding a product saves the draft and shows the server's total", async ({
     page,
   }) => {
