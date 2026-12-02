@@ -1,7 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- Red stub: Green uses every parameter. */
-// Red stub (change update-navigation-and-client-search): behaves like the
-// list before pages, everything on one page. Green replaces it.
-
 export type Paged<Item> = {
   items: Item[];
   // The page shown, after moving an out-of-range request into range.
@@ -13,25 +9,35 @@ export type Paged<Item> = {
   total: number;
 };
 
+// Splits a list into pages. A page before the first shows the first one and
+// a page after the last shows the last one, so an old or edited address
+// never shows an empty page while there are items.
 export function paginate<Item>(
   items: readonly Item[],
-  _requestedPage: number,
-  _pageSize: number,
+  requestedPage: number,
+  pageSize: number,
 ): Paged<Item> {
+  const total = items.length;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(Math.max(1, Math.trunc(requestedPage)), pageCount);
+  const start = (page - 1) * pageSize;
+  const pageItems = items.slice(start, start + pageSize);
+
   return {
-    items: [...items],
-    page: 1,
-    pageCount: 1,
-    first: items.length === 0 ? 0 : 1,
-    last: items.length,
-    total: items.length,
+    items: pageItems,
+    page,
+    pageCount,
+    first: pageItems.length === 0 ? 0 : start + 1,
+    last: start + pageItems.length,
+    total,
   };
 }
 
-export function parsePage(_value: string | null): number {
-  return 1;
-}
-
-export function formatRange(_first: number, _last: number, _total: number) {
-  return "";
+// The page number kept in the address (`?pagina=`). Anything other than a
+// plain whole number of 1 or more reads as the first page.
+export function parsePage(value: string | null): number {
+  if (value === null || !/^\d+$/.test(value)) {
+    return 1;
+  }
+  return Math.max(1, Number(value));
 }

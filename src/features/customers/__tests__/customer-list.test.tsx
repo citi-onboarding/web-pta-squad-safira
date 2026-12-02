@@ -157,10 +157,10 @@ describe("CustomerList", () => {
     expect(screen.getByText("Nenhum cliente cadastrado.")).toBeInTheDocument();
   });
 
-  it("shows the range and the pages when the matches do not fit one page", () => {
+  it("shows the pages when the matches do not fit one page", () => {
     renderList(pagedOf(manyClients(25), 120, 2, 5), "all", "loja");
 
-    expect(screen.getByText("Mostrando 26–50 de 120")).toBeInTheDocument();
+    expect(screen.queryByText(/^Mostrando \d/)).not.toBeInTheDocument();
     expect(
       within(screen.getByRole("navigation", { name: "Paginação" })).getByRole(
         "link",
@@ -170,13 +170,21 @@ describe("CustomerList", () => {
     expect(screen.queryByText(/Refine a busca/)).not.toBeInTheDocument();
   });
 
-  it("shows neither the range nor the pages when every match fits one page", () => {
+  it("shows no pages when every match fits one page", () => {
     renderList(pagedOf());
 
-    expect(screen.queryByText(/^Mostrando \d/)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("navigation", { name: "Paginação" }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Página \d+ de/)).not.toBeInTheDocument();
+  });
+
+  it("tells screen readers the page in the scope text", () => {
+    renderList(pagedOf(manyClients(25), 120, 2, 5), "all", "loja");
+
+    expect(
+      screen.getByText("Clientes de todas as carteiras.", { exact: false }),
+    ).toHaveTextContent("Clientes de todas as carteiras. Página 2 de 5.");
   });
 
   it("counts every match, not only the page, in the salesperson's scope", () => {

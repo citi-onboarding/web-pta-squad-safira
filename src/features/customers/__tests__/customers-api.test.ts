@@ -5,7 +5,11 @@ import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
 import { server } from "@/shared/testing/msw/server";
 
 import { getCustomer } from "../api/get-customer";
-import { getCustomerPortfolio } from "../api/get-customer-portfolio";
+import {
+  getCustomerPortfolio,
+  MAX_PORTFOLIO_PAGES,
+  PortfolioTooLargeError,
+} from "../api/get-customer-portfolio";
 import {
   customerPortfolioQueryOptions,
   customerQueryOptions,
@@ -107,6 +111,26 @@ describe("getCustomerPortfolio", () => {
     await expect(
       getCustomerPortfolio(createTestClient()),
     ).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("refuses a portfolio too large to search in the browser, after one request", async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(
+      http.get(`${API_URL}/clientes`, ({ request }) => {
+        asked.push(new URL(request.url).searchParams);
+        return HttpResponse.json({
+          itens: portfolio.slice(0, 60),
+          total: 60 * MAX_PORTFOLIO_PAGES + 1,
+          pagina: 1,
+          tamanhoPagina: 60,
+        });
+      }),
+    );
+
+    await expect(
+      getCustomerPortfolio(createTestClient()),
+    ).rejects.toBeInstanceOf(PortfolioTooLargeError);
+    expect(asked).toHaveLength(1);
   });
 
   it("rejects a page that does not follow the contract", async () => {

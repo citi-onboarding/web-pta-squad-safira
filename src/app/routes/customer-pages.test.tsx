@@ -327,6 +327,15 @@ describe("client list in pages", () => {
     return screen.getByRole("navigation", { name: "Paginação" });
   }
 
+  // Waits for the list to show the page, marked in the pagination.
+  async function onPage(page: number) {
+    expect(
+      await within(
+        await screen.findByRole("navigation", { name: "Paginação" }),
+      ).findByRole("link", { name: `Página ${String(page)}`, current: "page" }),
+    ).toBeInTheDocument();
+  }
+
   beforeEach(() => {
     pagesAsked = [];
   });
@@ -335,8 +344,9 @@ describe("client list in pages", () => {
     servePortfolio();
     renderAt("/clientes", "GERENTE");
 
+    await onPage(1);
     expect(
-      await screen.findByText("Mostrando 1–25 de 122"),
+      within(pagination()).getByRole("link", { name: "Página 5" }),
     ).toBeInTheDocument();
     expect([...pagesAsked].sort()).toEqual(["1", "2", "3"]);
   });
@@ -345,7 +355,7 @@ describe("client list in pages", () => {
     servePortfolio();
     renderAt("/clientes", "GERENTE");
 
-    await screen.findByText("Mostrando 1–25 de 122");
+    await onPage(1);
     expect(rowNames()).toEqual(
       byName.slice(0, 25).map((customer) => customer.razaoSocial),
     );
@@ -358,21 +368,23 @@ describe("client list in pages", () => {
     expect(screen.queryByText(/Refine a busca/)).not.toBeInTheDocument();
   });
 
-  it("goes to the next page, keeps it in the address and moves the focus to the range", async () => {
+  it("goes to the next page, keeps it in the address and moves the focus to the top of the list", async () => {
     servePortfolio();
     const { router } = renderAt("/clientes", "GERENTE");
-    await screen.findByText("Mostrando 1–25 de 122");
+    await onPage(1);
 
     await userEvent
       .setup()
       .click(within(pagination()).getByRole("link", { name: "Próxima" }));
 
-    const range = await screen.findByText("Mostrando 26–50 de 122");
+    await onPage(2);
     expect(router.state.location.search).toBe("?pagina=2");
     expect(rowNames()).toEqual(
       byName.slice(25, 50).map((customer) => customer.razaoSocial),
     );
-    expect(range).toHaveFocus();
+    expect(
+      screen.getByText("Clientes de todas as carteiras.", { exact: false }),
+    ).toHaveFocus();
     expect([...pagesAsked].sort()).toEqual(["1", "2", "3"]);
   });
 
@@ -380,33 +392,33 @@ describe("client list in pages", () => {
     servePortfolio();
     renderAt("/clientes?pagina=5", "GERENTE");
 
-    expect(
-      await screen.findByText("Mostrando 101–122 de 122"),
-    ).toBeInTheDocument();
+    await onPage(5);
+    expect(rowNames()).toEqual(
+      byName.slice(100).map((customer) => customer.razaoSocial),
+    );
     expect(
       within(pagination()).queryByRole("link", { name: "Próxima" }),
     ).not.toBeInTheDocument();
   });
 
   it.each([
-    ["0", "Mostrando 1–25 de 122"],
-    ["abc", "Mostrando 1–25 de 122"],
-    ["99", "Mostrando 101–122 de 122"],
-  ])("moves the page %s of the address into range", async (pagina, range) => {
+    ["0", 1],
+    ["abc", 1],
+    ["99", 5],
+  ])("moves the page %s of the address into range", async (pagina, page) => {
     servePortfolio();
     renderAt(`/clientes?pagina=${pagina}`, "GERENTE");
 
-    expect(await screen.findByText(range)).toBeInTheDocument();
+    await onPage(page);
   });
 
-  it("shows neither the range nor the pages when the portfolio fits one page", async () => {
+  it("shows no pages when the portfolio fits one page", async () => {
     servePortfolio(byName.slice(0, 18));
     renderAt("/clientes", "VENDEDOR");
 
     expect(
       await screen.findByText("Mostrando só a sua carteira (18 clientes)."),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/^Mostrando \d/)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("navigation", { name: "Paginação" }),
     ).not.toBeInTheDocument();
@@ -415,7 +427,7 @@ describe("client list in pages", () => {
   it("goes back to the first page with a new term", async () => {
     servePortfolio();
     const { router } = renderAt("/clientes?pagina=3", "GERENTE");
-    await screen.findByText("Mostrando 51–75 de 122");
+    await onPage(3);
 
     await userEvent.setup().type(
       screen.getByRole("searchbox", {
@@ -427,15 +439,13 @@ describe("client list in pages", () => {
     await waitFor(() => {
       expect(router.state.location.search).toBe("?busca=constru");
     });
-    expect(
-      await screen.findByText(/^Mostrando 1–25 de \d+$/),
-    ).toBeInTheDocument();
+    await onPage(1);
   });
 
   it("finds a client typed with mistakes, without asking the API again", async () => {
     servePortfolio();
     renderAt("/clientes", "GERENTE");
-    await screen.findByText("Mostrando 1–25 de 122");
+    await onPage(1);
 
     await userEvent.setup().type(
       screen.getByRole("searchbox", {
@@ -454,7 +464,7 @@ describe("client list in pages", () => {
     servePortfolio();
     const { router } = renderAt("/clientes?busca=constru&pagina=2", "GERENTE");
     const user = userEvent.setup();
-    await screen.findByText(/^Mostrando 26–\d+ de \d+$/);
+    await onPage(2);
 
     const name = rowNames()[0] ?? "";
     await user.click(
@@ -467,9 +477,7 @@ describe("client list in pages", () => {
       screen.getByRole("link", { name: "Voltar para Clientes" }),
     );
 
-    expect(
-      await screen.findByText(/^Mostrando 26–\d+ de \d+$/),
-    ).toBeInTheDocument();
+    await onPage(2);
     expect(new URLSearchParams(router.state.location.search)).toEqual(
       new URLSearchParams({ busca: "constru", pagina: "2" }),
     );
@@ -493,8 +501,9 @@ describe("client list in pages", () => {
       .setup()
       .click(screen.getByRole("button", { name: "Tentar de novo" }));
 
+    await onPage(1);
     expect(
-      await screen.findByText("Mostrando 1–25 de 122"),
+      within(pagination()).getByRole("link", { name: "Página 5" }),
     ).toBeInTheDocument();
   });
 });

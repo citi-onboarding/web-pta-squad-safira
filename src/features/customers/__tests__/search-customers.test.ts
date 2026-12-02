@@ -42,15 +42,25 @@ describe("client search", () => {
     expect(names("jaçanã comercial")).toContain("Comercial Jaçanã Ltda");
   });
 
-  it("puts the name closest to the term first", () => {
-    const found = names("laranjal ltda");
+  it("narrows the list with each word", () => {
+    expect(names("laranjal")).toEqual(
+      expect.arrayContaining([
+        "Distribuidora Laranjal Ltda",
+        "Distribuidora Laranjal EIRELI",
+      ]),
+    );
+    expect(names("laranjal ltda")).toEqual(["Distribuidora Laranjal Ltda"]);
+  });
 
-    expect(found.indexOf("Distribuidora Laranjal Ltda")).toBeGreaterThanOrEqual(
-      0,
-    );
-    expect(found.indexOf("Distribuidora Laranjal Ltda")).toBeLessThan(
-      found.indexOf("Distribuidora Laranjal EIRELI"),
-    );
+  it.each([
+    ["eletrica ventani", ["Elétrica Ventania ME"]],
+    ["instaldora coqueral", ["Instaladora Coqueiral ME"]],
+    [
+      "construcao serrano",
+      ["Construções Serrano EIRELI", "Construções Serrano S.A."],
+    ],
+  ])("finds %j despite the mistakes in each word", (term, expected) => {
+    expect(names(term)).toEqual(expected);
   });
 
   it("lists the names that contain the term before the ones that only resemble it", () => {

@@ -11,7 +11,7 @@ The system has 122 clients today: the 120 of the DistriLux spreadsheet synchroni
 ## What Changes
 
 - From tablet width up, the header and the side menu stay in place and only the content scrolls, so "Sair" is always visible. Opening another page shows it from the top. On a 390 px phone the page keeps scrolling as a whole, with the menu select at the top.
-- A pagination standard for every list that may not fit one page: 25 items per page, "Anterior", page numbers with the current one marked, "Próxima", the range "Mostrando 26–50 de 122", the page kept in the address, usable by keyboard and screen readers, and a compact form on the phone. `DESIGN.md` records it as the rule for new lists.
+- A pagination standard for every list that may not fit one page: 25 items per page, "Anterior", page numbers with the current one marked, "Próxima", the page kept in the address, usable by keyboard and screen readers, and a compact form on the phone. `DESIGN.md` records it as the rule for new lists.
 - The client list loads the whole portfolio the API returns (all its pages) once, then searches and pages in the browser, without a request per term. Partial portfolios are never shown: if one page fails, the error state with "Tentar de novo" is shown.
 - The client search tolerates typing mistakes, missing accents, letter case and word order in the company name, and lists the closest names first. Code and CNPJ keep matching exactly (CNPJ with or without punctuation, from 3 digits), because an approximate CNPJ could point to the wrong company.
 - The "Mostrando N de T. Refine a busca." message is replaced by the pages. Coming back from a client profile returns to the same term and page.

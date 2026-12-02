@@ -21,7 +21,7 @@ When the client list opens, the portal SHALL load every client of the signed-in 
 
 ### Requirement: Search tolerant to typing mistakes
 
-The portal SHALL find a client by its company name even when the term has a wrong, missing or extra letter, has no accents, uses other letter case, or has the words in another order, and SHALL list the clients whose names are closest to the term first. A term that is a client code SHALL list only the clients whose code contains it, ignoring letter case. A term made only of digits and CNPJ punctuation, with at least 3 digits, SHALL list only the clients whose CNPJ digits contain the term's digits. Codes and CNPJs MUST NOT match approximately. A term that matches no client SHALL show "Nenhum cliente encontrado na sua busca.".
+The portal SHALL find a client by its company name even when the term has a wrong, missing or extra letter, has no accents, uses other letter case, or has the words in another order. Every word of the term SHALL be found in the name, so each word narrows the list, and the names that contain the term as typed SHALL come first, then the others closest first. A term that is a client code SHALL list only the clients whose code contains it, ignoring letter case. A term made only of digits and CNPJ punctuation, with at least 3 digits, SHALL list only the clients whose CNPJ digits contain the term's digits. Codes and CNPJs MUST NOT match approximately. A term that matches no client SHALL show "Nenhum cliente encontrado na sua busca.".
 
 #### Scenario: Wrong and missing letters in the name
 
@@ -33,10 +33,15 @@ The portal SHALL find a client by its company name even when the term has a wron
 - **WHEN** the manager searches "jaçanã comercial"
 - **THEN** "Comercial Jaçanã Ltda" is listed
 
-#### Scenario: Closest names first
+#### Scenario: Each word narrows the list
 
-- **WHEN** the manager searches "laranjal ltda" and the portfolio has "Distribuidora Laranjal Ltda" and "Distribuidora Laranjal EIRELI"
-- **THEN** "Distribuidora Laranjal Ltda" is listed before "Distribuidora Laranjal EIRELI"
+- **WHEN** the manager searches "laranjal" and then "laranjal ltda", and the portfolio has "Distribuidora Laranjal Ltda" and "Distribuidora Laranjal EIRELI"
+- **THEN** "laranjal" lists both and "laranjal ltda" lists only "Distribuidora Laranjal Ltda"
+
+#### Scenario: Mistakes in every word
+
+- **WHEN** the manager searches "eletrica ventani"
+- **THEN** the list shows only "Elétrica Ventania ME"
 
 #### Scenario: Code
 
@@ -60,27 +65,27 @@ The portal SHALL find a client by its company name even when the term has a wron
 
 ### Requirement: Client list in pages of 25
 
-The client list SHALL show at most 25 clients per page: without a term in company name order, with a term closest first. When there are more than 25 clients, it SHALL show the range ("Mostrando 26–50 de 122") and the pagination of the design system; with 25 or fewer it SHALL show neither. The salesperson's scope text SHALL count the clients that match ("Mostrando só a sua carteira (N clientes)."). The page SHALL be kept in the address with the term, so reloading or coming back from a profile shows the same term and page. A new term SHALL go back to the first page. A page number that is not a whole number of 1 or more SHALL show the first page, and one after the last SHALL show the last page.
+The client list SHALL show at most 25 clients per page: without a term in company name order, with a term closest first. When there are more than 25 clients, it SHALL show the pagination of the design system; with 25 or fewer it SHALL not. It MUST NOT show the range of the clients shown ("Mostrando 26–50 de 122"): the pagination already says where the person is (decided by the developer on 02/12/2026). The salesperson's scope text SHALL count the clients that match ("Mostrando só a sua carteira (N clientes)."). The page SHALL be kept in the address with the term, so reloading or coming back from a profile shows the same term and page. A new term SHALL go back to the first page. A page number that is not a whole number of 1 or more SHALL show the first page, and one after the last SHALL show the last page.
 
 #### Scenario: First page
 
 - **WHEN** a sales manager opens "Clientes" with 122 clients in the portfolio
-- **THEN** the list shows the first 25 clients in name order, "Mostrando 1–25 de 122", and pages 1 to 5 with 1 marked as current
+- **THEN** the list shows the first 25 clients in name order and pages 1 to 5 with 1 marked as current
 
 #### Scenario: Next page
 
 - **WHEN** the manager chooses "Próxima" on page 1
-- **THEN** the list shows clients 26 to 50, "Mostrando 26–50 de 122", and the address has `pagina=2`
+- **THEN** the list shows clients 26 to 50, page 2 is marked as current, and the address has `pagina=2`
 
 #### Scenario: Last page
 
 - **WHEN** the manager opens page 5
-- **THEN** the list shows clients 101 to 122, "Mostrando 101–122 de 122", and "Próxima" is not available
+- **THEN** the list shows clients 101 to 122 and "Próxima" is not available
 
 #### Scenario: One page only
 
 - **WHEN** salesperson Patrícia's search matches 18 clients
-- **THEN** the list shows the 18 clients, "Mostrando só a sua carteira (18 clientes).", and no range nor pagination
+- **THEN** the list shows the 18 clients, "Mostrando só a sua carteira (18 clientes).", and no pagination
 
 #### Scenario: New term goes back to the first page
 

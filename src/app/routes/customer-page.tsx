@@ -10,19 +10,29 @@ import { EmptyState } from "@/shared/components/ui/empty-state";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
 
-// The list sends the search in the navigation state (customer-list.tsx).
+// The list sends the search and the page in the navigation state
+// (customer-list.tsx), so "← Clientes" returns to them.
 function listAddress(state: unknown): string {
-  const busca =
-    typeof state === "object" &&
-    state !== null &&
-    "busca" in state &&
-    typeof state.busca === "string"
-      ? state.busca
-      : "";
-
-  return busca === ""
-    ? "/clientes"
-    : `/clientes?${new URLSearchParams({ busca }).toString()}`;
+  const params = new URLSearchParams();
+  if (typeof state === "object" && state !== null) {
+    if (
+      "busca" in state &&
+      typeof state.busca === "string" &&
+      state.busca !== ""
+    ) {
+      params.set("busca", state.busca);
+    }
+    if (
+      "pagina" in state &&
+      typeof state.pagina === "number" &&
+      Number.isInteger(state.pagina) &&
+      state.pagina > 1
+    ) {
+      params.set("pagina", String(state.pagina));
+    }
+  }
+  const query = params.toString();
+  return query === "" ? "/clientes" : `/clientes?${query}`;
 }
 
 // Without the client's name, the page still needs a title for screen readers;

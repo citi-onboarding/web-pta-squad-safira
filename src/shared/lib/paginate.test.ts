@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatRange, paginate, parsePage } from "./paginate";
+import { paginate, parsePage } from "./paginate";
 
 const items = Array.from({ length: 120 }, (_, index) => index + 1);
 
@@ -73,10 +73,4 @@ describe("parsePage", () => {
       expect(parsePage(value)).toBe(1);
     },
   );
-});
-
-describe("formatRange", () => {
-  it("writes the range of the items shown with an en dash", () => {
-    expect(formatRange(26, 50, 120)).toBe("Mostrando 26–50 de 120");
-  });
 });

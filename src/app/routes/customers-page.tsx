@@ -1,14 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
 import { useSession } from "@/features/auth/queries/session-query";
-import { CustomerList } from "@/features/customers/components/customer-list";
+import {
+  CUSTOMERS_PER_PAGE,
+  CustomerList,
+} from "@/features/customers/components/customer-list";
 import { CustomerSearch } from "@/features/customers/components/customer-search";
-import { customersQueryOptions } from "@/features/customers/queries/customers-query";
+import { createCustomerSearch } from "@/features/customers/lib/search-customers";
+import { customerPortfolioQueryOptions } from "@/features/customers/queries/customers-query";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
+import { paginate, parsePage } from "@/shared/lib/paginate";
 
 function isFromSearch(state: unknown): boolean {
   return (
@@ -24,19 +29,44 @@ export function CustomersPage() {
   const session = useSession();
   const [searchParams, setSearchParams] = useSearchParams();
   const busca = searchParams.get("busca") ?? "";
-  const customers = useQuery(customersQueryOptions(client, { busca }));
+  const pagina = parsePage(searchParams.get("pagina"));
+  // The whole portfolio, once; the search and the pages happen here (D2).
+  const customers = useQuery(customerPortfolioQueryOptions(client));
+  const search = useMemo(
+    () => createCustomerSearch(customers.data ?? []),
+    [customers.data],
+  );
+  const matches = useMemo(() => search(busca), [search, busca]);
 
-  // The term lives in the address, so coming back from a profile keeps it.
-  // `replace` keeps typing out of the browser history; the state marks the
-  // address changes that come from the field itself.
+  // The term and the page live in the address, so coming back from a profile
+  // keeps them. A new term drops the page: it starts on the first one.
+  // `replace` keeps typing out of the browser history, `preventScrollReset`
+  // keeps the page where it is while typing, and the state marks the address
+  // changes that come from the field itself.
   const handleSearch = useCallback(
     (term: string) => {
       setSearchParams(term === "" ? {} : { busca: term }, {
         replace: true,
+        preventScrollReset: true,
         state: { fromSearch: true },
       });
     },
     [setSearchParams],
+  );
+
+  const hrefForPage = useCallback(
+    (page: number) => {
+      const params = new URLSearchParams();
+      if (busca !== "") {
+        params.set("busca", busca);
+      }
+      if (page > 1) {
+        params.set("pagina", String(page));
+      }
+      const query = params.toString();
+      return query === "" ? "/clientes" : `/clientes?${query}`;
+    },
+    [busca],
   );
 
   // When the address changes from outside the field (the "Clientes" menu
@@ -72,9 +102,10 @@ export function CustomersPage() {
         />
       ) : (
         <CustomerList
-          page={customers.data}
+          results={paginate(matches, pagina, CUSTOMERS_PER_PAGE)}
           portfolio={portfolio}
           busca={busca}
+          hrefForPage={hrefForPage}
         />
       )}
     </div>

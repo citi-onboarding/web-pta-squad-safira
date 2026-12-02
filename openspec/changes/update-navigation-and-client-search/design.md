@@ -22,7 +22,7 @@ From `md` (768 px) up, the header is `sticky top-0` and the side menu is `sticky
 
 ### D2. Whole portfolio in the browser
 
-`getCustomerPortfolio` asks for page 1, reads `total` and `tamanhoPagina`, then asks for the other pages in parallel and joins the items, removing repeated ids (a synchronization between two requests could move a client from one page to another). Any failed page fails the whole query: a partial list would read as "client not found". The query key is `["customers", "portfolio"]`; the term and the page are not part of it, so typing and paging never ask the API again. The session filter of the server (RN-08) still decides which clients arrive.
+`getCustomerPortfolio` asks for page 1, reads `total` and `tamanhoPagina`, then asks for the other pages in parallel and joins the items, removing repeated ids (a synchronization between two requests could move a client from one page to another). Any failed page fails the whole query: a partial list would read as "client not found". More than 50 pages (3,000 clients, 25 times today) is refused after the first request with an error, instead of firing hundreds of requests: past that the search belongs on the server. The query key is `["customers", "portfolio"]`; the term and the page are not part of it, so typing and paging never ask the API again. The session filter of the server (RN-08) still decides which clients arrive.
 
 - Rejected: a new endpoint or a larger page size in the API. Changes the contract and the back-end repository, for the same result.
 - Rejected: Fuse.js in the back end. Keeps one page per request, but the squad manager asked for the search in the front, it needs a back-end pull request, and Fuse would still load the whole portfolio in memory on the server.
@@ -35,17 +35,18 @@ A pure function `searchCustomers(index, term)` in `features/customers/lib`:
 1. Trim the term. Empty: every client in company name order (Portuguese collation, like the API).
 2. A term that looks like a code (`/^[a-z]{0,2}\d+$/i`): only clients whose code contains it, ignoring case.
 3. A term made only of digits and `.`, `/`, `-`, with at least 3 digits: only clients whose CNPJ digits contain the term's digits.
-4. Otherwise: Fuse.js over `razaoSocial` only, with `ignoreDiacritics`, `ignoreLocation` (the word may be anywhere in the name), and `threshold` and the multi-word handling (`useTokenSearch` with `tokenMatch: "all"`, or splitting the words) chosen by the tests of the spec scenarios against the 120 real names plus the 2 seed clients. Results in Fuse score order, ties by company name.
+4. Otherwise: the names that contain the term as typed (accents and case ignored) in name order, then Fuse.js over `razaoSocial` only, closest first: `ignoreDiacritics`, `ignoreLocation` (the word may be anywhere in the name), `useTokenSearch` with `tokenMatch: "all"` (each word is matched on its own, so the order does not matter and every word must be found, narrowing the list) and `threshold` 0.35. The values were tuned in Green against the 122 clients: 0.4 brought "Serviços Elétricos Mar Azul" for "eletrica ventani"; `tokenMatch: "any"` listed 42 clients for "elétrica bom retiro". With "all", "laranjal ltda" lists only the Ltda, so the spec scenario "Closest names first" became "Each word narrows the list".
 
 The Fuse index is built once per loaded portfolio (`useMemo`). Code and CNPJ never go through Fuse, so a wrong digit never lists another company (dossier: several clients differ only by "Ltda"/"ME").
 
 ### D4. Pagination
 
-- `paginate(items, page, size)` in `shared/lib` returns the slice, the clamped page, the page count and the range; invalid page numbers go to 1, numbers after the last go to the last.
+- `paginate(items, page, size)` in `shared/lib` returns the slice, the clamped page, the page count and the positions shown; invalid page numbers go to 1, numbers after the last go to the last.
 - `Pagination` in `shared/components/ui`: `<nav aria-label="Paginação">` with real links (`<Link>`, so pages can be opened in a new tab and keep the address), the current page with `aria-current="page"`, "Anterior"/"Próxima" rendered as disabled text at the ends, and the 1 … 9 10 11 … 20 window from 8 pages. Below `md` it shows "Anterior", "Página 2 de 5", "Próxima". It receives a function that builds the address of a page, so it does not know about clients.
 - Page size 25 (chosen by the developer on 02/12/2026: about one or two laptop screens; 60 rows made the pagination far below). A constant in the customers feature.
 - The page lives in the address (`?busca=…&pagina=2`); a new term removes `pagina`. The list sends `busca` and `pagina` to the profile in the navigation state, so "← Clientes" rebuilds the same address.
-- After a page change the list moves to its top (D1's scroll restoration does it, since each page is a new address) and the focus goes to the list's range text, so a screen reader hears where it is.
+- No range text ("Mostrando 26–50 de 122"): the developer removed it on 02/12/2026 after seeing the screen; the marked page already says where the person is.
+- After a page change the list moves to its top (D1's scroll restoration does it, since each page is a new address) and the focus goes to the scope text at the top of the list, which carries "Página 2 de 5" for screen readers only, so they hear where they are. A new term does not move the focus out of the field.
 
 ### D5. Search pause
 

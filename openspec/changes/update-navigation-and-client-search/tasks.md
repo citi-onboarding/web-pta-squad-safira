@@ -18,13 +18,14 @@
 
 ## 3. Green
 
-- [ ] 3.1 Implement `paginate` in `src/shared/lib`.
-- [ ] 3.2 Implement `getCustomerPortfolio` and its query options; remove the first-page-only call.
-- [ ] 3.3 Implement `searchCustomers` with Fuse.js and tune the threshold against the tests.
-- [ ] 3.4 Implement `Pagination` in `src/shared/components/ui`.
-- [ ] 3.5 Update `CustomersPage`, `CustomerList` and `CustomerPage` (address, range, back link).
-- [ ] 3.6 Make the header and menu sticky and add scroll restoration in `AppShell`.
-- [ ] 3.7 Run the tests until they pass.
+- [x] 3.1 Implement `paginate` in `src/shared/lib`.
+- [x] 3.2 Implement `getCustomerPortfolio` and its query options; remove the first-page-only call. Refuse a portfolio of more than 50 API pages (test first).
+- [x] 3.3 Implement `searchCustomers` with Fuse.js and tune the threshold against the tests; record the tuning in the design and turn the scenario "Closest names first" into "Each word narrows the list".
+- [x] 3.4 Implement `Pagination` in `src/shared/components/ui`.
+- [x] 3.5 Update `CustomersPage`, `CustomerList` and `CustomerPage` (address, range, back link).
+- [x] 3.6 Make the header and menu sticky and add scroll restoration in `AppShell`.
+- [x] 3.7 Run the tests until they pass.
+- [x] 3.8 Remove the range text after the developer's check of the screen: tests and specs first, then the list; the focus goes to the scope text, which tells screen readers the page.
 
 ## 4. Refactor
 
