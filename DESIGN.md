@@ -333,9 +333,9 @@ Live in `src/shared/components/ui/`. Features and screens use them; they never r
 - **Error:** says what happened and what to do, never technical codes, with a "Tentar de novo" button.
 - **Disabled action:** shows the reason next to it (e.g. "+ Novo pedido" for a blocked client, RN-02).
 
-## Visual proposal
+## Visual proposal (client presentation)
 
-The visual proposal is the stylized version of the DistriLux prototype that the squad manager presented to the client at the kickoff (25/11/2026). It is not the original DistriLux prototype (the deliberately plain wireframe), which still owns the content, the flow and the states of every screen.
+The visual proposal is the stylized version of the DistriLux prototype that the squad manager presented to the client at the kickoff (25/11/2026). It is not the original DistriLux prototype (the deliberately plain wireframe), which still owns the content, the flow and the states of every screen. It is not the brand guide either ("DistriLux — Brand guidelines 1.0 (proposta visual)"), which is the source of the palette, type and logo of this file.
 
 Status: presented, and the client liked it; formal approval by the client is pending. The squad manager approved its weekly gauge for the product on 01/12/2026.
 
@@ -374,12 +374,12 @@ The gauge of the visual proposal, used in the Painel do comercial (Semana tab) a
 - Semicircle with this week's revenue, and a mark for the previous week.
 - Scale: the end of the arc is 25% above the larger of the two weeks, rounded up to the next R$ 100.000 (at least R$ 100.000). Values beyond the end stop at the end.
 - Track Bruma, filled arc Azul Capibaribe, needle and previous-week mark Marinho, ticks Ardósia.
-- Next to it: the revenue in `R$ 1.234,56` and the variation against the previous week, written with its sign.
+- Next to it: the revenue in `R$ 1.234,56` and the variation against the previous week, with an arrow (▲ up, ▼ down) and the words "alta de" / "queda de" for screen readers. Without revenue in the previous week, a sentence says there is nothing to compare.
 
 ### Bars
 
-- Bars per seller and per state: Azul Capibaribe over a Bruma track, 4 px high, 4 px corners. Name on the left and value on the right, above the bar.
-- Monthly bars: Azul Capibaribe; the partial current month hatched, with the word "parcial" in its label.
+- Bars per seller and per state: Azul Capibaribe over a Bruma track, 8 px high (the proposal draws 6 px; 8 px keeps the 4 px grid), 4 px corners, as long as the share of the largest value. Name on the left and value on the right, above the bar.
+- Monthly bars: Azul Capibaribe; the current month hatched, because it is partial.
 - Celeste keeps its palette role for chart accents that are not text; the gauge and the bars do not use it.
 
 ## Do's and Don'ts
@@ -396,7 +396,7 @@ The gauge of the visual proposal, used in the Painel do comercial (Semana tab) a
 
 - Horizontal version for the portal; stacked version for square or narrow spaces.
 - Minimum size on screen: 160 px wide (horizontal), 72 px (stacked).
-- App icon, adaptive icon, favicon and Home Screen icon: the stacked negative logo on Marinho. The Home Screen icon (`apple-touch-icon.png`, 180 × 180 px) is a full Marinho square without rounded corners, because iOS applies its own mask; the portal and the web version of the manager app each serve one from `public/`. Splash: the version with the light on "LUX" on Marinho. At favicon size the logo is below its minimum; check that it still reads in the browser tab.
+- App icon, adaptive icon, favicon and Home Screen icon: the stacked negative logo on Marinho. The Home Screen icon (`apple-touch-icon.png`, 180 × 180 px) is a full Marinho square without rounded corners, because iOS applies its own mask, with the logo 112 px wide so it keeps the ½X clear space; the portal and the web version of the manager app each serve one from `public/`. Splash: the version with the light on "LUX" on Marinho. At favicon size the logo is below its minimum; check that it still reads in the browser tab.
 - Clear space: at least ½X on every side (X = logo height); at least 1X from the tile wall.
 - On the dark brand panel the logo is all Porcelana and only the top of "LUX" fades into the background. That is its only effect: no glow, shadow or outline.
 

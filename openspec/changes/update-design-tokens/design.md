@@ -35,7 +35,7 @@ The portal has light and dark themes; the manager app has only the light appeara
 
 ### D5. Home Screen icon
 
-`public/apple-touch-icon.png`, 180 × 180 px, generated from `public/favicon.svg` without its rounded corners (iOS applies its own mask), declared with `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` in `index.html`. A Vitest test reads `index.html` and the PNG header.
+`public/apple-touch-icon.png`, 180 × 180 px, generated from `public/favicon.svg` without its rounded corners (iOS applies its own mask) and with the logo 112 px wide, so it keeps the ½X clear space (34 px on each side, 24 px required), declared with `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` in `index.html`. A Vitest test reads `index.html` and the PNG header.
 
 ## Risks / Trade-offs
 

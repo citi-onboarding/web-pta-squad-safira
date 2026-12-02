@@ -16,7 +16,7 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Read `DESIGN.md` end to end for contradictions between sections; tests stay green.
+- [x] 4.1 Read `DESIGN.md` end to end for contradictions between sections; tests stay green.
 
 ## 5. Consolidation
 
