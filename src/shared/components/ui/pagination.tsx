@@ -44,7 +44,7 @@ function pageSlots(page: number, pageCount: number): PageSlot[] {
   return slots;
 }
 
-const TILE =
+const ITEM =
   "inline-flex h-10 min-w-10 items-center justify-center gap-1 rounded-tile px-3 text-body font-medium tabular-nums";
 
 function StepLink({
@@ -58,7 +58,7 @@ function StepLink({
   // it is not available instead of disappearing.
   if (to === null) {
     return (
-      <span aria-disabled="true" className={cn(TILE, "text-disabled-fg")}>
+      <span aria-disabled="true" className={cn(ITEM, "text-disabled-fg")}>
         {children}
       </span>
     );
@@ -68,7 +68,7 @@ function StepLink({
     <Link
       to={to}
       className={cn(
-        TILE,
+        ITEM,
         "text-primary transition-colors hover:bg-highlight/40 dark:text-foreground",
       )}
     >
@@ -109,7 +109,7 @@ export function Pagination({
               // Two gaps never sit next to each other, so the position names them.
               key={`gap-${String(index)}`}
               aria-hidden="true"
-              className={cn(TILE, "px-1 text-muted")}
+              className={cn(ITEM, "px-1 text-muted")}
             >
               …
             </li>
@@ -120,7 +120,7 @@ export function Pagination({
                 aria-label={`Página ${String(slot)}`}
                 aria-current={slot === page ? "page" : undefined}
                 className={cn(
-                  TILE,
+                  ITEM,
                   slot === page
                     ? "bg-primary font-semibold text-primary-fg"
                     : "border text-foreground transition-colors hover:bg-highlight/40",

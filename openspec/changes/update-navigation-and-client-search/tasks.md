@@ -29,7 +29,7 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Run the `distrilux-ui` skill once and fix what it reports; review names and comments; tests stay green.
+- [x] 4.1 Run the `distrilux-ui` skill once and fix what it reports; review names and comments; tests stay green.
 
 ## 5. Consolidation
 

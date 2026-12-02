@@ -4,9 +4,9 @@ import { Link } from "react-router-dom";
 import { DataTable } from "@/shared/components/ui/data-table";
 import type { DataTableColumn } from "@/shared/components/ui/data-table";
 import { EmptyState } from "@/shared/components/ui/empty-state";
+import { Pagination } from "@/shared/components/ui/pagination";
 import { StatusChip } from "@/shared/components/ui/status-chip";
 import { formatCnpj } from "@/shared/lib/format-cnpj";
-import { Pagination } from "@/shared/components/ui/pagination";
 import { formatMoney } from "@/shared/lib/format-money";
 import type { Paged } from "@/shared/lib/paginate";
 

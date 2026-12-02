@@ -9,6 +9,7 @@ import {
   CustomerList,
 } from "@/features/customers/components/customer-list";
 import { CustomerSearch } from "@/features/customers/components/customer-search";
+import { customerListAddress } from "@/features/customers/lib/customer-list-address";
 import { createCustomerSearch } from "@/features/customers/lib/search-customers";
 import { customerPortfolioQueryOptions } from "@/features/customers/queries/customers-query";
 import { ErrorState } from "@/shared/components/ui/error-state";
@@ -30,7 +31,7 @@ export function CustomersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const busca = searchParams.get("busca") ?? "";
   const pagina = parsePage(searchParams.get("pagina"));
-  // The whole portfolio, once; the search and the pages happen here (D2).
+  // The whole portfolio, once; the search and the pages happen here (design D2).
   const customers = useQuery(customerPortfolioQueryOptions(client));
   const search = useMemo(
     () => createCustomerSearch(customers.data ?? []),
@@ -52,21 +53,6 @@ export function CustomersPage() {
       });
     },
     [setSearchParams],
-  );
-
-  const hrefForPage = useCallback(
-    (page: number) => {
-      const params = new URLSearchParams();
-      if (busca !== "") {
-        params.set("busca", busca);
-      }
-      if (page > 1) {
-        params.set("pagina", String(page));
-      }
-      const query = params.toString();
-      return query === "" ? "/clientes" : `/clientes?${query}`;
-    },
-    [busca],
   );
 
   // When the address changes from outside the field (the "Clientes" menu
@@ -105,7 +91,7 @@ export function CustomersPage() {
           results={paginate(matches, pagina, CUSTOMERS_PER_PAGE)}
           portfolio={portfolio}
           busca={busca}
-          hrefForPage={hrefForPage}
+          hrefForPage={(page) => customerListAddress(busca, page)}
         />
       )}
     </div>
