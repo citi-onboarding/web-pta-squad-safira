@@ -1,11 +1,11 @@
 ---
 change_id: add-design-system
 date: 2026-11-27
-status: in-progress # in-progress | shipped | deprecated
+status: shipped
 owners: [Beatriz]
 tags: [front-end, design-system]
 related_adrs: [ADR-001]
-openspec_change: openspec/changes/add-design-system/
+openspec_change: openspec/changes/archive/2026-12-02-add-design-system/
 ---
 
 # Design system, DESIGN.md and sign-in screen redone (FRONT-02)
@@ -55,10 +55,10 @@ Give every portal screen one shared visual base (tokens, components, states and 
 
 ## Related artifacts
 
-- Proposal: `openspec/changes/add-design-system/proposal.md`
-- Specification: `openspec/changes/add-design-system/specs/design-system/spec.md`
-- Design: `openspec/changes/add-design-system/design.md`
-- Tasks: `openspec/changes/add-design-system/tasks.md`
+- Proposal: `openspec/changes/archive/2026-12-02-add-design-system/proposal.md`
+- Specification: `openspec/changes/archive/2026-12-02-add-design-system/specs/design-system/spec.md`
+- Design: `openspec/changes/archive/2026-12-02-add-design-system/design.md`
+- Tasks: `openspec/changes/archive/2026-12-02-add-design-system/tasks.md`
 - ADR: `docs/adr/ADR-001-design-system.md`
 - Visual standard: `DESIGN.md`
 

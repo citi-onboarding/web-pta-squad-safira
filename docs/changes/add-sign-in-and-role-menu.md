@@ -1,11 +1,11 @@
 ---
 change_id: add-sign-in-and-role-menu
 date: 2026-11-25
-status: in-progress
+status: shipped
 owners: [Luana Allatta Guerra]
 tags: [auth, routing, front-01]
 related_adrs: []
-openspec_change: openspec/changes/add-sign-in-and-role-menu/
+openspec_change: openspec/changes/archive/2026-12-02-add-sign-in-and-role-menu/
 ---
 
 # Sign-in screen, role menu, and protected routes (FRONT-01)
@@ -66,10 +66,10 @@ Run on 2026-11-25 on branch `feat/loginAndRoleMenu`:
 
 ## Related artifacts
 
-- Proposal: `openspec/changes/add-sign-in-and-role-menu/proposal.md`
-- Specification: `openspec/changes/add-sign-in-and-role-menu/specs/auth/spec.md`
-- Design: `openspec/changes/add-sign-in-and-role-menu/design.md`
-- Tasks: `openspec/changes/add-sign-in-and-role-menu/tasks.md`
+- Proposal: `openspec/changes/archive/2026-12-02-add-sign-in-and-role-menu/proposal.md`
+- Specification: `openspec/changes/archive/2026-12-02-add-sign-in-and-role-menu/specs/auth/spec.md`
+- Design: `openspec/changes/archive/2026-12-02-add-sign-in-and-role-menu/design.md`
+- Tasks: `openspec/changes/archive/2026-12-02-add-sign-in-and-role-menu/tasks.md`
 - ADR: Not applicable. The decisions are local to the `auth` feature and reversible (the credentialed client and the role table live in the feature; the router only gained routes). Whether the credentialed client becomes shared infrastructure for every feature is still an open question for the squad manager; that decision would warrant an ADR.
 
 ## Usage

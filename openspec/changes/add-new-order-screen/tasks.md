@@ -29,8 +29,8 @@
 
 ## 6. Sprint 1 leftovers
 
-- [ ] 6.1 Close the open tasks of `add-customer-list-and-profile`, `add-sign-in-and-role-menu`, and `add-design-system` as the task says.
-- [ ] 6.2 With the developer's confirmation, archive the three changes and fill the index of `docs/changes/README.md`.
+- [x] 6.1 Close the open tasks of `add-customer-list-and-profile`, `add-sign-in-and-role-menu`, and `add-design-system` as the task says.
+- [x] 6.2 With the developer's confirmation, archive the three changes and fill the index of `docs/changes/README.md`. 2026-12-02: confirmed by the developer; `openspec archive <id> --yes` moved the three changes to `openspec/changes/archive/2026-12-02-*` and created `openspec/specs/` (auth, customers, design-system, erp-sync). `add-sign-in-and-role-menu` went with task 1.2 open (questions 1 to 3 sent to the squad manager on 2026-12-02, answers pending). Their summaries already existed; they now point to the archive and are `shipped`. The index lists the four changes.
 
 ## 7. Consolidation
 

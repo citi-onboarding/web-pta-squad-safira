@@ -1,7 +1,7 @@
 ## 1. SDD
 
 - [x] 1.1 Write `proposal.md`, `specs/auth/spec.md`, and `design.md`, and run `pnpm exec openspec validate add-sign-in-and-role-menu --strict`
-- [ ] 1.2 Send the open questions 1 to 8 of `proposal.md` to the squad manager. The code follows the provisional behavior recorded there; update the change (and the code, when an answer differs) as answers arrive Status on 2026-12-02 (FRONT-04): questions 1, 2, and 3 were sent to the squad manager and are waiting for an answer, and the code keeps the provisional behavior recorded in `proposal.md`; questions 4, 5, 6, 7, and 8 are decided (`proposal.md`, "Open questions").
+- [ ] 1.2 Send the open questions 1 to 8 of `proposal.md` to the squad manager. The code follows the provisional behavior recorded there; update the change (and the code, when an answer differs) as answers arrive Status on 2026-12-02 (FRONT-04): questions 1, 2, and 3 were sent to the squad manager on 2026-12-02 and the answers are pending, so this task stays open; the code keeps the provisional behavior recorded in `proposal.md`; questions 4, 5, 6, 7, and 8 are decided (`proposal.md`, "Open questions").
 - [x] 1.3 Run `pnpm gen:feature auth` and remove or rename the generated example files that the design does not use
 
 ## 2. Red (developer writes the failing tests)

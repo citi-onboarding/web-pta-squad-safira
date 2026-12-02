@@ -1,11 +1,11 @@
 ---
 change_id: add-customer-list-and-profile
 date: 2026-11-28
-status: in-progress # in-progress | shipped | deprecated
+status: shipped
 owners: [Beatriz]
 tags: [front-end, customers, erp-sync]
 related_adrs: []
-openspec_change: openspec/changes/add-customer-list-and-profile/
+openspec_change: openspec/changes/archive/2026-12-02-add-customer-list-and-profile/
 ---
 
 # Client list and client profile (FRONT-03)
@@ -55,10 +55,10 @@ Let a salesperson find a client of their own portfolio and see whether and how m
 
 ## Related artifacts
 
-- Proposal: `openspec/changes/add-customer-list-and-profile/proposal.md`
-- Specifications: `openspec/changes/add-customer-list-and-profile/specs/customers/spec.md` and `specs/erp-sync/spec.md`
-- Design: `openspec/changes/add-customer-list-and-profile/design.md`
-- Tasks: `openspec/changes/add-customer-list-and-profile/tasks.md`
+- Proposal: `openspec/changes/archive/2026-12-02-add-customer-list-and-profile/proposal.md`
+- Specifications: `openspec/changes/archive/2026-12-02-add-customer-list-and-profile/specs/customers/spec.md` and `specs/erp-sync/spec.md`
+- Design: `openspec/changes/archive/2026-12-02-add-customer-list-and-profile/design.md`
+- Tasks: `openspec/changes/archive/2026-12-02-add-customer-list-and-profile/tasks.md`
 - ADR: Not applicable. The decisions stay inside the existing architecture and design system.
 
 ## Usage
