@@ -6,7 +6,7 @@ The squad manager reviewed the first version of the portal on 02/12/2026 and ask
 - The client list says "Mostrando 60 de 122. Refine a busca." and offers no way to reach the other 62 clients. Lists need pages.
 - The client search only finds a client when the term is typed exactly: one wrong letter and nothing is listed. She asked for a search that tolerates typing mistakes, with the Fuse.js library.
 
-DistriLux has about 120 clients (OpenSpec context), several of them with almost the same name (four "Ventania", three "Coqueiral"), so the search must tolerate mistakes in the name while still telling the clients apart by their code and CNPJ.
+The system has 122 clients today: the 120 of the DistriLux spreadsheet synchronized from the ERP plus the 2 example clients of the back-end seed (C9001 and C9002), several of them with almost the same name (four "Ventania", three "Coqueiral"), so the search must tolerate mistakes in the name while still telling the clients apart by their code and CNPJ.
 
 ## What Changes
 
@@ -31,7 +31,7 @@ None.
 
 - Business: salespeople find the client even with a typing mistake and reach every client of the portfolio; "Sair" is always at hand.
 - Security: none. The server still decides the portfolio from the session (RN-08); the browser only searches the clients it already received. No new secret, no new endpoint.
-- API contract: none. The portal keeps using `GET /clientes` with `pagina`, now asking for every page of the portfolio instead of only the first one (3 requests of 60 for 122 clients). The back end is not changed.
+- API contract: none. The portal keeps using `GET /clientes` with `pagina`, now asking for every page of the portfolio instead of only the first one (3 requests of 60 for the 122 clients of the system today). The back end is not changed.
 - Performance: one load of the portfolio when the list opens (about 30 kB of JSON today), then search and paging without requests. If the portfolio grows to thousands of clients, the search must move to the server (recorded in the design risks).
 - Dependency: `fuse.js` 7.5.0 (Apache-2.0, no dependencies of its own).
 - Documentation: `DESIGN.md` (application shell and pagination), an ADR for the search in the browser and the pagination standard, and `docs/changes/`.

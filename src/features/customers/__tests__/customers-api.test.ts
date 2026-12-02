@@ -5,53 +5,108 @@ import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
 import { server } from "@/shared/testing/msw/server";
 
 import { getCustomer } from "../api/get-customer";
-import { getCustomers } from "../api/get-customers";
+import { getCustomerPortfolio } from "../api/get-customer-portfolio";
 import {
+  customerPortfolioQueryOptions,
   customerQueryOptions,
-  customersQueryOptions,
 } from "../queries/customers-query";
+import type { CustomerListItem } from "../types/customer";
 import {
+  acimaDoLimite,
   API_URL,
   createTestClient,
-  customerPage,
   customerProfile,
   exemplo,
 } from "./customer-test-data";
+import { portfolio } from "./portfolio-test-data";
 
-describe("getCustomers", () => {
-  it("asks for the first page with the term as typed and returns the page", async () => {
-    let asked: URLSearchParams | undefined;
+// The API answers like BACK-05: pages of `size` clients, in the order given.
+function answerPortfolio(
+  customers: CustomerListItem[],
+  asked: URLSearchParams[] = [],
+  size = 60,
+) {
+  return http.get(`${API_URL}/clientes`, ({ request }) => {
+    const params = new URL(request.url).searchParams;
+    asked.push(params);
+    const pagina = Number(params.get("pagina") ?? "1");
+    return HttpResponse.json({
+      itens: customers.slice((pagina - 1) * size, pagina * size),
+      total: customers.length,
+      pagina,
+      tamanhoPagina: size,
+    });
+  });
+}
+
+describe("getCustomerPortfolio", () => {
+  it("asks for one page when the portfolio fits in it", async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(answerPortfolio([exemplo, acimaDoLimite], asked));
+
+    const customers = await getCustomerPortfolio(createTestClient());
+
+    expect(customers).toEqual([exemplo, acimaDoLimite]);
+    expect(asked.map((params) => params.get("pagina"))).toEqual(["1"]);
+  });
+
+  it("joins every page of a portfolio larger than one page, without a term", async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(answerPortfolio(portfolio, asked));
+
+    const customers = await getCustomerPortfolio(createTestClient());
+
+    expect(customers).toEqual(portfolio);
+    expect(asked.map((params) => params.get("pagina")).sort()).toEqual([
+      "1",
+      "2",
+      "3",
+    ]);
+    expect(asked.some((params) => params.has("busca"))).toBe(false);
+  });
+
+  it("keeps a client that moved between two pages only once", async () => {
+    // A synchronization between the two requests moved C0002 to page 2.
+    const [first, second, third] = portfolio;
     server.use(
       http.get(`${API_URL}/clientes`, ({ request }) => {
-        asked = new URL(request.url).searchParams;
-        return HttpResponse.json(customerPage());
+        const pagina = new URL(request.url).searchParams.get("pagina");
+        return HttpResponse.json({
+          itens: pagina === "1" ? [first, second] : [second, third],
+          total: 3,
+          pagina: Number(pagina),
+          tamanhoPagina: 2,
+        });
       }),
     );
 
-    const page = await getCustomers(createTestClient(), {
-      busca: "11.222.333/0001-81",
-    });
+    const customers = await getCustomerPortfolio(createTestClient());
 
-    expect(asked?.get("busca")).toBe("11.222.333/0001-81");
-    expect(asked?.get("pagina")).toBe("1");
-    expect(page.itens.map((item) => item.codigoErp)).toEqual([
-      "C9001",
-      "C0044",
+    expect(customers.map((customer) => customer.codigoErp)).toEqual([
+      first.codigoErp,
+      second.codigoErp,
+      third.codigoErp,
     ]);
   });
 
-  it("asks for the whole portfolio without a term", async () => {
-    let asked: URLSearchParams | undefined;
+  it("fails the whole load when one page fails", async () => {
     server.use(
       http.get(`${API_URL}/clientes`, ({ request }) => {
-        asked = new URL(request.url).searchParams;
-        return HttpResponse.json(customerPage());
+        const pagina = Number(new URL(request.url).searchParams.get("pagina"));
+        return pagina === 1
+          ? HttpResponse.json({
+              itens: portfolio.slice(0, 60),
+              total: 122,
+              pagina: 1,
+              tamanhoPagina: 60,
+            })
+          : HttpResponse.json({}, { status: 500 });
       }),
     );
 
-    await getCustomers(createTestClient(), { busca: "" });
-
-    expect(asked?.has("busca")).toBe(false);
+    await expect(
+      getCustomerPortfolio(createTestClient()),
+    ).rejects.toBeInstanceOf(ApiError);
   });
 
   it("rejects a page that does not follow the contract", async () => {
@@ -62,7 +117,7 @@ describe("getCustomers", () => {
     );
 
     await expect(
-      getCustomers(createTestClient(), { busca: "" }),
+      getCustomerPortfolio(createTestClient()),
     ).rejects.toBeInstanceOf(ApiContractError);
   });
 });
@@ -122,10 +177,11 @@ describe("getCustomer", () => {
 });
 
 describe("customer query options", () => {
-  it("keys the list by the term", () => {
-    expect(
-      customersQueryOptions(createTestClient(), { busca: "exemplo" }).queryKey,
-    ).toEqual(["customers", "list", { busca: "exemplo" }]);
+  it("keys the whole portfolio once, whatever the term or the page", () => {
+    expect(customerPortfolioQueryOptions(createTestClient()).queryKey).toEqual([
+      "customers",
+      "portfolio",
+    ]);
   });
 
   it("keys the profile by the client id", () => {

@@ -4,7 +4,7 @@ The squad manager's review of 02/12/2026 asked for a menu that stays in view, pa
 
 - `AppShell` lets the whole window scroll; "Sair" sits at the end of the side menu (`md:mt-auto`), below the fold on long pages. The router has no scroll restoration, so a new page opens at the scroll position of the previous one.
 - `getCustomers` asks `GET /clientes` for page 1 only and the API filters with "contains" on the company name and code, and on the CNPJ digits. One wrong letter returns nothing. Past 60 matches the list asks the person to refine the search.
-- The API pages by 60 (`CUSTOMER_PAGE_SIZE`) and already accepts `pagina`. DistriLux has about 120 clients; several names are almost equal, and only the CNPJ identifies a client safely.
+- The API pages by 60 (`CUSTOMER_PAGE_SIZE`) and already accepts `pagina`. The system has 122 clients (120 from the ERP, 2 from the back-end seed); several names are almost equal, and only the CNPJ identifies a client safely.
 
 ## Goals / Non-Goals
 
@@ -26,7 +26,7 @@ From `md` (768 px) up, the header is `sticky top-0` and the side menu is `sticky
 
 - Rejected: a new endpoint or a larger page size in the API. Changes the contract and the back-end repository, for the same result.
 - Rejected: Fuse.js in the back end. Keeps one page per request, but the squad manager asked for the search in the front, it needs a back-end pull request, and Fuse would still load the whole portfolio in memory on the server.
-- Rejected: PostgreSQL `pg_trgm`. Best answer at scale, but a database extension and a back-end change for 120 clients.
+- Rejected: PostgreSQL `pg_trgm`. Best answer at scale, but a database extension and a back-end change for 122 clients.
 
 ### D3. Matching rules
 
@@ -35,7 +35,7 @@ A pure function `searchCustomers(index, term)` in `features/customers/lib`:
 1. Trim the term. Empty: every client in company name order (Portuguese collation, like the API).
 2. A term that looks like a code (`/^[a-z]{0,2}\d+$/i`): only clients whose code contains it, ignoring case.
 3. A term made only of digits and `.`, `/`, `-`, with at least 3 digits: only clients whose CNPJ digits contain the term's digits.
-4. Otherwise: Fuse.js over `razaoSocial` only, with `ignoreDiacritics`, `ignoreLocation` (the word may be anywhere in the name), and `threshold` and the multi-word handling (`useTokenSearch` with `tokenMatch: "all"`, or splitting the words) chosen by the tests of the spec scenarios against the real 122 names. Results in Fuse score order, ties by company name.
+4. Otherwise: Fuse.js over `razaoSocial` only, with `ignoreDiacritics`, `ignoreLocation` (the word may be anywhere in the name), and `threshold` and the multi-word handling (`useTokenSearch` with `tokenMatch: "all"`, or splitting the words) chosen by the tests of the spec scenarios against the 120 real names plus the 2 seed clients. Results in Fuse score order, ties by company name.
 
 The Fuse index is built once per loaded portfolio (`useMemo`). Code and CNPJ never go through Fuse, so a wrong digit never lists another company (dossier: several clients differ only by "Ltda"/"ME").
 

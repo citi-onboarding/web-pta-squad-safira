@@ -7,14 +7,14 @@
 
 ## 2. Red
 
-- [ ] 2.1 Install `fuse.js` 7.5.0.
-- [ ] 2.2 Developer writes tests for `paginate` (slice, range, page count, page 0, text, after the last).
-- [ ] 2.3 Developer writes tests for `getCustomerPortfolio` with MSW: one page, three pages joined, repeated ids removed, one failed page fails the whole load.
-- [ ] 2.4 Developer writes tests for `searchCustomers` with the 122 real client names: typing mistakes, accents, word order, closest first, code, CNPJ with and without punctuation, wrong CNPJ digit, nothing close, empty term in name order.
-- [ ] 2.5 Developer writes component tests for `Pagination`: current page, ends, window with "…", links to each page, compact phone text, navigation name.
-- [ ] 2.6 Developer writes page tests for the client list: pages of 25, range, no pagination up to 25, new term back to page 1, page out of range, back from a profile keeps term and page, no request per term, failed page shows the error, scope text counts the matches.
-- [ ] 2.7 Developer writes tests for `AppShell`: header and menu sticky from `md`, not below it, scroll restoration present.
-- [ ] 2.8 Run the tests and confirm that they fail for the expected reason.
+- [x] 2.1 Install `fuse.js` 7.5.0.
+- [x] 2.2 Developer writes tests for `paginate` (slice, range, page count, page 0, text, after the last).
+- [x] 2.3 Developer writes tests for `getCustomerPortfolio` with MSW: one page, three pages joined, repeated ids removed, one failed page fails the whole load.
+- [x] 2.4 Developer writes tests for `searchCustomers` with the 122 clients of the system (120 from the spreadsheet, 2 from the seed): typing mistakes, accents, word order, closest first, code, CNPJ with and without punctuation, wrong CNPJ digit, nothing close, empty term in name order.
+- [x] 2.5 Developer writes component tests for `Pagination`: current page, ends, window with "…", links to each page, compact phone text, navigation name.
+- [x] 2.6 Developer writes page tests for the client list: pages of 25, range, no pagination up to 25, new term back to page 1, page out of range, back from a profile keeps term and page, no request per term, failed page shows the error, scope text counts the matches.
+- [x] 2.7 Developer writes tests for `AppShell`: header and menu sticky from `md`, not below it, scroll restoration present.
+- [x] 2.8 Run the tests and confirm that they fail for the expected reason.
 
 ## 3. Green
 
