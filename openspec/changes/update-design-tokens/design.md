@@ -27,7 +27,7 @@ The proposal was presented to the client and well received; formal approval is p
 
 ### D3. The gauge rule matches the code
 
-Charts records the rule already implemented in the manager app: scale top 25% above the larger week, rounded up to the next R$ 100.000; arc Azul Capibaribe over a Bruma track; needle and previous-week mark Marinho; ticks Ardósia; the value always written next to it and given to screen readers. Bars: Capibaribe over Bruma, 4 px. Celeste keeps its palette role for chart accents that are not text; the gauge and the bars do not use it.
+Charts records the rule already implemented in the manager app: scale top 25% above the larger week, rounded up to the next R$ 100.000; arc Azul Capibaribe over a Bruma track; needle and previous-week mark Marinho; ticks Ardósia; the value always written next to it, where screen readers read it; the arrow follows the rounded number, with no arrow and "sem variação" at 0,0%. Bars: Capibaribe over Bruma, 8 px high with 4 px corners. Celeste keeps its palette role for chart accents that are not text; the gauge and the bars do not use it.
 
 ### D4. Themes per product
 
@@ -35,7 +35,7 @@ The portal has light and dark themes; the manager app has only the light appeara
 
 ### D5. Home Screen icon
 
-`public/apple-touch-icon.png`, 180 × 180 px, generated from `public/favicon.svg` without its rounded corners (iOS applies its own mask) and with the logo 112 px wide, so it keeps the ½X clear space (34 px on each side, 24 px required), declared with `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` in `index.html`. A Vitest test reads `index.html` and the PNG header.
+`public/apple-touch-icon.png`, 180 × 180 px, generated from `public/favicon.svg` without its rounded corners (iOS applies its own mask) and with the logo 112 px wide, so it keeps the ½X clear space (34 px on each side, 24 px required), declared with `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` in `index.html`. A Vitest test reads the link in `index.html` and decodes the PNG: size, Marinho corners, and the box of the logo (112 px wide, at least 24 px from every edge).
 
 ## Risks / Trade-offs
 

@@ -256,7 +256,7 @@ All text/background pairs must reach WCAG AA contrast in both themes. Switch the
 
 ## Typography
 
-- In code the typeface is **Inter** (the brand face, Neue Haas Grotesk, is paid; the guide allows Inter with the same rules). Weights: Regular (400), Semibold (600) and Bold (700), the values the tokens use.
+- In code the typeface is **Inter** (the brand face, Neue Haas Grotesk, is paid; the guide allows Inter with the same rules). Weights: Regular (400), Medium (500), Semibold (600) and Bold (700). The type scale uses Regular, Semibold and Bold; Medium is for short interface labels (links, navigation, banners, the sync indicator).
 - Numbers (money, codes, CNPJ, quantities) use tabular figures (`font-variant-numeric: tabular-nums`) and are aligned right in tables.
 - Uppercase only in small captions of numbers ("CRÉDITO DISPONÍVEL"), without extra letter spacing. Every other label uses sentence case ("Crédito disponível").
 - The logo is never typed: always the SVG file (it is drawn from Eurostile Extended, used nowhere else).
@@ -365,7 +365,7 @@ For each screen task, check three references: the prototype checklist, the origi
 ## Charts
 
 - Charts use the palette through the tokens, like every other component, and follow the dark tokens in the dark theme.
-- The value is always written as text next to the chart, in tabular figures, and the chart has a text label with the same figures for screen readers. The drawing never carries a number alone.
+- The value is always written as text next to the chart, in tabular figures, and screen readers read the figures from that text. The chart's own label names what it shows ("Faturamento da semana comparado à semana anterior"); it carries the figures only when no text next to it does. The drawing never carries a number alone.
 
 ### Weekly revenue gauge
 
@@ -374,7 +374,7 @@ The gauge of the visual proposal, used in the Painel do comercial (Semana tab) a
 - Semicircle with this week's revenue, and a mark for the previous week.
 - Scale: the end of the arc is 25% above the larger of the two weeks, rounded up to the next R$ 100.000 (at least R$ 100.000). Values beyond the end stop at the end.
 - Track Bruma, filled arc Azul Capibaribe, needle and previous-week mark Marinho, ticks Ardósia.
-- Next to it: the revenue in `R$ 1.234,56` and the variation against the previous week, with an arrow (▲ up, ▼ down) and the words "alta de" / "queda de" for screen readers. Without revenue in the previous week, a sentence says there is nothing to compare.
+- Next to it: the revenue in `R$ 1.234,56` and the variation against the previous week, with an arrow (▲ up, ▼ down) and the words "alta de" / "queda de" for screen readers. The arrow follows the rounded number on screen: when it shows 0,0%, there is no arrow, the color is the text color, and screen readers hear "sem variação". Without revenue in the previous week, a sentence says there is nothing to compare.
 
 ### Bars
 
@@ -442,7 +442,7 @@ The Expo app of the sales manager (role GERENTE only), in the `mobile-pta-squad-
 
 - Screens: sign-in titled "Comercial" (same email and password as the portal) and "Esta semana" (week revenue with the gauge, overdue clients, clients at risk, bars per seller, the ERP data date and pull to refresh).
 - Light appearance only, until a dark theme is designed for the app.
-- Type: the screen scale of the Typography table as `fontSize` tokens (`text-title-1`, `text-title-2`, `text-title-3`, `text-body`, `text-caption`); Tailwind's default sizes are not available. Inter is loaded as one face per weight and picked by its own class (`font-sans`, `font-sans-semibold`, `font-sans-bold`), never with a font-weight class.
+- Type: the screen scale of the Typography table as `fontSize` tokens (`text-title-1`, `text-title-2`, `text-title-3`, `text-body`, `text-caption`); Tailwind's default sizes are not available. Inter is loaded as one face per weight and picked by its own class (`font-sans`, `font-sans-semibold`, `font-sans-bold`), never with a font-weight class. The app's token file still lists Light (300) and Medium (500), which no screen uses; they leave the app when it drops those faces.
 - Field outlines: `input` (`#7C8BA8`); Pitanga when the field is in error.
 - Disabled buttons: Névoa fill and Ardósia text in every variant, at full opacity.
 - Icons: app icon, Android adaptive icon and splash on Marinho; the web version has its own Home Screen icon (see Logo).

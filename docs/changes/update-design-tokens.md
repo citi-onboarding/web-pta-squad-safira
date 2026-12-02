@@ -37,7 +37,7 @@ Make `DESIGN.md` the written reference for the visual proposal the client liked 
 
 ## Validations executed
 
-- `pnpm exec vitest run tests/brand`: 2 tests passed (run on macOS). The test was committed before the implementation (Red); its failing run was not recorded.
+- `pnpm exec vitest run tests/brand`: 3 tests passed. Red recorded in the PM review: at 1e392e0 the first two failed (no link, no image), and the logo test failed on a plain Marinho icon.
 - `openspec validate --all --strict --no-interactive`: 4 passed, 0 failed.
 - Prettier check of `DESIGN.md`, `index.html` and the change: passed.
 - `DESIGN.md` reviewed end to end for contradictions between sections; the chart rules checked against the manager app code (`revenue-gauge.ts`, weekly summary screen) and the proposal's HTML (bars drawn at 6 px there; 8 px here to keep the 4 px grid).
