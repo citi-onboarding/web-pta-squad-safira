@@ -130,7 +130,7 @@ Under "Adicionar produto", a field with the placeholder "Buscar produto por cód
 
 ### Requirement: Order items
 
-The screen SHALL list the items under "Itens do pedido (<n>/50)" with the columns "Código", "Produto", "Un", "Preço de tabela", "Qtd", and "Subtotal", and a remove button labelled "Remover" on each line. Each quantity field SHALL be labelled "Quantidade de <description>". Without items it SHALL say "Nenhum item ainda. Busque um produto acima.". A quantity that is not a whole number greater than zero SHALL mark the field invalid with "Use número inteiro maior que zero" and show "—" as the subtotal. Prices and subtotals SHALL be the ones the API returns.
+The screen SHALL list the items under "Itens do pedido (<n>/50)" with the columns "Código", "Produto", "Un", "Preço de tabela", "Qtd", and "Subtotal", and a remove button labelled "Remover" on each line. Each quantity field SHALL be labelled "Quantidade de <description>". Without items it SHALL say "Nenhum item ainda. Busque um produto acima.". A quantity that is not a whole number greater than zero SHALL mark the field invalid with "Use número inteiro maior que zero" and show "—" as the subtotal. A quantity above 9999, the API's limit per item, SHALL mark the field invalid with "A quantidade máxima por item é 9999." and show "—" as the subtotal. Prices and subtotals SHALL be the ones the API returns.
 
 #### Scenario: No items
 
@@ -142,6 +142,11 @@ The screen SHALL list the items under "Itens do pedido (<n>/50)" with the column
 - **WHEN** the person types 0 in "Quantidade de Cabo flexível 2,5 mm² 100 m"
 - **THEN** the field is invalid with "Use número inteiro maior que zero" and the line's subtotal shows "—"
 
+#### Scenario: Quantity above the limit per item
+
+- **WHEN** the person types 10000 in "Quantidade de Cabo flexível 2,5 mm² 100 m"
+- **THEN** the field is invalid with "A quantidade máxima por item é 9999.", the line's subtotal shows "—", "Enviar ao ERP" is disabled with "Corrija as quantidades marcadas para enviar.", and the portal does not send the items
+
 #### Scenario: Remove a line
 
 - **WHEN** the person presses "Remover" on a line
@@ -149,7 +154,7 @@ The screen SHALL list the items under "Itens do pedido (<n>/50)" with the column
 
 ### Requirement: Automatic saving with the server's numbers
 
-Every change of the items SHALL be saved to the API after a short pause, without a save button, as long as every quantity is a whole number greater than zero. The client box values, the order total, the line subtotals, the order status, and the save time SHALL come from the API's latest answer; the portal MUST NOT compute them. An order blocked by credit SHALL open for editing like a draft, and after a change SHALL show the status the API returns.
+Every change of the items SHALL be saved to the API after a short pause, without a save button, as long as every quantity is a whole number from 1 to 9999. The client box values, the order total, the line subtotals, the order status, and the save time SHALL come from the API's latest answer; the portal MUST NOT compute them. An order blocked by credit SHALL open for editing like a draft, and after a change SHALL show the status the API returns.
 
 #### Scenario: Change saved
 

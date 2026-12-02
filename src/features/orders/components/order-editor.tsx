@@ -19,7 +19,7 @@ import { orderQueryOptions } from "../queries/orders-query";
 import {
   addProduct,
   isEditable,
-  isValidQuantity,
+  isValidLineQuantity,
   linesFromOrder,
   saveErrorFor,
   toItemLines,
@@ -186,7 +186,7 @@ function OrderAssembly({
     [mutateAsync, queryClient, queryKey],
   );
 
-  const allValid = lines.every((line) => isValidQuantity(line.quantidade));
+  const allValid = lines.every((line) => isValidLineQuantity(line.quantidade));
 
   useEffect(() => {
     // The server would refuse a list with an invalid quantity, so it waits.

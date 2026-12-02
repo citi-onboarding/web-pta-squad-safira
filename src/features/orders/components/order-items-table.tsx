@@ -9,9 +9,13 @@ import { FieldMessage } from "@/shared/components/ui/field-message";
 import { Input } from "@/shared/components/ui/input";
 import { formatMoney } from "@/shared/lib/format-money";
 
-import { MAX_LINES, isValidQuantity } from "../types/order-lines";
+import {
+  MAX_LINES,
+  isValidLineQuantity,
+  lineQuantityError,
+} from "../types/order-lines";
 import type { EditableLine } from "../types/order-lines";
-import { INVALID_LINE_QUANTITY, NO_ITEMS } from "../types/order-messages";
+import { NO_ITEMS } from "../types/order-messages";
 import type { OrderItem } from "../types/orders";
 
 type OrderItemsTableProps = {
@@ -30,7 +34,8 @@ function QuantityCell({
   onChange: (quantity: string) => void;
 }) {
   const messageId = useId();
-  const valid = isValidQuantity(line.quantidade);
+  const error = lineQuantityError(line.quantidade);
+  const valid = error === null;
 
   return (
     <div className="flex flex-col items-end gap-1">
@@ -48,9 +53,7 @@ function QuantityCell({
         }}
         className="w-24 text-right tabular-nums"
       />
-      {valid ? null : (
-        <FieldMessage id={messageId}>{INVALID_LINE_QUANTITY}</FieldMessage>
-      )}
+      {valid ? null : <FieldMessage id={messageId}>{error}</FieldMessage>}
     </div>
   );
 }
@@ -59,7 +62,7 @@ function QuantityCell({
 // answered for the quantity on screen, and an invalid quantity shows "—".
 function subtotalOf(line: EditableLine, saved: OrderItem | undefined) {
   if (
-    !isValidQuantity(line.quantidade) ||
+    !isValidLineQuantity(line.quantidade) ||
     saved === undefined ||
     saved.quantidade !== Number(line.quantidade)
   ) {

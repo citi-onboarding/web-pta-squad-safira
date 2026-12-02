@@ -2,6 +2,8 @@
 
 See `proposal.md` for the motivation and the scope, and `specs/orders/spec.md` for the behavior. Sources: task FRONT-04, US-005, US-006, RN-01, RN-03, RN-06, RN-13, the prototype screen "Novo pedido", and `DESIGN.md`.
 
+`DESIGN.md` asks each screen task to check three references: the prototype checklist, the original DistriLux prototype, and the visual proposal. The checklist and the "Novo pedido" screen of the prototype are the sources above. The visual proposal was consulted on 2026-12-02 and does not cover the "Novo pedido" screen: it covers the sign-in, the salesperson's dashboard ("Painel do comercial"), and the sales manager's app (`DESIGN.md`, "Visual proposal", "What it decides"). This screen therefore follows the prototype and the tokens and components of `DESIGN.md`.
+
 ## Context
 
 - FRONT-01 provides the session, `menuByRole`, `canOpen`, and one credentialed `ApiClient` read with `useAuthApiClient`. FRONT-02 provides the shared components (`DataTable`, `TextField`, `Input`, `FieldMessage`, `Button`, `Banner`, `BackLink`, `StatusChip` with the order statuses, `EmptyState`, `LoadingState`, `ErrorState`) and `formatMoney`. FRONT-03 adds the client profile with "+ Novo pedido" linking to `/pedidos/novo?cliente=<id>`, and `/pedidos/novo` is a title-only placeholder.
@@ -46,7 +48,7 @@ See `proposal.md` for the motivation and the scope, and `specs/orders/spec.md` f
 
 ### Automatic saving
 
-- The screen keeps the lines being edited (product, code, description, unit, quantity as typed). 500 ms after the last change, if every quantity is a whole number greater than zero, it sends the whole list with `PUT /pedidos/<id>/itens`. With an invalid quantity it waits: the server would refuse the list with `QUANTIDADE_INVALIDA`.
+- The screen keeps the lines being edited (product, code, description, unit, quantity as typed). 500 ms after the last change, if every quantity is a whole number from 1 to 9999, it sends the whole list with `PUT /pedidos/<id>/itens`. With an invalid quantity it waits: the server would refuse the list with `QUANTIDADE_INVALIDA`.
 - Only the answer to the latest request is applied, so a slow earlier answer never overwrites a newer one. The answer updates the order in the query cache (status, numbers, save time, prices, and subtotals); the quantities the person is typing stay as typed.
 - The box values, the line subtotals, and the status come from the answer; the browser never multiplies or subtracts. Until the first answer after adding a product, its price is the one the search showed and its subtotal waits for the server.
 - "Rascunho #<numero> salvo automaticamente às HH:MM" uses the order's `numero` and its `atualizadoEm`, parsed with `parseAbsolute` and shown in Recife time with the shared `formatTime`.
@@ -62,9 +64,12 @@ The texts were chosen by the developer on 2026-12-01, because the prototype show
 | `PRODUTO_NAO_ENCONTRADO`   | "<code> não existe mais no catálogo. Remova o item para salvar."      |
 | `VALOR_ACIMA_DO_PERMITIDO` | "O total passou do valor máximo de um pedido. Reduza as quantidades." |
 | `STATUS_NAO_EDITAVEL`      | "Este pedido não pode mais ser alterado."                             |
+| `QUANTIDADE_INVALIDA`      | Never sent: a line above 9999 is marked first (see below)             |
 | Any other failure          | "Não foi possível salvar o rascunho. Tente de novo." with a retry     |
 
 The code of the product comes from the line with the `produtoId` of the problem.
+
+- **Quantity above 9999 (review of 2026-12-02):** the BACK-06 contract limits `OrderItem.quantidade` to 9999 and the server refuses more with `QUANTIDADE_INVALIDA`, which would show the generic error and fail again on every retry. The cap is checked where the line's quantity is validated (`lineQuantityError` in `types/order-lines.ts`): the line is marked invalid with "A quantidade máxima por item é 9999.", the subtotal shows "—", "Enviar ao ERP" is disabled with "Corrija as quantidades marcadas para enviar.", and the list is not saved. The text is not the prototype's, because the case is different. A quantity typed in the search, or a sum, above 9999 becomes a line marked the same way.
 
 ### Adding and editing items
 
@@ -125,7 +130,6 @@ Beyond the task's list, and why:
 ## Risks / Trade-offs
 
 - [Items typed and not yet saved are lost on reload or when closing the tab] → Saving runs 500 ms after each change, and "Salvar rascunho e sair" waits for the save.
-- [A quantity above 9999 is refused by the server with `QUANTIDADE_INVALIDA`] → The screen shows the generic save error; the prototype has no rule for an upper limit.
 - [The prototype's over-limit design is pending] → FRONT-05 and FRONT-16 own the final flow; this screen only warns.
 
 ## Migration Plan

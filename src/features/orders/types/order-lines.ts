@@ -3,6 +3,8 @@ import { ApiError } from "@/shared/lib/api/errors";
 import {
   AMOUNT_TOO_LARGE,
   INVALID_ADD_QUANTITY,
+  INVALID_LINE_QUANTITY,
+  LINE_QUANTITY_TOO_LARGE,
   ORDER_NOT_EDITABLE,
   SAVE_FAILED,
   TOO_MANY_LINES,
@@ -45,9 +47,26 @@ export function isEditable(status: OrderStatus): boolean {
   return EDITABLE_STATUSES.includes(status);
 }
 
+// The API limits each item to 9999 (BACK-06 `OrderItem.quantidade`).
+export const MAX_LINE_QUANTITY = 9999;
+
 // A whole number greater than zero, as typed.
 export function isValidQuantity(value: string): boolean {
   return /^\d+$/.test(value.trim()) && Number(value) > 0;
+}
+
+// What is wrong with a line's quantity, or null when the API would accept
+// it: a line that is not a whole number greater than zero, or above 9999,
+// is marked, shows no subtotal, blocks sending, and is not saved.
+export function lineQuantityError(value: string): string | null {
+  if (!isValidQuantity(value)) {
+    return INVALID_LINE_QUANTITY;
+  }
+  return Number(value) > MAX_LINE_QUANTITY ? LINE_QUANTITY_TOO_LARGE : null;
+}
+
+export function isValidLineQuantity(value: string): boolean {
+  return lineQuantityError(value) === null;
 }
 
 export function linesFromOrder(order: Order): EditableLine[] {

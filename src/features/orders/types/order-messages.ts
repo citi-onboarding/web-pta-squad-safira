@@ -23,6 +23,8 @@ export const INVALID_ADD_QUANTITY =
 export const TOO_MANY_LINES = "Um pedido tem no máximo 50 itens (RN-06).";
 export const NO_ITEMS = "Nenhum item ainda. Busque um produto acima.";
 export const INVALID_LINE_QUANTITY = "Use número inteiro maior que zero";
+// Not in the prototype: the API's 9999 cap per item (review of 2026-12-02).
+export const LINE_QUANTITY_TOO_LARGE = "A quantidade máxima por item é 9999.";
 
 export const OVER_LIMIT = "Acima do limite disponível: o envio será barrado.";
 export const RECALCULATED = "Total e limite recalculados a cada mudança";

@@ -430,6 +430,53 @@ describe("order items", () => {
     expect(puts).toEqual([]);
   });
 
+  it("marks a quantity above 9999, disables sending, and does not save", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    const puts = servePut(base);
+    const { user } = setup({ base });
+    const field = within(
+      await screen.findByRole("table", { name: "Itens do pedido" }),
+    ).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.clear(field);
+    await user.type(field, "10000");
+
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(
+      within(itemsTable()).getByText("A quantidade máxima por item é 9999."),
+    ).toBeInTheDocument();
+    expect(within(itemsTable()).getByText("—")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Enviar ao ERP" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText("Corrija as quantidades marcadas para enviar."),
+    ).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(puts).toEqual([]);
+  });
+
+  it("accepts 9999 as a line quantity", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    const puts = servePut(base);
+    const { user } = setup({ base });
+    const field = within(
+      await screen.findByRole("table", { name: "Itens do pedido" }),
+    ).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.clear(field);
+    await user.type(field, "9999");
+
+    expect(field).not.toHaveAttribute("aria-invalid");
+    await waitFor(() => {
+      expect(puts).toEqual([[{ produtoId: cabo.id, quantidade: 9999 }]]);
+    });
+  });
+
   it("removes a line", async () => {
     const base = order({ itens: [line(cabo, 2), line(disjuntor, 10)] });
     const puts = servePut(base);
