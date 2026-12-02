@@ -1,0 +1,71 @@
+## Context
+
+The squad manager's review of 02/12/2026 asked for a menu that stays in view, pages in lists (as the standard), and a client search that tolerates typing mistakes with Fuse.js. Today:
+
+- `AppShell` lets the whole window scroll; "Sair" sits at the end of the side menu (`md:mt-auto`), below the fold on long pages. The router has no scroll restoration, so a new page opens at the scroll position of the previous one.
+- `getCustomers` asks `GET /clientes` for page 1 only and the API filters with "contains" on the company name and code, and on the CNPJ digits. One wrong letter returns nothing. Past 60 matches the list asks the person to refine the search.
+- The API pages by 60 (`CUSTOMER_PAGE_SIZE`) and already accepts `pagina`. DistriLux has about 120 clients; several names are almost equal, and only the CNPJ identifies a client safely.
+
+## Goals / Non-Goals
+
+**Goals:** "Sair" always visible from tablet width up; one pagination for every list; a client search that tolerates typing mistakes without hiding the exact code and CNPJ matches; no back-end change.
+
+**Non-Goals:** server-side fuzzy search; highlighting matched letters; sorting by column; paging lists that do not exist yet.
+
+## Decisions
+
+### D1. Sticky header and menu, window scroll
+
+From `md` (768 px) up, the header is `sticky top-0` and the side menu is `sticky` below it with the height of the rest of the viewport (`top-16`, `h-[calc(100dvh-4rem)]`, its own scroll if a role ever has many entries). The window keeps scrolling; visually only the content moves. A `ScrollRestoration` in the signed-in layout opens each new page at its top and restores the position on browser back. Below `md` nothing is sticky: on a 390 px phone a fixed header plus the menu select would take about a fifth of the screen, and there "Sair" is already at the top next to the select.
+
+- Rejected: a fixed-height shell with `overflow-y-auto` on `<main>`. Same look, but the browser loses its own scroll restoration, Page Down and Space only work after clicking the content, axe asks the scroll region to be focusable, and the page scroll the end-to-end tests rely on changes.
+
+### D2. Whole portfolio in the browser
+
+`getCustomerPortfolio` asks for page 1, reads `total` and `tamanhoPagina`, then asks for the other pages in parallel and joins the items, removing repeated ids (a synchronization between two requests could move a client from one page to another). Any failed page fails the whole query: a partial list would read as "client not found". The query key is `["customers", "portfolio"]`; the term and the page are not part of it, so typing and paging never ask the API again. The session filter of the server (RN-08) still decides which clients arrive.
+
+- Rejected: a new endpoint or a larger page size in the API. Changes the contract and the back-end repository, for the same result.
+- Rejected: Fuse.js in the back end. Keeps one page per request, but the squad manager asked for the search in the front, it needs a back-end pull request, and Fuse would still load the whole portfolio in memory on the server.
+- Rejected: PostgreSQL `pg_trgm`. Best answer at scale, but a database extension and a back-end change for 120 clients.
+
+### D3. Matching rules
+
+A pure function `searchCustomers(index, term)` in `features/customers/lib`:
+
+1. Trim the term. Empty: every client in company name order (Portuguese collation, like the API).
+2. A term that looks like a code (`/^[a-z]{0,2}\d+$/i`): only clients whose code contains it, ignoring case.
+3. A term made only of digits and `.`, `/`, `-`, with at least 3 digits: only clients whose CNPJ digits contain the term's digits.
+4. Otherwise: Fuse.js over `razaoSocial` only, with `ignoreDiacritics`, `ignoreLocation` (the word may be anywhere in the name), and `threshold` and the multi-word handling (`useTokenSearch` with `tokenMatch: "all"`, or splitting the words) chosen by the tests of the spec scenarios against the real 122 names. Results in Fuse score order, ties by company name.
+
+The Fuse index is built once per loaded portfolio (`useMemo`). Code and CNPJ never go through Fuse, so a wrong digit never lists another company (dossier: several clients differ only by "Ltda"/"ME").
+
+### D4. Pagination
+
+- `paginate(items, page, size)` in `shared/lib` returns the slice, the clamped page, the page count and the range; invalid page numbers go to 1, numbers after the last go to the last.
+- `Pagination` in `shared/components/ui`: `<nav aria-label="Paginação">` with real links (`<Link>`, so pages can be opened in a new tab and keep the address), the current page with `aria-current="page"`, "Anterior"/"Próxima" rendered as disabled text at the ends, and the 1 … 9 10 11 … 20 window from 8 pages. Below `md` it shows "Anterior", "Página 2 de 5", "Próxima". It receives a function that builds the address of a page, so it does not know about clients.
+- Page size 25 (chosen by the developer on 02/12/2026: about one or two laptop screens; 60 rows made the pagination far below). A constant in the customers feature.
+- The page lives in the address (`?busca=…&pagina=2`); a new term removes `pagina`. The list sends `busca` and `pagina` to the profile in the navigation state, so "← Clientes" rebuilds the same address.
+- After a page change the list moves to its top (D1's scroll restoration does it, since each page is a new address) and the focus goes to the list's range text, so a screen reader hears where it is.
+
+### D5. Search pause
+
+The 300 ms pause before searching stays: the search is local now, but each term still rewrites the address, and the pause keeps the history and the rendering calm while typing.
+
+### D6. Dependency
+
+`fuse.js` 7.5.0: Apache-2.0, no dependencies, ships its own types, about 9 kB gzipped. Used only by the customers feature; the product search of FRONT-04 can reuse the same matching approach.
+
+### D7. Architecture record
+
+The choice of searching and paging in the browser after loading the whole portfolio is cross-cutting (it sets the pattern for orders and products) and has a clear limit, so it gets ADR-002, written in Consolidation.
+
+## Risks / Trade-offs
+
+- [The portfolio grows to thousands of clients] → Loading it whole on every opening gets slow. Today it is 122 clients (about 30 kB). Past a few thousand, move the matching to the server (D2 alternatives). Recorded in ADR-002.
+- [A fuzzy search returns more clients than "contains"] → Closest names first, and the code and CNPJ columns stay visible to tell homonyms apart.
+- [Two lists in the browser and the server could disagree] → The server still decides the portfolio; the browser only filters what it received.
+- [Unarchived base specs] → `add-customer-list-and-profile` and `add-design-system` are not archived; this change writes additions. When archiving, remove from `customers` the request per term and "Mostrando N de T. Refine a busca.". Recorded as a task.
+
+## Migration Plan
+
+Front end only: no data, no API change. Rollback is reverting the pull request.

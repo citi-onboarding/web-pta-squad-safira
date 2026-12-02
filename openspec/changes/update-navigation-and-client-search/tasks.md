@@ -1,0 +1,42 @@
+# Tasks
+
+## 1. SDD
+
+- [x] 1.1 Write the proposal, the `customers` and `design-system` specs, and the design.
+- [x] 1.2 Run `openspec validate update-navigation-and-client-search --strict` and get the developer's confirmation.
+
+## 2. Red
+
+- [ ] 2.1 Install `fuse.js` 7.5.0.
+- [ ] 2.2 Developer writes tests for `paginate` (slice, range, page count, page 0, text, after the last).
+- [ ] 2.3 Developer writes tests for `getCustomerPortfolio` with MSW: one page, three pages joined, repeated ids removed, one failed page fails the whole load.
+- [ ] 2.4 Developer writes tests for `searchCustomers` with the 122 real client names: typing mistakes, accents, word order, closest first, code, CNPJ with and without punctuation, wrong CNPJ digit, nothing close, empty term in name order.
+- [ ] 2.5 Developer writes component tests for `Pagination`: current page, ends, window with "…", links to each page, compact phone text, navigation name.
+- [ ] 2.6 Developer writes page tests for the client list: pages of 25, range, no pagination up to 25, new term back to page 1, page out of range, back from a profile keeps term and page, no request per term, failed page shows the error, scope text counts the matches.
+- [ ] 2.7 Developer writes tests for `AppShell`: header and menu sticky from `md`, not below it, scroll restoration present.
+- [ ] 2.8 Run the tests and confirm that they fail for the expected reason.
+
+## 3. Green
+
+- [ ] 3.1 Implement `paginate` in `src/shared/lib`.
+- [ ] 3.2 Implement `getCustomerPortfolio` and its query options; remove the first-page-only call.
+- [ ] 3.3 Implement `searchCustomers` with Fuse.js and tune the threshold against the tests.
+- [ ] 3.4 Implement `Pagination` in `src/shared/components/ui`.
+- [ ] 3.5 Update `CustomersPage`, `CustomerList` and `CustomerPage` (address, range, back link).
+- [ ] 3.6 Make the header and menu sticky and add scroll restoration in `AppShell`.
+- [ ] 3.7 Run the tests until they pass.
+
+## 4. Refactor
+
+- [ ] 4.1 Run the `distrilux-ui` skill once and fix what it reports; review names and comments; tests stay green.
+
+## 5. Consolidation
+
+- [ ] 5.1 Developer writes Playwright + axe tests: "Sair" visible after scrolling at 1280 × 720, new page from the top, browser back position, pages and search with a typing mistake, and the 390 px width.
+- [ ] 5.2 Update `DESIGN.md`: application shell (sticky header and menu from tablet width) and the Pagination component as the rule for lists.
+- [ ] 5.3 Write ADR-002 (search and pages in the browser, and its limit) and add it to the ADR index.
+- [ ] 5.4 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`.
+- [ ] 5.5 Check by hand with the back end running: menu on a long page, the five pages, searches with mistakes, a profile and back, and 390 px.
+- [ ] 5.6 Write `docs/changes/update-navigation-and-client-search.md` and add it to `docs/changes/README.md`.
+- [ ] 5.7 Note in the pull request that, when archiving, the `customers` request per term and "Refine a busca" leave the `add-customer-list-and-profile` spec.
+- [ ] 5.8 Run `/citi-code-review` and `/code-review` and fix what they find, test first.
