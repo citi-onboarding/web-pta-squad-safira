@@ -1,0 +1,33 @@
+import { Button } from "@/shared/components/ui/button";
+import { formatMoney } from "@/shared/lib/format-money";
+
+import type { Order } from "../types/orders";
+
+type OrderPhoneBarProps = {
+  order: Order;
+  canSend: boolean;
+  onSend: () => void;
+};
+
+// The prototype's bottom bar on the phone: the total, the available limit
+// (not the amount after the order), and "Enviar".
+export function OrderPhoneBar({ order, canSend, onSend }: OrderPhoneBarProps) {
+  return (
+    <section
+      aria-label="Total e envio"
+      className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t bg-surface px-4 py-3 md:hidden"
+    >
+      <p className="grow text-caption tabular-nums">
+        <span className="block font-semibold">
+          {`Total ${formatMoney(order.totalCentavos)}`}
+        </span>
+        <span className="block text-muted">
+          {`Disponível ${formatMoney(order.credito.limiteDisponivelCentavos)}`}
+        </span>
+      </p>
+      <Button disabled={!canSend} onClick={onSend}>
+        Enviar
+      </Button>
+    </section>
+  );
+}

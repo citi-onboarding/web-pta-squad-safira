@@ -27,6 +27,12 @@ import { renderOrder } from "./render-order";
 
 const SEARCH_LABEL = "Buscar produto por código ou descrição";
 
+// The screen writes money with a non-breaking space; Testing Library reads
+// the page with plain spaces, so the expected text uses them too.
+function money(cents: number): string {
+  return formatMoney(cents).replace(/\s/g, " ");
+}
+
 function serveOrder(answer: Order | Response) {
   server.use(
     http.get(`${API_URL}/pedidos/${ORDER_ID}`, () =>
@@ -394,8 +400,8 @@ describe("order items", () => {
         within(table).getByRole("columnheader", { name: header }),
       ).toBeInTheDocument();
     }
-    expect(within(table).getByText(formatMoney(57_980))).toBeInTheDocument();
-    expect(within(table).getByText(formatMoney(47_500))).toBeInTheDocument();
+    expect(within(table).getByText(money(57_980))).toBeInTheDocument();
+    expect(within(table).getByText(money(47_500))).toBeInTheDocument();
     expect(
       within(table).getAllByRole("button", { name: "Remover" }),
     ).toHaveLength(2);
@@ -452,7 +458,7 @@ describe("automatic saving", () => {
 
     const box = screen.getByRole("region", { name: "Resumo do pedido" });
     await waitFor(() => {
-      expect(within(box).getByText(formatMoney(57_980))).toBeInTheDocument();
+      expect(within(box).getByText(money(57_980))).toBeInTheDocument();
     });
     expect(puts).toHaveLength(1);
     expect(
@@ -585,13 +591,13 @@ describe("client and credit box", () => {
     ).toBeInTheDocument();
     expect(within(box).getByText("C9001")).toBeInTheDocument();
     expect(within(box).getByText("Limite disponível")).toBeInTheDocument();
-    expect(within(box).getByText(formatMoney(1_200_000))).toBeInTheDocument();
+    expect(within(box).getByText(money(1_200_000))).toBeInTheDocument();
     expect(within(box).getByText("Total do pedido")).toBeInTheDocument();
-    expect(within(box).getByText(formatMoney(57_980))).toBeInTheDocument();
+    expect(within(box).getByText(money(57_980))).toBeInTheDocument();
     expect(
       within(box).getByText("Disponível após o pedido"),
     ).toBeInTheDocument();
-    expect(within(box).getByText(formatMoney(1_142_020))).toBeInTheDocument();
+    expect(within(box).getByText(money(1_142_020))).toBeInTheDocument();
     expect(
       within(box).getByText("Total e limite recalculados a cada mudança"),
     ).toBeInTheDocument();
@@ -610,7 +616,7 @@ describe("client and credit box", () => {
     });
 
     const box = await screen.findByRole("region", { name: "Resumo do pedido" });
-    const after = within(box).getByText(formatMoney(-50_000));
+    const after = within(box).getByText(money(-50_000));
     expect(after).toHaveClass("font-bold", "text-danger");
     expect(
       within(box).getByText(
@@ -711,11 +717,9 @@ describe("phone bar", () => {
     const bar = await screen.findByRole("region", {
       name: "Total e envio",
     });
+    expect(within(bar).getByText(`Total ${money(57_980)}`)).toBeInTheDocument();
     expect(
-      within(bar).getByText(`Total ${formatMoney(57_980)}`),
-    ).toBeInTheDocument();
-    expect(
-      within(bar).getByText(`Disponível ${formatMoney(1_200_000)}`),
+      within(bar).getByText(`Disponível ${money(1_200_000)}`),
     ).toBeInTheDocument();
     expect(within(bar).getByRole("button", { name: "Enviar" })).toBeEnabled();
   });

@@ -18,10 +18,10 @@
 
 ## 4. Green
 
-- [ ] 4.1 Implement the types, API functions, and query options of `orders`.
-- [ ] 4.2 Implement the screen components, `formatTime`, and `UsageBar`.
-- [ ] 4.3 Implement the routes `/pedidos/novo` and `/pedidos/:id/editar`, the role access, and the MSW handlers.
-- [ ] 4.4 Run the tests until they pass. Record the date and the result here.
+- [x] 4.1 Implement the types, API functions, and query options of `orders`.
+- [x] 4.2 Implement the screen components, `formatTime`, and `UsageBar`.
+- [x] 4.3 Implement the routes `/pedidos/novo` and `/pedidos/:id/editar`, the role access, and the MSW handlers.
+- [x] 4.4 Run the tests until they pass. 2026-12-02: typecheck and lint clean; `pnpm test` 60 files, 423 tests passed; `playwright test e2e/new-order.spec.ts` 14 passed (axe and no horizontal scroll at 390 px, both themes). This machine runs Node 26.13.1, whose experimental `localStorage` hides the jsdom one and breaks the existing theme tests (13 failures unrelated to this change); the unit tests ran with `NODE_OPTIONS=--no-experimental-webstorage`, which matches Node 22, the version the project requires. One test fix: the expected money texts use plain spaces, because Testing Library normalizes the page text but not the expected string.
 
 ## 5. Refactor
 

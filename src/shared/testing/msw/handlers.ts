@@ -3,6 +3,13 @@ import type { HttpHandler } from "msw";
 
 // Answers every signed-in page asks for, so tests that do not care about them
 // stay quiet. Tests that do care override them with `server.use`.
+function notFound() {
+  return HttpResponse.json(
+    { title: "Not Found", status: 404, detail: "Not found." },
+    { status: 404 },
+  );
+}
+
 export const handlers: HttpHandler[] = [
   // GET /sync/status (BACK-03): nothing synchronized yet.
   http.get("*/sync/status", () =>
@@ -12,4 +19,13 @@ export const handlers: HttpHandler[] = [
   http.get("*/clientes", () =>
     HttpResponse.json({ itens: [], total: 0, pagina: 1, tamanhoPagina: 60 }),
   ),
+  // GET /produtos (BACK-06): no active product found.
+  http.get("*/produtos", () =>
+    HttpResponse.json({ itens: [], total: 0, pagina: 1, tamanhoPagina: 20 }),
+  ),
+  // POST /pedidos, GET /pedidos/:id, PUT /pedidos/:id/itens (BACK-06): not
+  // found, until a test gives the order it needs.
+  http.post("*/pedidos", () => notFound()),
+  http.get("*/pedidos/:id", () => notFound()),
+  http.put("*/pedidos/:id/itens", () => notFound()),
 ];

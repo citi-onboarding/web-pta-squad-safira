@@ -1,11 +1,16 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- Red-phase skeleton, replaced in Green. */
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
+import { productPageSchema } from "../types/orders";
 import type { ProductPage } from "../types/orders";
 
+// Active products whose description or code contains the term (BACK-06).
+// Only the first page: the screen shows at most 8 results.
 export function searchProducts(
-  _client: ApiClient,
-  _busca: string,
+  client: ApiClient,
+  busca: string,
 ): Promise<ProductPage> {
-  return Promise.reject(new Error("Not implemented"));
+  return client.request("produtos", {
+    schema: productPageSchema,
+    params: { busca, pagina: 1 },
+  });
 }

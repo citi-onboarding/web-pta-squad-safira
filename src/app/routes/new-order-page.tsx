@@ -1,5 +1,24 @@
-// Provisional placeholder until FRONT-04 builds the new order screen. The
-// client comes in the address (?cliente=<id>).
+import { useNavigate, useSearchParams } from "react-router-dom";
+
+import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
+import { OrderDraftOpener } from "@/features/orders/components/order-draft-opener";
+
+// /pedidos/novo?cliente=<id>: opens the user's draft for the client and
+// replaces the address with the order screen, so going back or reloading
+// never opens another draft.
 export function NewOrderPage() {
-  return <h1 className="text-title-2 font-bold">Novo pedido</h1>;
+  const client = useAuthApiClient();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const clienteId = params.get("cliente");
+
+  return (
+    <OrderDraftOpener
+      client={client}
+      clienteId={clienteId === null || clienteId === "" ? null : clienteId}
+      onOpened={(orderId) => {
+        void navigate(`/pedidos/${orderId}/editar`, { replace: true });
+      }}
+    />
+  );
 }
