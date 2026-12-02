@@ -1,11 +1,11 @@
 ## 1. SDD
 
 - [x] 1.1 Write proposal, design, spec and tasks for `update-design-tokens`.
-- [ ] 1.2 Validate with `pnpm spec:validate` and get the developer's confirmation.
+- [x] 1.2 Validate with `pnpm spec:validate` and get the developer's confirmation.
 
 ## 2. Red
 
-- [ ] 2.1 Developer writes the failing test for the Home Screen icon: `index.html` declares `/apple-touch-icon.png`, and the image is 180 × 180 with a Marinho background (`tests/brand/home-screen-icon.test.ts`).
+- [x] 2.1 Developer writes the failing test for the Home Screen icon: `index.html` declares `/apple-touch-icon.png`, and the image is 180 × 180 with a Marinho background (`tests/brand/home-screen-icon.test.ts`).
 - [ ] 2.2 Run the test and confirm it fails for the expected reason.
 
 ## 3. Green
