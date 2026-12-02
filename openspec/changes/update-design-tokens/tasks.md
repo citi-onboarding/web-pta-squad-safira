@@ -12,7 +12,7 @@
 
 - [x] 3.1 Add `public/apple-touch-icon.png` and the link in `index.html` (D5).
 - [x] 3.2 Update `DESIGN.md`: visual proposal, Charts, Manager app, weights, Logo (D1–D4).
-- [ ] 3.3 Run the tests and confirm they pass.
+- [x] 3.3 Run the tests and confirm they pass.
 
 ## 4. Refactor
 
@@ -20,6 +20,6 @@
 
 ## 5. Consolidation
 
-- [ ] 5.1 Run `pnpm verify` and `npx @google/design.md lint DESIGN.md`.
+- [x] 5.1 Run `pnpm verify` and `npx @google/design.md lint DESIGN.md`.
 - [ ] 5.2 Add the portal to an iPhone Home Screen and check the icon.
-- [ ] 5.3 Write `docs/changes/update-design-tokens.md`.
+- [x] 5.3 Write `docs/changes/update-design-tokens.md`.
