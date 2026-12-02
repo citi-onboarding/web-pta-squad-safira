@@ -21,5 +21,5 @@
 ## 5. Consolidation
 
 - [x] 5.1 Run `pnpm verify` and `npx @google/design.md lint DESIGN.md`.
-- [ ] 5.2 Add the portal to an iPhone Home Screen and check the icon.
+- [x] 5.2 Add the portal to an iPhone Home Screen and check the icon.
 - [x] 5.3 Write `docs/changes/update-design-tokens.md`.

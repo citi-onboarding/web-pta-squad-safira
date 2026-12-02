@@ -45,7 +45,7 @@ Make `DESIGN.md` the written reference for the visual proposal the client liked 
 - `pnpm build` on macOS: built; `public/apple-touch-icon.png` copied to `dist/`.
 - `pnpm format:check`: passed.
 - `npx @google/design.md lint DESIGN.md` (0.4.0): 0 errors, 0 warnings.
-- Home Screen icon on an iPhone: not checked yet.
+- Home Screen icon on an iPhone (Safari): adding the portal to the Home Screen shows the DistriLux logo on Marinho. Signing in from the phone was not tested (the local `.env.local` points the API to `localhost`).
 
 ## Related artifacts
 
