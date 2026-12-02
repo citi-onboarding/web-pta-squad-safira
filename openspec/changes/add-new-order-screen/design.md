@@ -1,0 +1,114 @@
+# Design: New order screen
+
+See `proposal.md` for the motivation and the scope, and `specs/orders/spec.md` for the behavior. Sources: task FRONT-04, US-005, US-006, RN-01, RN-03, RN-06, RN-13, the prototype screen "Novo pedido", and `DESIGN.md`.
+
+## Context
+
+- FRONT-01 provides the session, `menuByRole`, `canOpen`, and one credentialed `ApiClient` read with `useAuthApiClient`. FRONT-02 provides the shared components (`DataTable`, `TextField`, `Input`, `FieldMessage`, `Button`, `Banner`, `BackLink`, `StatusChip` with the order statuses, `EmptyState`, `LoadingState`, `ErrorState`) and `formatMoney`. FRONT-03 adds the client profile with "+ Novo pedido" linking to `/pedidos/novo?cliente=<id>`, and `/pedidos/novo` is a title-only placeholder.
+- BACK-06 is merged into `develop` of `backend-pta-squad-safira`. Its `openapi.json` (at `develop` commit `3970e60`; the file last changed in `caff015`) publishes `GET /produtos?busca=&pagina=` (20 per page), `POST /pedidos { clienteId }` (201 new draft, 200 reused), `GET /pedidos/{id}`, and `PUT /pedidos/{id}/itens { itens: [{ produtoId, quantidade }] }`. Errors 409 and 422 carry an `OrderProblem` with a `codigo`; the `detail` is in English and is not for the screen.
+- Since commit `473fa91` of BACK-06 (PM review of PR #29, 2026-12-01), `POST /pedidos` also returns the user's order in `BLOQUEADO_POR_CREDITO` for the client with 200, and `PUT` on that order brings it back to `RASCUNHO` with a history entry.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- The screen shows the server's numbers: status, prices, subtotals, total, credit, and available after the order always come from the latest API answer.
+- Every answer is validated with Zod at the feature boundary.
+- Only shared components, with the loading, empty, and error states of `DESIGN.md`.
+
+**Non-Goals:**
+
+- The submission flow, its blocks, the price modal, and its errors (FRONT-05).
+- Offline editing or keeping unsaved items across a reload.
+
+## Decisions
+
+### Feature layout
+
+- `src/features/orders`, generated with `pnpm gen:feature orders`:
+  - `types/orders.ts`: Zod schemas copied from the BACK-06 `openapi.json` (product page, order, order problem), with the source commit in a comment at the top.
+  - `api/open-order-draft.ts`, `api/get-order.ts`, `api/save-order-items.ts`, `api/search-products.ts`: one call each through the injected `ApiClient`. `getOrder` returns `null` on 404 and 400, like `getCustomer`.
+  - `api/get-orders.ts` stays as generated, for FRONT-06 to complete; the generated `components/orders-card.tsx` and its test are deleted.
+  - `queries/orders-query.ts`: `orderQueryOptions(client, id)` and `productSearchQueryOptions(client, busca)`.
+  - `components/`: the screen parts. They receive the `ApiClient`, the role, and callbacks as props; they never call `useAuthApiClient` or `useSession`.
+- `src/app/routes/new-order-page.tsx` (replaces the placeholder) and `edit-order-page.tsx`: they read the client and the session, as `customer-page.tsx` does, and pass them down.
+- Products belong to the `orders` feature: the search exists only to build orders, and a feature must not import another one.
+
+### Opening the draft
+
+- `/pedidos/novo?cliente=<id>` calls `POST /pedidos` once and navigates to `/pedidos/<id>/editar` with `replace`. The `/novo` address leaves the history, so going back or reloading reads the order instead of opening another draft. A guard keeps the request from running twice when React mounts the page twice in development; the server would reuse the draft anyway.
+- Errors map from the `codigo` of the problem: `CLIENTE_BLOQUEADO` and `CLIENTE_INATIVO` use the texts of the BACK-06 task ("Cliente bloqueado: não pode receber pedido novo." and "Cliente inativo: não pode receber pedido novo."); 404, 400, and a missing `cliente` show "Cliente não encontrado." Other failures follow the error pattern of FRONT-03 ("Não foi possível abrir o pedido. Tente de novo.").
+
+### Status shown from the server
+
+- The order status appears as a `StatusChip` next to the title. The prototype has no chip there; it is added because an order reopened from `BLOQUEADO_POR_CREDITO` must show its real status, and the task asks the screen to show `RASCUNHO` after the first save. The chip uses only the status of the latest answer.
+- An order in `RASCUNHO` or `BLOQUEADO_POR_CREDITO` opens for editing. Any other status shows only "Este pedido não pode mais ser alterado." and the back link (developer decision, 2026-12-01). FRONT-06 builds the read-only order page.
+
+### Automatic saving
+
+- The screen keeps the lines being edited (product, code, description, unit, quantity as typed). 500 ms after the last change, if every quantity is a whole number greater than zero, it sends the whole list with `PUT /pedidos/<id>/itens`. With an invalid quantity it waits: the server would refuse the list with `QUANTIDADE_INVALIDA`.
+- Only the answer to the latest request is applied, so a slow earlier answer never overwrites a newer one. The answer updates the order in the query cache (status, numbers, save time, prices, and subtotals); the quantities the person is typing stay as typed.
+- The box values, the line subtotals, and the status come from the answer; the browser never multiplies or subtracts. Until the first answer after adding a product, its price is the one the search showed and its subtotal waits for the server.
+- "Rascunho #<numero> salvo automaticamente às HH:MM" uses the order's `numero` and its `atualizadoEm`, parsed with `parseAbsolute` and shown in Recife time with the shared `formatTime`.
+- Rejected: a save button. The prototype saves automatically.
+
+### Errors when saving
+
+The texts were chosen by the developer on 2026-12-01, because the prototype shows none and the submission errors are FRONT-05's:
+
+| Code                       | Text                                                                  |
+| -------------------------- | --------------------------------------------------------------------- |
+| `PRODUTO_INATIVO`          | "<code> está inativo no ERP. Remova o item para salvar."              |
+| `PRODUTO_NAO_ENCONTRADO`   | "<code> não existe mais no catálogo. Remova o item para salvar."      |
+| `VALOR_ACIMA_DO_PERMITIDO` | "O total passou do valor máximo de um pedido. Reduza as quantidades." |
+| `STATUS_NAO_EDITAVEL`      | "Este pedido não pode mais ser alterado."                             |
+| Any other failure          | "Não foi possível salvar o rascunho. Tente de novo." with a retry     |
+
+The code of the product comes from the line with the `produtoId` of the problem.
+
+### Adding and editing items
+
+- Adding checks the quantity, sums into an existing line (the message shows the line's resulting quantity), and refuses a new line beyond 50 (RN-06); summing into an existing line still works with 50 lines.
+- The prototype shows these messages as toasts. The portal has no toast component; they appear in a `Banner` under the search: information for the summed quantity, error for the invalid quantity and the 50-line limit. A `Banner` is announced to screen readers, as a toast would be.
+- The search field uses the shared `TextField` with the visible label "Buscar produto por código ou descrição" and the same placeholder. The prototype shows only the placeholder under the heading "Adicionar produto"; `DESIGN.md` asks for a visible label.
+- The search waits 300 ms after the last keystroke, as `customer-search.tsx` does, and shows at most 8 of the 20 products the API returns.
+
+### Credit box and the over-limit case
+
+- "Disponível após o pedido" in red and bold when negative, with the minus sign from `formatMoney`.
+- **Difference from the prototype:** the prototype disables "Enviar ao ERP" when the total is above the available limit. The task keeps it enabled and shows "Acima do limite disponível: o envio será barrado." in an error `Banner`: the server checks the credit at submission and records `BLOQUEADO_POR_CREDITO` for FRONT-16 (US-006, RN-03). The prototype marks this part as pending design.
+- The bar shows the total against the available limit, full and in the error color when the total is above it. It is a new shared component, `UsageBar`, hidden from screen readers, because the numbers are already written next to it.
+- "Enviar ao ERP" is disabled only with no items ("Adicione pelo menos um item para enviar.") or an invalid quantity ("Corrija as quantidades marcadas para enviar."), texts chosen by the developer on 2026-12-01. The same rule applies to "Enviar" in the phone bar.
+
+### Actions
+
+- "Enviar ao ERP" calls `onSend(order)`, the hand-off point FRONT-05 implements. In this change the route passes a function that does nothing yet.
+- "Salvar rascunho e sair" sends pending valid changes, waits for the answer, and goes to `/pedidos` for VENDEDOR and to `/clientes/<id>` for GERENTE, who has no `/pedidos` until FRONT-17.
+
+### Phone
+
+- At 390 px the item table becomes stacked cards (`DataTable`), and a fixed bar at the bottom shows "Total <value>", "Disponível <value>", and "Enviar". As in the prototype, "Disponível" is the available limit, not the amount after the order.
+
+### Access
+
+- `/pedidos/:id/editar` is added to the extra paths of VENDEDOR and GERENTE in `role-access.ts`; VENDEDOR already reaches it under its "Meus pedidos" entry. GERENTE does not get `/pedidos` (FRONT-17). FINANCEIRO and ADMINISTRADOR stay without access.
+
+### Shared additions
+
+- `src/shared/lib/format-time.ts`: `formatTime(timestamp)` gives "HH:MM" in Recife time, next to `formatDateTime`.
+- `src/shared/components/ui/usage-bar.tsx`: the bar of the credit box.
+- `src/shared/testing/msw/handlers.ts`: quiet defaults for `/produtos` (an empty page) and `/pedidos` (404), overridden by the tests that care.
+
+## Files compared with the task
+
+Filled in at Consolidation with the files actually changed.
+
+## Risks / Trade-offs
+
+- [Items typed and not yet saved are lost on reload or when closing the tab] → Saving runs 500 ms after each change, and "Salvar rascunho e sair" waits for the save.
+- [A quantity above 9999 is refused by the server with `QUANTIDADE_INVALIDA`] → The screen shows the generic save error; the prototype has no rule for an upper limit.
+- [The prototype's over-limit design is pending] → FRONT-05 and FRONT-16 own the final flow; this screen only warns.
+
+## Migration Plan
+
+Not applicable: a new screen and route, with no stored data in the browser.
