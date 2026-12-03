@@ -882,7 +882,7 @@ describe("order actions", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/pedidos/${ORDER_ID}`);
     });
-    expect(bodies).toEqual([{}]);
+    expect(bodies).toEqual([{ totalConfirmadoCentavos: base.totalCentavos }]);
   });
 
   it("saves pending changes and goes to the salesperson's orders", async () => {

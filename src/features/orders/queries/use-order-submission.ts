@@ -9,7 +9,11 @@ import type { SubmitOrderBody } from "../api/submit-order";
 import { isEditable } from "../types/order-lines";
 import { sentNotice } from "../types/order-messages";
 import type { Order } from "../types/orders";
-import { SENDING_TOO_LONG_MS, sendingSince } from "../types/submission";
+import {
+  SENDING_TOO_LONG_MS,
+  sendingSince,
+  unavailableInOrder,
+} from "../types/submission";
 import type { SubmissionOutcome } from "../types/submission";
 import { orderQueryOptions } from "./orders-query";
 
@@ -80,13 +84,15 @@ export function useOrderSubmission({
     );
   }
 
-  async function submit(body: SubmitOrderBody = {}) {
+  // Without a body, the confirmed total is the one on screen: the saved
+  // order's, because "Enviar ao ERP" waits for the save.
+  async function submit(body?: SubmitOrderBody) {
     if (running.current) {
       return;
     }
     running.current = true;
     try {
-      await send(body);
+      await send(body ?? { totalConfirmadoCentavos: order.totalCentavos });
     } finally {
       running.current = false;
     }
@@ -149,9 +155,20 @@ export function useOrderSubmission({
     void readAgain();
   }
 
-  // The outcome of the latest send, while the order is still as it was.
+  // The outcome of the latest send, while the order is still as it was. The
+  // unavailable products stay while the person removes them, which saves the
+  // order, and go away once none of them is among its items.
   const outcome =
-    kept !== null && kept.version === versionOf(order) ? kept.outcome : null;
+    kept === null
+      ? null
+      : kept.outcome.kind === "refused" &&
+          kept.outcome.problem.codigo === "PRODUTO_INDISPONIVEL"
+        ? unavailableInOrder(kept.outcome.problem, order).length > 0
+          ? kept.outcome
+          : null
+        : kept.version === versionOf(order)
+          ? kept.outcome
+          : null;
 
   // The refusal the price dialog shows; null when there is none.
   const pricesChanged =

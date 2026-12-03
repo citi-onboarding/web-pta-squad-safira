@@ -9,6 +9,19 @@ export type SubmissionOutcome =
   // No submission code, and the order could not be read again either.
   | { kind: "unconfirmed" };
 
+// The products of a PRODUTO_INDISPONIVEL refusal that are still among the
+// order's items, matched by ERP code.
+export function unavailableInOrder(
+  problem: SubmissionProblem,
+  order: Order,
+): { produto: string; descricao: string }[] {
+  if (problem.codigo !== "PRODUTO_INDISPONIVEL") {
+    return [];
+  }
+  const codes = new Set(order.itens.map((item) => item.codigoErp));
+  return problem.produtos.filter((product) => codes.has(product.produto));
+}
+
 // After this long in ENVIANDO the screen offers to send again.
 export const SENDING_TOO_LONG_MS = 3 * 60_000;
 

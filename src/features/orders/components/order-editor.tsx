@@ -408,6 +408,10 @@ function OrderAssembly({
         order={order}
         submission={submission}
         pollIntervalMs={pollIntervalMs}
+        onRemove={(codigoErp) => {
+          change(lines.filter((line) => line.codigoErp !== codigoErp));
+        }}
+        removeDisabled={locked}
       />
 
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">

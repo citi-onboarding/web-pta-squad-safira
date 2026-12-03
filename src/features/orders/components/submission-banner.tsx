@@ -11,6 +11,10 @@ import {
   EXCESS,
   ORDER_TOTAL,
   CREDIT_NOT_CHECKED,
+  ORDER_WITHOUT_ITEMS,
+  PRICES_NOT_CHECKED,
+  PRODUCT_UNAVAILABLE,
+  PRODUCTS_UNAVAILABLE,
   DO_NOT_CLOSE,
   RETRY,
   RETRY_DOES_NOT_DUPLICATE,
@@ -20,8 +24,12 @@ import {
   SENDING,
   SENDING_TOO_LONG,
   erpRefusedMessage,
+  removeProductLabel,
+  submissionNotAllowedMessage,
+  unavailableProductLabel,
 } from "../types/order-messages";
 import type { Order, SubmissionProblem } from "../types/orders";
+import { unavailableInOrder } from "../types/submission";
 import type { SubmissionOutcome } from "../types/submission";
 
 type SubmissionBannerProps = {
@@ -32,7 +40,56 @@ type SubmissionBannerProps = {
   // The order has been in ENVIANDO for more than 3 minutes.
   tooLong: boolean;
   onRetry: () => void;
+  // Removes an item by its ERP code; without it, unavailable products are
+  // listed with no button (the order page).
+  onRemove?: (codigoErp: string) => void;
+  // The items are locked, so they cannot be removed now.
+  removeDisabled?: boolean;
 };
+
+type RemoveProps = Pick<SubmissionBannerProps, "onRemove" | "removeDisabled">;
+
+// The products the ERP no longer sells, each with a button to remove it.
+function UnavailableProductsBanner({
+  products,
+  onRemove,
+  removeDisabled = false,
+}: { products: { produto: string; descricao: string }[] } & RemoveProps) {
+  return (
+    <Banner tone="error">
+      <div className="flex flex-col gap-2">
+        <p>
+          {products.length === 1 ? PRODUCT_UNAVAILABLE : PRODUCTS_UNAVAILABLE}
+        </p>
+        <ul className="flex flex-col gap-2 font-normal text-foreground">
+          {products.map((product) => (
+            <li
+              key={product.produto}
+              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+            >
+              <span>
+                {unavailableProductLabel(product.descricao, product.produto)}
+              </span>
+              {onRemove ? (
+                <Button
+                  variant="secondary"
+                  className="min-h-11"
+                  aria-label={removeProductLabel(product.descricao)}
+                  disabled={removeDisabled}
+                  onClick={() => {
+                    onRemove(product.produto);
+                  }}
+                >
+                  Remover
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Banner>
+  );
+}
 
 function RetryButton({ onRetry }: { onRetry: () => void }) {
   return (
@@ -95,12 +152,16 @@ const CLIENT_MESSAGES = {
 
 // The message of a refusal, chosen by its code.
 function RefusalBanner({
+  order,
   problem,
   onRetry,
+  onRemove,
+  removeDisabled,
 }: {
+  order: Order;
   problem: SubmissionProblem;
   onRetry: () => void;
-}) {
+} & RemoveProps) {
   switch (problem.codigo) {
     case "CREDITO_INSUFICIENTE":
       return (
@@ -130,6 +191,24 @@ function RefusalBanner({
       return <SendErrorBanner onRetry={onRetry} />;
     case "CREDITO_NAO_CONFERIDO":
       return <Banner tone="error">{CREDIT_NOT_CHECKED}</Banner>;
+    case "PRECOS_NAO_CONFERIDOS":
+      return <Banner tone="error">{PRICES_NOT_CHECKED}</Banner>;
+    case "PRODUTO_INDISPONIVEL":
+      return (
+        <UnavailableProductsBanner
+          products={unavailableInOrder(problem, order)}
+          onRemove={onRemove}
+          removeDisabled={removeDisabled}
+        />
+      );
+    case "PEDIDO_SEM_ITENS":
+      return <Banner tone="error">{ORDER_WITHOUT_ITEMS}</Banner>;
+    case "ENVIO_NAO_PERMITIDO":
+      return (
+        <Banner tone="error">
+          {submissionNotAllowedMessage(problem.statusPedido)}
+        </Banner>
+      );
     default:
       return null;
   }
@@ -143,6 +222,8 @@ export function SubmissionBanner({
   sending,
   tooLong,
   onRetry,
+  onRemove,
+  removeDisabled,
 }: SubmissionBannerProps) {
   if (sending) {
     return <SendingBanner tooLong={false} onRetry={onRetry} />;
@@ -161,7 +242,15 @@ export function SubmissionBanner({
     );
   }
   if (outcome?.kind === "refused" && hasOwnMessage(outcome.problem)) {
-    return <RefusalBanner problem={outcome.problem} onRetry={onRetry} />;
+    return (
+      <RefusalBanner
+        order={order}
+        problem={outcome.problem}
+        onRetry={onRetry}
+        onRemove={onRemove}
+        removeDisabled={removeDisabled}
+      />
+    );
   }
   if (order.status === "ENVIANDO") {
     return <SendingBanner tooLong={tooLong} onRetry={onRetry} />;

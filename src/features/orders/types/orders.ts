@@ -103,18 +103,28 @@ export const orderProblemSchema = z.object({
   produtoId: z.uuid().optional(),
 });
 
-// The refusals of POST /pedidos/{id}/enviar (BACK-08 part 1, PR #37 of
-// backend-pta-squad-safira, commit 393e2a2: PRECOS_MUDARAM may list no item
-// when only the confirmed total is out of date). An order already sent answers
-// 200 with the order, as the squad manager decided on 2026-12-03. The screen
-// reads `codigo`, never `detail`.
+// The answers of POST /pedidos/{id}/enviar (BACK-08, PR #37 of
+// backend-pta-squad-safira, commit a971c60). The 200 is `OrderSubmitted`:
+// always in ENVIADO_AO_ERP with its ERP number, also for an order already
+// sent. PRECOS_MUDARAM may list no item when only the confirmed total is out
+// of date. The screen reads `codigo`, never `detail`.
+export const orderSubmittedSchema = orderSchema.extend({
+  status: z.literal("ENVIADO_AO_ERP"),
+  numeroErp: z.string().min(1),
+});
+
 const submissionProblemBase = { status: z.number() };
 
 export const submissionProblemSchema = z.discriminatedUnion("codigo", [
   z.object({
     ...submissionProblemBase,
     codigo: z.literal("JA_EM_ENVIO"),
-    statusPedido: orderStatusSchema,
+    statusPedido: z.literal("ENVIANDO"),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("ENVIO_NAO_PERMITIDO"),
+    statusPedido: z.enum(["AGUARDANDO_FINANCEIRO", "APROVADO", "RECUSADO"]),
   }),
   z.object({
     ...submissionProblemBase,
@@ -157,6 +167,28 @@ export const submissionProblemSchema = z.discriminatedUnion("codigo", [
   z.object({
     ...submissionProblemBase,
     codigo: z.literal("CREDITO_NAO_CONFERIDO"),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("PRECOS_NAO_CONFERIDOS"),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("PRODUTO_INDISPONIVEL"),
+    // `produto` is the ERP code; `descricao` the name.
+    produtos: z
+      .array(
+        z.object({
+          produto: z.string().min(1),
+          descricao: z.string().min(1),
+        }),
+      )
+      .min(1),
+  }),
+  // Provisional name in BACK-08; the behavior is final.
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("PEDIDO_SEM_ITENS"),
   }),
 ]);
 

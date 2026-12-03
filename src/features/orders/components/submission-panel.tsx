@@ -12,6 +12,9 @@ type SubmissionPanelProps = {
   submission: ReturnType<typeof useOrderSubmission>;
   // Pause between reads of an order in ENVIANDO.
   pollIntervalMs: number;
+  // Removes an item by its ERP code (the order screen only).
+  onRemove?: (codigoErp: string) => void;
+  removeDisabled?: boolean;
 };
 
 // What the order screen and the order page show about the submission: the
@@ -21,6 +24,8 @@ export function SubmissionPanel({
   order,
   submission,
   pollIntervalMs,
+  onRemove,
+  removeDisabled,
 }: SubmissionPanelProps) {
   const tooLong = useSendingTooLong(client, order, pollIntervalMs);
 
@@ -32,6 +37,8 @@ export function SubmissionPanel({
         sending={submission.sending}
         tooLong={tooLong}
         onRetry={() => void submission.submit()}
+        onRemove={onRemove}
+        removeDisabled={removeDisabled}
       />
       <PriceChangeModal
         problem={submission.pricesChanged}

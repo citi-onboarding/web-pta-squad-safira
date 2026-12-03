@@ -61,7 +61,7 @@ The portal SHALL choose the message of a refused submission by the `codigo` of t
 - `PRECOS_NAO_CONFERIDOS`: "Não foi possível conferir os preços no ERP agora. Tente de novo em instantes."
 - `PRODUTO_INDISPONIVEL`: "Produto indisponível no ERP. Remova o item para enviar o pedido." when one listed product is still among the order's items, or "Produtos indisponíveis no ERP. Remova os itens para enviar o pedido." when more are, followed by each listed product that is still among the order's items, matched by its ERP code, as "<descricao> (<produto>)" with a "Remover" button whose accessible name is "Remover <descricao>". "Remover" SHALL take the item out of the order by the same save as the remove button of the items table, and SHALL be disabled while the items are locked. Sending again does not help until the products are removed (BACK-08).
 - `PEDIDO_SEM_ITENS`: "O pedido está sem itens. Adicione pelo menos um item para enviar." (the code's name is provisional in BACK-08; the behavior is not).
-- `ENVIO_NAO_PERMITIDO`: "Este pedido não pode ser enviado por aqui: está “<status>”.", with the label of the `statusPedido` of the answer as the status chip shows it ("Aguardando financeiro", "Aprovado", or "Recusado").
+- `ENVIO_NAO_PERMITIDO`: the state of the order's current status, which on the order screen is "Este pedido não pode mais ser alterado." with "Ver pedido". When the order cannot be read again, or on the order page, the screen SHALL say "Este pedido não pode ser enviado por aqui: está “<status>”.", with the label of the `statusPedido` of the answer as the status chip shows it ("Aguardando financeiro", "Aprovado", or "Recusado").
 - `JA_EM_ENVIO`: no message of its own; the state of the order's current status. The API answers it only for an order in `ENVIANDO`; when the order cannot be read again, the `statusPedido` of the answer stands for it, so the screen shows the sending state and reads the order again.
 - `PRECOS_MUDARAM`: the confirmation of the requirement "Price change confirmation".
 
@@ -152,7 +152,12 @@ The portal SHALL choose the message of a refused submission by the `codigo` of t
 
 #### Scenario: Submission not allowed
 
-- **WHEN** the API refuses the submission with `ENVIO_NAO_PERMITIDO` and `statusPedido` `AGUARDANDO_FINANCEIRO`
+- **WHEN** the API refuses the submission with `ENVIO_NAO_PERMITIDO` and `statusPedido` `AGUARDANDO_FINANCEIRO`, and reading the order again returns it in `AGUARDANDO_FINANCEIRO`
+- **THEN** the order screen shows "Este pedido não pode mais ser alterado." and "Ver pedido", which leads to `/pedidos/<id>`
+
+#### Scenario: Submission not allowed and not read again
+
+- **WHEN** the API refuses the submission with `ENVIO_NAO_PERMITIDO` and `statusPedido` `AGUARDANDO_FINANCEIRO`, and reading the order again fails
 - **THEN** the screen shows "Este pedido não pode ser enviado por aqui: está “Aguardando financeiro”."
 
 #### Scenario: Message chosen by code

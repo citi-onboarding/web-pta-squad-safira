@@ -96,6 +96,38 @@ export function orderPageTitle(numero: number): string {
 export const CREDIT_BARRED = "Pedido barrado: crédito insuficiente.";
 export const CLIENT_NOT_IN_ERP =
   "Cliente não encontrado no ERP: não pode receber pedido novo.";
+export const PRICES_NOT_CHECKED =
+  "Não foi possível conferir os preços no ERP agora. Tente de novo em instantes.";
+export const PRODUCT_UNAVAILABLE =
+  "Produto indisponível no ERP. Remova o item para enviar o pedido.";
+export const PRODUCTS_UNAVAILABLE =
+  "Produtos indisponíveis no ERP. Remova os itens para enviar o pedido.";
+export const ORDER_WITHOUT_ITEMS =
+  "O pedido está sem itens. Adicione pelo menos um item para enviar.";
+
+export function unavailableProductLabel(
+  descricao: string,
+  produto: string,
+): string {
+  return `${descricao} (${produto})`;
+}
+
+export function removeProductLabel(descricao: string): string {
+  return `Remover ${descricao}`;
+}
+
+// The statuses of ENVIO_NAO_PERMITIDO, named as their chips name them.
+const NOT_ALLOWED_STATUS = {
+  AGUARDANDO_FINANCEIRO: "Aguardando financeiro",
+  APROVADO: "Aprovado",
+  RECUSADO: "Recusado",
+} as const;
+
+export function submissionNotAllowedMessage(
+  status: keyof typeof NOT_ALLOWED_STATUS,
+): string {
+  return `Este pedido não pode ser enviado por aqui: está “${NOT_ALLOWED_STATUS[status]}”.`;
+}
 export const CREDIT_NOT_CHECKED =
   "Não foi possível conferir o crédito agora. Tente de novo em instantes.";
 export const SEND_ERROR =

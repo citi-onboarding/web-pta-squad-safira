@@ -531,7 +531,9 @@ describe("submission outcomes", () => {
     );
 
     await waitFor(() => {
-      expect(puts).toEqual([[{ produtoId: disjuntor.id, quantidade: 1 }]]);
+      expect(puts).toEqual([
+        { itens: [{ produtoId: disjuntor.id, quantidade: 1 }] },
+      ]);
     });
     expect(
       await screen.findByText(
@@ -619,10 +621,38 @@ describe("submission outcomes", () => {
     ).toBeInTheDocument();
   });
 
-  it("says the order cannot be sent here when it is with finance", async () => {
+  it("follows an order that went to finance and offers to view it", async () => {
     serveOrders(
       draft,
       order({ itens: [line(cabo, 2)], status: "AGUARDANDO_FINANCEIRO" }),
+    );
+    serveSubmit(() =>
+      refuse(409, "ENVIO_NAO_PERMITIDO", {
+        statusPedido: "AGUARDANDO_FINANCEIRO",
+      }),
+    );
+    const { user } = renderEditor();
+
+    await pressSend(user);
+
+    expect(
+      await screen.findByText("Este pedido não pode mais ser alterado."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver pedido" })).toHaveAttribute(
+      "href",
+      `/pedidos/${ORDER_ID}`,
+    );
+  });
+
+  it("says the order cannot be sent here when it is with finance and cannot be read again", async () => {
+    let reads = 0;
+    server.use(
+      http.get(`${API_URL}/pedidos/${ORDER_ID}`, () => {
+        reads += 1;
+        return reads === 1
+          ? HttpResponse.json(draft)
+          : HttpResponse.json({}, { status: 500 });
+      }),
     );
     serveSubmit(() =>
       refuse(409, "ENVIO_NAO_PERMITIDO", {
