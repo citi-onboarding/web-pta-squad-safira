@@ -28,7 +28,7 @@ Let the salesperson send an order to the ERP from the order screen and know, for
 ## Resulting behavior
 
 - Sending: "Enviando ao ERP…" on the button, the screen locked, and "Não feche nem recarregue: o envio continua e não cria pedido em dobro."
-- Sent: the order page with "Pedido enviado ao ERP: nº <numeroErp>". No answer in time: the order is read again and its status decides; an order still editable says "Não foi possível enviar o pedido. Tente de novo."
+- Sent: the order page with "Pedido enviado ao ERP: nº <numeroErp>", once (a reload does not show it again). No answer in time: the order is read again and its status decides; an order still editable says "Não foi possível enviar o pedido. Tente de novo."; when the order cannot be read either, the screen says the send could not be confirmed and offers "Tentar de novo".
 - Barred by credit: "Pedido barrado: crédito insuficiente." with the available limit, the order total, and the excess; no "Encaminhar ao financeiro" (FRONT-16).
 - Client not active: the blocked, inactive, or missing-from-the-ERP message.
 - Prices changed: the dialog with each price before and now and both totals; the new total is sent only after "Confirmar novos preços e enviar". With no item listed, the dialog says the confirmed total is out of date.
@@ -54,11 +54,11 @@ Let the salesperson send an order to the ERP from the order screen and know, for
 
 ## Validations executed
 
-2026-12-03, Node 22.23 (the version the project requires):
+2026-12-03, Node 22.23 (the version the project requires), after the fixes of the review (`citi-review-change` and `/code-review`, tasks 6.1 to 6.4):
 
 - `pnpm format:check`: passed.
-- `pnpm verify`: passed; 67 test files and 581 tests, typecheck, lint, `openspec validate --all --strict` 8/8, and the skills check.
-- `pnpm test:coverage`: 581 tests passed; 98.05% statements, 94.03% branches, 97.02% functions, 98.01% lines.
+- `pnpm verify`: passed; 67 test files and 585 tests, typecheck, lint, `openspec validate --all --strict` 8/8, and the skills check.
+- `pnpm test:coverage`: 585 tests passed; 98.12% statements, 94% branches, 97.05% functions, 98.08% lines.
 - `pnpm test:e2e`: 83 passed, including the 4 of `e2e/order-submission.spec.ts` (axe with no violations and no horizontal scroll, desktop and 390 px).
 - `pnpm build`: passed (Vite's chunk-size warning, not an error).
 - `openspec validate add-order-submission-states --strict`: valid.
