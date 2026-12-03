@@ -10,7 +10,7 @@ The system has 122 clients today: the 120 of the DistriLux spreadsheet synchroni
 
 ## What Changes
 
-- From tablet width up, the header and the side menu stay in place and only the content scrolls, so "Sair" is always visible. Opening another page shows it from the top. On a 390 px phone the page keeps scrolling as a whole, with the menu select at the top.
+- From tablet width up, the header and the side menu stay in place and only the content scrolls, so "Sair" is always visible. Opening another page shows it from the top. On a 390 px phone the header scrolls away with the content and only the bar with the menu select and "Sair" stays at the top, so "Sair" is always in view without taking much of a small screen.
 - A pagination standard for every list that may not fit one page: 25 items per page, "Anterior", page numbers with the current one marked, "Próxima", the page kept in the address, usable by keyboard and screen readers, and a compact form on the phone. `DESIGN.md` records it as the rule for new lists.
 - The client list loads the whole portfolio the API returns (all its pages) once, then searches and pages in the browser, without a request per term. Partial portfolios are never shown: if one page fails, the error state with "Tentar de novo" is shown.
 - The client search tolerates typing mistakes, missing accents, letter case and word order in the company name, and lists the closest names first. Code and CNPJ keep matching exactly (CNPJ with or without punctuation, from 3 digits), because an approximate CNPJ could point to the wrong company.
@@ -24,8 +24,8 @@ None.
 
 ### Modified Capabilities
 
-- `customers`: tolerant search, whole-portfolio loading and pages of 25 clients. The capability was introduced by change `add-customer-list-and-profile`, which is not archived yet, so the requirements are written as additions; when both are archived, they replace the "Search while typing" requirement's request per term and the "Mostrando N de T. Refine a busca." part of the list states requirement.
-- `design-system`: the menu always in view and the pagination standard. Introduced by change `add-design-system`, also not archived, so written as additions.
+- `customers`: tolerant search, whole-portfolio loading and pages of 25 clients, written as additions. Change `add-customer-list-and-profile` was archived on `develop` (PR #20) before this one merged, so the requirements it left in `openspec/specs/customers/spec.md` that this change supersedes are modified here: "Client list on opening" (the salesperson count is the clients that match), "Search while typing" (no request per term) and "Client list states" (no loading per search and no "Mostrando N de T. Refine a busca.").
+- `design-system`: the menu always in view and the pagination standard, written as additions to the spec archived from `add-design-system`.
 
 ## Impact
 

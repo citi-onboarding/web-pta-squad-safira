@@ -66,7 +66,7 @@ The choice of searching and paging in the browser after loading the whole portfo
 - [The portfolio grows to thousands of clients] → Loading it whole on every opening gets slow. Today it is 122 clients (about 30 kB). Past a few thousand, move the matching to the server (D2 alternatives). Recorded in ADR-002.
 - [A fuzzy search returns more clients than "contains"] → Closest names first, and the code and CNPJ columns stay visible to tell homonyms apart.
 - [Two lists in the browser and the server could disagree] → The server still decides the portfolio; the browser only filters what it received.
-- [Unarchived base specs] → `add-customer-list-and-profile` and `add-design-system` are not archived; this change writes additions. When archiving, remove from `customers` the request per term and "Mostrando N de T. Refine a busca.". Recorded as a task.
+- [Base specs archived during the review] → `add-customer-list-and-profile` and `add-design-system` were archived on `develop` (PR #20) while this change was open. The `customers` delta modifies "Client list on opening", "Search while typing" and "Client list states", so archiving it removes the request per term and "Mostrando N de T. Refine a busca." from `openspec/specs/customers/spec.md`; the `design-system` delta only adds requirements.
 
 ## Migration Plan
 

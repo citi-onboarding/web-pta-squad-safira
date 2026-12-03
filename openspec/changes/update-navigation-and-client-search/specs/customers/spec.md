@@ -151,3 +151,92 @@ The client list SHALL show at most 25 clients per page: without a term in compan
 
 - **WHEN** the portfolio has more clients than one page
 - **THEN** the portal never shows "Refine a busca."
+
+## MODIFIED Requirements
+
+### Requirement: Client list on opening
+
+When the list opens without a search, the portal SHALL show the clients of the signed-in user's portfolio in company name order, without asking for a term. For a salesperson it SHALL say "Mostrando só a sua carteira (N clientes)." with N the number of clients that match the search (the whole portfolio when there is no term), and "Mostrando só a sua carteira (1 cliente)." when N is 1; for the other roles it SHALL say "Clientes de todas as carteiras.".
+
+#### Scenario: Salesperson opens the list
+
+- **WHEN** salesperson Patrícia opens "Clientes" and her portfolio has 28 clients
+- **THEN** the list shows her clients in name order and the text "Mostrando só a sua carteira (28 clientes)."
+
+#### Scenario: Salesperson search with a single result
+
+- **WHEN** salesperson Patrícia searches "92.445.886/0001-03" and one client of her portfolio matches
+- **THEN** the list shows the text "Mostrando só a sua carteira (1 cliente)." in the singular
+
+#### Scenario: Manager opens the list
+
+- **WHEN** a sales manager opens "Clientes"
+- **THEN** the list shows the clients of all portfolios and the text "Clientes de todas as carteiras."
+
+### Requirement: Search while typing
+
+The portal SHALL search the term typed in the field "Buscar por nome, código ou CNPJ (com ou sem pontuação)" after the person stops typing for a short pause, without a button, among the clients of the portfolio already loaded, without a request to the API per term. Clearing the field SHALL show the whole portfolio again. The term SHALL be kept in the page address, so reloading the page or coming back from a profile shows the same search.
+
+#### Scenario: Searching by part of the name
+
+- **WHEN** the salesperson types "exemplo" and stops typing
+- **THEN** the list shows the clients of the portfolio whose name matches "exemplo", without a new request to the API
+
+#### Scenario: Name, code, and CNPJ find the same client
+
+- **WHEN** the salesperson searches, one at a time, for "exemplo", "C9001", "11.222.333/0001-81", and "11222333000181"
+- **THEN** each search lists the same client
+
+#### Scenario: Typing quickly
+
+- **WHEN** the salesperson types "exe" and, before the pause, completes "exemplo"
+- **THEN** the list and the address change only for "exemplo"
+
+#### Scenario: Coming back from a profile
+
+- **WHEN** the salesperson searched for "exemplo", opened a client, and used "← Clientes"
+- **THEN** the field shows "exemplo" and the list shows the same results
+
+#### Scenario: Clearing the search
+
+- **WHEN** the salesperson clears the field
+- **THEN** the list shows the whole portfolio again
+
+#### Scenario: The field follows the address
+
+- **WHEN** the salesperson is on the search for "exemplo" and chooses "Clientes" in the menu
+- **THEN** the field is empty and the list shows the whole portfolio
+
+### Requirement: Client list states
+
+The list SHALL announce that it is loading while it loads the portfolio, and MUST NOT announce it nor hide the list when the person searches or changes pages. When the portfolio has no client and there is no term, it SHALL show "Nenhum cliente na sua carteira." for VENDEDOR and "Nenhum cliente cadastrado." for GERENTE and FINANCEIRO. When no client matches the term, it SHALL show "Nenhum cliente encontrado na sua busca.". When more clients match than one page holds, it SHALL show the pagination and MUST NOT ask the person to refine the search. When the API fails, it SHALL show a message that says what happened, without technical codes, and a "Tentar de novo" action that asks again.
+
+#### Scenario: Waiting for the API
+
+- **WHEN** the list is loading the portfolio
+- **THEN** the portal shows that it is loading
+
+#### Scenario: Waiting for a new search
+
+- **WHEN** the salesperson already sees the results for "exemplo" and searches for "não existe"
+- **THEN** the portal does not show the loading state and shows "Nenhum cliente encontrado na sua busca." after the pause
+
+#### Scenario: Empty portfolio
+
+- **WHEN** the API returns no client
+- **THEN** the portal shows "Nenhum cliente na sua carteira." for a salesperson and "Nenhum cliente cadastrado." for a sales manager
+
+#### Scenario: No client found
+
+- **WHEN** no client of the portfolio matches "não existe"
+- **THEN** the portal shows "Nenhum cliente encontrado na sua busca."
+
+#### Scenario: More matches than shown
+
+- **WHEN** the portfolio has 122 clients and there is no term
+- **THEN** the portal shows the first 25 clients and the pagination, and no "Refine a busca."
+
+#### Scenario: API failure
+
+- **WHEN** the API answers with a server error
+- **THEN** the portal shows "Não foi possível carregar os clientes. Tente de novo." and "Tentar de novo" asks the API again
