@@ -65,6 +65,22 @@ describe("role access table", () => {
     ["VENDEDOR", "/pedidos/novo", true],
     ["GERENTE", "/pedidos/novo", true],
     ["FINANCEIRO", "/pedidos/novo", false],
+    // The order assembly screen (FRONT-04), for the roles that create orders.
+    // The sales manager gets no order list (FRONT-17).
+    ["VENDEDOR", "/pedidos/5c3d2e1f-0a9b-4c8d-8e7f-6a5b4c3d0012/editar", true],
+    ["GERENTE", "/pedidos/5c3d2e1f-0a9b-4c8d-8e7f-6a5b4c3d0012/editar", true],
+    [
+      "FINANCEIRO",
+      "/pedidos/5c3d2e1f-0a9b-4c8d-8e7f-6a5b4c3d0012/editar",
+      false,
+    ],
+    [
+      "ADMINISTRADOR",
+      "/pedidos/5c3d2e1f-0a9b-4c8d-8e7f-6a5b4c3d0012/editar",
+      false,
+    ],
+    ["GERENTE", "/pedidos", false],
+    ["GERENTE", "/pedidos/5c3d2e1f-0a9b-4c8d-8e7f-6a5b4c3d0012", false],
     ["VENDEDOR", "/triagem", true],
     ["GERENTE", "/triagem", true],
     ["FINANCEIRO", "/triagem", false],

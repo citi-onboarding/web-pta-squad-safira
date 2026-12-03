@@ -61,7 +61,7 @@ Less work now, but adding a theme later means revisiting every token and compone
 
 ## References
 
-- OpenSpec change: `openspec/changes/add-design-system/`
+- OpenSpec change: `openspec/changes/archive/2026-12-02-add-design-system/`
 - `DESIGN.md`
 - Backlog task FRONT-02
 - shadcn/ui: https://ui.shadcn.com

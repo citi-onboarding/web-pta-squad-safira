@@ -1,0 +1,158 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { createAuthApiClient } from "@/features/auth/api/auth-api-client";
+import { AuthApiClientProvider } from "@/features/auth/components/auth-api-client-provider";
+import {
+  CLIENTE_ID,
+  ORDER_ID,
+  order,
+} from "@/features/orders/__tests__/order-test-data";
+import { env } from "@/shared/lib/env/env";
+import { server } from "@/shared/testing/msw/server";
+
+import { routes } from "../router";
+
+const SESSIONS = {
+  VENDEDOR: {
+    id: "3f1c2a4e-8b7d-4c6a-9e2f-1a2b3c4d5e6f",
+    nome: "Patrícia Lins",
+    papel: "VENDEDOR",
+  },
+  GERENTE: {
+    id: "7a2b4c6d-1e3f-4a5b-8c7d-9e0f1a2b3c4d",
+    nome: "Fernanda Cavalcanti",
+    papel: "GERENTE",
+  },
+  FINANCEIRO: {
+    id: "b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e",
+    nome: "Sérgio Barros",
+    papel: "FINANCEIRO",
+  },
+  ADMINISTRADOR: {
+    id: "c4d5e6f7-a8b9-4c0d-9e1f-2a3b4c5d6e7f",
+    nome: "Lucas Moura",
+    papel: "ADMINISTRADOR",
+  },
+} as const;
+
+const API = env.VITE_API_URL;
+const EDIT_PATH = `/pedidos/${ORDER_ID}/editar`;
+const TITLE = "Novo pedido · Construtora Exemplo Ltda";
+let posts: unknown[] = [];
+
+beforeEach(() => {
+  posts = [];
+  server.use(
+    http.post(`${API}/pedidos`, async ({ request }) => {
+      posts.push(await request.json());
+      return HttpResponse.json(order(), { status: 201 });
+    }),
+    http.get(`${API}/pedidos/${ORDER_ID}`, () => HttpResponse.json(order())),
+  );
+});
+
+function renderAt(path: string, role: keyof typeof SESSIONS) {
+  server.use(
+    http.get(`${API}/auth/me`, () => HttpResponse.json(SESSIONS[role])),
+  );
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+
+  render(
+    <QueryClientProvider client={queryClient}>
+      <AuthApiClientProvider client={createAuthApiClient()}>
+        <RouterProvider router={router} />
+      </AuthApiClientProvider>
+    </QueryClientProvider>,
+  );
+
+  return { router };
+}
+
+describe("new order page", () => {
+  it.each(["VENDEDOR", "GERENTE"] as const)(
+    "opens the draft for %s and replaces the address with the order screen",
+    async (role) => {
+      const { router } = renderAt(`/pedidos/novo?cliente=${CLIENTE_ID}`, role);
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: TITLE }),
+      ).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(EDIT_PATH);
+      expect(router.state.historyAction).toBe("REPLACE");
+      expect(posts).toEqual([{ clienteId: CLIENTE_ID }]);
+    },
+  );
+
+  it("reads the order on reload without opening another draft", async () => {
+    renderAt(EDIT_PATH, "VENDEDOR");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: TITLE }),
+    ).toBeInTheDocument();
+    expect(posts).toEqual([]);
+  });
+});
+
+describe("access to the order screens", () => {
+  it.each(["FINANCEIRO", "ADMINISTRADOR"] as const)(
+    "denies the order screen to %s",
+    async (role) => {
+      renderAt(EDIT_PATH, role);
+
+      expect(
+        await screen.findByText("Você não tem acesso a esta página"),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it("keeps the order list closed to the sales manager", async () => {
+    renderAt("/pedidos", "GERENTE");
+
+    expect(
+      await screen.findByText("Você não tem acesso a esta página"),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("leaving the order screen", () => {
+  it("takes the salesperson to Meus pedidos", async () => {
+    const { router } = renderAt(EDIT_PATH, "VENDEDOR");
+
+    await userEvent
+      .setup()
+      .click(
+        await screen.findByRole("button", { name: "Salvar rascunho e sair" }),
+      );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/pedidos");
+    });
+  });
+
+  it("takes the sales manager to the client's profile", async () => {
+    server.use(
+      http.get(`${API}/clientes/${CLIENTE_ID}`, () =>
+        HttpResponse.json({}, { status: 404 }),
+      ),
+    );
+    const { router } = renderAt(EDIT_PATH, "GERENTE");
+
+    await userEvent
+      .setup()
+      .click(
+        await screen.findByRole("button", { name: "Salvar rascunho e sair" }),
+      );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/clientes/${CLIENTE_ID}`);
+    });
+  });
+});

@@ -76,7 +76,7 @@ Component tests live in `src/shared/components/ui/__tests__/`, one file per comp
 
 ## 6. Manager app (`mobile-pta-squad-safira`, separate branch and pull request)
 
-- [ ] 6.1 Replace the template values in `src/styles/tokens.json` with the brand tokens and Barlow with Inter (`src/providers/app-providers.tsx`)
-- [ ] 6.2 Update `app.json`: splash and adaptive icon background colors
-- [ ] 6.3 Replace `icon.png`, `adaptive-icon.png`, `splash-icon.png` and `favicon.png` with the logo (stacked negative on Marinho; splash with the light on "LUX")
-- [ ] 6.4 Run the app's checks and write its change summary
+- [x] 6.1 Replace the template values in `src/styles/tokens.json` with the brand tokens and Barlow with Inter (`src/providers/app-providers.tsx`) Not applicable to the web repository; covered by MOB-01 in the mobile repository (noted on 2026-12-02, FRONT-04).
+- [x] 6.2 Update `app.json`: splash and adaptive icon background colors Not applicable to the web repository; covered by MOB-01 in the mobile repository (noted on 2026-12-02, FRONT-04).
+- [x] 6.3 Replace `icon.png`, `adaptive-icon.png`, `splash-icon.png` and `favicon.png` with the logo (stacked negative on Marinho; splash with the light on "LUX") Not applicable to the web repository; covered by MOB-01 in the mobile repository (noted on 2026-12-02, FRONT-04).
+- [x] 6.4 Run the app's checks and write its change summary Not applicable to the web repository; covered by MOB-01 in the mobile repository (noted on 2026-12-02, FRONT-04).
