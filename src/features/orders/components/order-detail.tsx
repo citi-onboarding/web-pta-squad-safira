@@ -19,10 +19,14 @@ import {
 } from "../queries/use-order-submission";
 import { isEditable } from "../types/order-lines";
 import {
+  CLIENT,
+  ERP_NUMBER,
   KEEP_BUILDING,
   LOADING_ORDER,
   LOAD_FAILED,
   ORDER_NOT_FOUND,
+  ORDER_PAGE_TITLE,
+  orderPageTitle,
 } from "../types/order-messages";
 import type { Order } from "../types/orders";
 import { PriceChangeModal } from "./price-change-modal";
@@ -59,7 +63,7 @@ export function OrderDetail({
   if (order.isError) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="sr-only">Pedido</h1>
+        <h1 className="sr-only">{ORDER_PAGE_TITLE}</h1>
         <ErrorState
           message={LOAD_FAILED}
           onRetry={() => void order.refetch()}
@@ -71,7 +75,7 @@ export function OrderDetail({
   if (order.data === null) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="sr-only">Pedido</h1>
+        <h1 className="sr-only">{ORDER_PAGE_TITLE}</h1>
         <BackLink to="/clientes" label="Clientes" />
         <EmptyState message={ORDER_NOT_FOUND} />
       </div>
@@ -111,14 +115,16 @@ function OrderDetailContent({
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="text-title-2 font-bold">{`Pedido #${String(order.numero)}`}</h1>
+        <h1 className="text-title-2 font-bold">
+          {orderPageTitle(order.numero)}
+        </h1>
         <span data-testid="order-status">
           <StatusChip status={order.status} />
         </span>
       </header>
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body">
-        <dt className="text-muted">Cliente</dt>
+        <dt className="text-muted">{CLIENT}</dt>
         <dd>
           <Link
             to={`/clientes/${order.cliente.id}`}
@@ -129,7 +135,7 @@ function OrderDetailContent({
         </dd>
         {order.numeroErp === null ? null : (
           <>
-            <dt className="text-muted">Nº no ERP</dt>
+            <dt className="text-muted">{ERP_NUMBER}</dt>
             <dd className="font-semibold tabular-nums">{order.numeroErp}</dd>
           </>
         )}

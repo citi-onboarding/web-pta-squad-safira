@@ -6,7 +6,13 @@ import { formatMoney } from "@/shared/lib/format-money";
 import {
   BACK_TO_ORDER,
   CONFIRM_PRICES,
+  NEW_TOTAL,
+  PREVIOUS_TOTAL,
+  PRICE_BEFORE,
+  PRICE_NOW,
   PRICES_CHANGED_TITLE,
+  PRICES_TABLE_CAPTION,
+  PRODUCT,
   pricesChangedMessage,
 } from "../types/order-messages";
 import type { SubmissionProblem } from "../types/orders";
@@ -23,16 +29,16 @@ type PriceChangeModalProps = {
 };
 
 const columns: DataTableColumn<ChangedItem>[] = [
-  { key: "produto", header: "Produto", cell: (item) => item.produto },
+  { key: "produto", header: PRODUCT, cell: (item) => item.produto },
   {
     key: "antes",
-    header: "Antes",
+    header: PRICE_BEFORE,
     align: "end",
     cell: (item) => formatMoney(item.antesCentavos),
   },
   {
     key: "agora",
-    header: "Agora",
+    header: PRICE_NOW,
     align: "end",
     cell: (item) => formatMoney(item.agoraCentavos),
   },
@@ -68,18 +74,20 @@ export function PriceChangeModal({
         <div className="flex flex-col gap-3">
           {problem.itens.length === 0 ? null : (
             <DataTable
-              caption="Preços que mudaram"
+              caption={PRICES_TABLE_CAPTION}
               columns={columns}
               rows={problem.itens}
-              getRowKey={(item) => item.produto}
+              getRowKey={(item) =>
+                `${String(problem.itens.indexOf(item))}-${item.produto}`
+              }
             />
           )}
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-body tabular-nums">
-            <dt>Total anterior</dt>
+            <dt>{PREVIOUS_TOTAL}</dt>
             <dd className="text-right">
               {formatMoney(problem.totalAnteriorCentavos)}
             </dd>
-            <dt className="font-bold">Novo total</dt>
+            <dt className="font-bold">{NEW_TOTAL}</dt>
             <dd className="text-right font-bold">
               {formatMoney(problem.novoTotalCentavos)}
             </dd>

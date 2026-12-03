@@ -73,6 +73,26 @@ export const DO_NOT_CLOSE =
 export const SENDING_TOO_LONG = "O envio está demorando.";
 export const RETRY = "Tentar de novo";
 export const SEND_FAILED = "Não foi possível enviar o pedido. Tente de novo.";
+export const SEND_UNCONFIRMED =
+  "Não foi possível confirmar o envio agora. “Tentar de novo” confere no ERP antes de enviar e não duplica.";
+export const SENDING_SHORT = "Enviando…";
+export const SEND_SHORT = "Enviar";
+export const ORDER_PAGE_TITLE = "Pedido";
+export const CLIENT = "Cliente";
+export const ERP_NUMBER = "Nº no ERP";
+export const AVAILABLE_LIMIT = "Limite disponível";
+export const ORDER_TOTAL = "Total do pedido";
+export const EXCESS = "Passou";
+export const PRICES_TABLE_CAPTION = "Preços que mudaram";
+export const PRODUCT = "Produto";
+export const PRICE_BEFORE = "Antes";
+export const PRICE_NOW = "Agora";
+export const PREVIOUS_TOTAL = "Total anterior";
+export const NEW_TOTAL = "Novo total";
+
+export function orderPageTitle(numero: number): string {
+  return `Pedido #${String(numero)}`;
+}
 export const CREDIT_BARRED = "Pedido barrado: crédito insuficiente.";
 export const CLIENT_NOT_IN_ERP =
   "Cliente não encontrado no ERP: não pode receber pedido novo.";

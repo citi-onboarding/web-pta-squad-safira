@@ -6,19 +6,23 @@ import {
   CLIENT_BLOCKED,
   CLIENT_INACTIVE,
   CLIENT_NOT_IN_ERP,
+  AVAILABLE_LIMIT,
   CREDIT_BARRED,
+  EXCESS,
+  ORDER_TOTAL,
   CREDIT_NOT_CHECKED,
   DO_NOT_CLOSE,
   RETRY,
   RETRY_DOES_NOT_DUPLICATE,
   SEND_ERROR,
   SEND_FAILED,
+  SEND_UNCONFIRMED,
   SENDING,
   SENDING_TOO_LONG,
   erpRefusedMessage,
 } from "../types/order-messages";
 import type { Order, SubmissionProblem } from "../types/orders";
-import type { SubmissionOutcome } from "../queries/use-order-submission";
+import type { SubmissionOutcome } from "../types/submission";
 
 type SubmissionBannerProps = {
   order: Order;
@@ -104,11 +108,11 @@ function RefusalBanner({
           <div className="flex flex-col gap-2">
             <p>{CREDIT_BARRED}</p>
             <dl className="grid grid-cols-[auto_auto] justify-start gap-x-4 gap-y-1 font-normal text-foreground tabular-nums">
-              <dt>Limite disponível</dt>
+              <dt>{AVAILABLE_LIMIT}</dt>
               <dd>{formatMoney(problem.credito.limiteDisponivelCentavos)}</dd>
-              <dt>Total do pedido</dt>
+              <dt>{ORDER_TOTAL}</dt>
               <dd>{formatMoney(problem.totalCentavos)}</dd>
-              <dt className="font-semibold">Passou</dt>
+              <dt className="font-semibold">{EXCESS}</dt>
               <dd className="font-semibold">
                 {formatMoney(problem.excedenteCentavos)}
               </dd>
@@ -145,6 +149,16 @@ export function SubmissionBanner({
   }
   if (outcome?.kind === "failed") {
     return <Banner tone="error">{SEND_FAILED}</Banner>;
+  }
+  if (outcome?.kind === "unconfirmed") {
+    return (
+      <Banner tone="error">
+        <div className="flex flex-wrap items-center gap-3">
+          <p>{SEND_UNCONFIRMED}</p>
+          <RetryButton onRetry={onRetry} />
+        </div>
+      </Banner>
+    );
   }
   if (outcome?.kind === "refused" && hasOwnMessage(outcome.problem)) {
     return <RefusalBanner problem={outcome.problem} onRetry={onRetry} />;

@@ -1,4 +1,5 @@
-import { useLocation, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
 import { OrderDetail } from "@/features/orders/components/order-detail";
@@ -22,13 +23,17 @@ export function OrderPage() {
   const { id = "" } = useParams();
   const client = useAuthApiClient();
   const location = useLocation();
+  const navigate = useNavigate();
+  // Kept for this visit only: the address drops it at once, so a reload or
+  // the browser history does not show it again.
+  const [notice] = useState(() => noticeFrom(location.state));
+  const carriesNotice = noticeFrom(location.state) !== undefined;
 
-  return (
-    <OrderDetail
-      key={id}
-      client={client}
-      orderId={id}
-      notice={noticeFrom(location.state)}
-    />
-  );
+  useEffect(() => {
+    if (carriesNotice) {
+      void navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [carriesNotice, navigate, location.pathname]);
+
+  return <OrderDetail key={id} client={client} orderId={id} notice={notice} />;
 }

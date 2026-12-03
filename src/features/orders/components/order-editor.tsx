@@ -90,9 +90,15 @@ export function OrderEditor({
 }: OrderEditorProps) {
   const order = useQuery(orderQueryOptions(client, orderId, pollIntervalMs));
   const navigate = useNavigate();
-  // The order reached the ERP: its page tells it.
+  // The order reached the ERP: its page tells it. A retry answer and the
+  // polled status change may both report it; the screen leaves once.
+  const left = useRef(false);
   const goToOrder = useCallback(
     (notice: string) => {
+      if (left.current) {
+        return;
+      }
+      left.current = true;
       void navigate(`/pedidos/${orderId}`, { state: { notice } });
     },
     [navigate, orderId],
@@ -462,6 +468,7 @@ function OrderAssembly({
       <OrderPhoneBar
         order={order}
         canSend={sendBlockedBy === null}
+        sending={sending}
         onSend={() => void submission.submit()}
       />
 

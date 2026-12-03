@@ -1,6 +1,13 @@
 import { parseAbsolute } from "@/shared/lib/datetime";
 
-import type { Order, OrderStatus } from "./orders";
+import type { Order, OrderStatus, SubmissionProblem } from "./orders";
+
+export type SubmissionOutcome =
+  | { kind: "refused"; problem: SubmissionProblem }
+  // No submission code and the order can still be edited.
+  | { kind: "failed" }
+  // No submission code, and the order could not be read again either.
+  | { kind: "unconfirmed" };
 
 // After this long in ENVIANDO the screen offers to send again.
 export const SENDING_TOO_LONG_MS = 3 * 60_000;
@@ -13,9 +20,13 @@ export function isLockedBySubmission(status: OrderStatus): boolean {
   return LOCKED_STATUSES.includes(status);
 }
 
-// When the order last entered ENVIANDO: the history lists the newest change
-// first, so the first such entry is the latest.
+// When the order last entered ENVIANDO: the most recent such change by date,
+// whatever order the history is listed in.
 export function sendingSince(order: Order): number {
-  const entry = order.historico.find((change) => change.para === "ENVIANDO");
-  return parseAbsolute(entry?.em ?? order.atualizadoEm);
+  const times = order.historico
+    .filter((change) => change.para === "ENVIANDO")
+    .map((change) => parseAbsolute(change.em));
+  return times.length > 0
+    ? Math.max(...times)
+    : parseAbsolute(order.atualizadoEm);
 }

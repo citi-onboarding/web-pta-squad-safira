@@ -8,14 +8,10 @@ import { submitOrder } from "../api/submit-order";
 import type { SubmitOrderBody } from "../api/submit-order";
 import { isEditable } from "../types/order-lines";
 import { sentNotice } from "../types/order-messages";
-import type { Order, SubmissionProblem } from "../types/orders";
+import type { Order } from "../types/orders";
 import { SENDING_TOO_LONG_MS, sendingSince } from "../types/submission";
+import type { SubmissionOutcome } from "../types/submission";
 import { orderQueryOptions } from "./orders-query";
-
-export type SubmissionOutcome =
-  | { kind: "refused"; problem: SubmissionProblem }
-  // No submission code and the order can still be edited.
-  | { kind: "failed" };
 
 type UseOrderSubmissionOptions = {
   client: ApiClient;
@@ -36,21 +32,36 @@ export function useOrderSubmission({
   const { mutateAsync, isPending } = useMutation({
     mutationFn: (body: SubmitOrderBody) => submitOrder(client, order.id, body),
   });
-  const { queryKey } = orderQueryOptions(client, order.id);
+  const options = orderQueryOptions(client, order.id);
+  // One submission at a time, even before the button is disabled.
+  const running = useRef(false);
 
+  // The order as the server has it now; undefined when it cannot be read.
+  // A failed read must not turn the screen into the load error and hide the
+  // outcome, so it goes around the query and only a success updates it.
   async function readAgain(): Promise<Order | null | undefined> {
     try {
-      return await queryClient.fetchQuery({
-        queryKey,
-        queryFn: () => getOrder(client, order.id),
-        staleTime: 0,
-      });
+      const current = await getOrder(client, order.id);
+      queryClient.setQueryData(options.queryKey, current);
+      return current;
     } catch {
       return undefined;
     }
   }
 
   async function submit(body: SubmitOrderBody = {}) {
+    if (running.current) {
+      return;
+    }
+    running.current = true;
+    try {
+      await send(body);
+    } finally {
+      running.current = false;
+    }
+  }
+
+  async function send(body: SubmitOrderBody) {
     let result;
     try {
       result = await mutateAsync(body);
@@ -63,15 +74,22 @@ export function useOrderSubmission({
         onSent(sentNotice(current.numeroErp));
         return;
       }
+      if (current === undefined) {
+        // Nothing tells whether the order reached the ERP: say so.
+        setOutcome({ kind: "unconfirmed" });
+        return;
+      }
       setOutcome(
-        current && isEditable(current.status) ? { kind: "failed" } : null,
+        current !== null && isEditable(current.status)
+          ? { kind: "failed" }
+          : null,
       );
       return;
     }
 
     // A new send, and a repeated send of an order already sent, answer 200.
     if (result.kind === "sent") {
-      queryClient.setQueryData(queryKey, result.order);
+      queryClient.setQueryData(options.queryKey, result.order);
       setOutcome(null);
       onSent(sentNotice(result.order.numeroErp));
       return;
