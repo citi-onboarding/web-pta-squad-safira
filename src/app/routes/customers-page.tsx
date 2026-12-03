@@ -1,54 +1,49 @@
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useCallback, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
 import { useSession } from "@/features/auth/queries/session-query";
-import { CustomerList } from "@/features/customers/components/customer-list";
+import {
+  CUSTOMERS_PER_PAGE,
+  CustomerList,
+} from "@/features/customers/components/customer-list";
 import { CustomerSearch } from "@/features/customers/components/customer-search";
-import { customersQueryOptions } from "@/features/customers/queries/customers-query";
+import { customerListAddress } from "@/features/customers/lib/customer-list-address";
+import { createCustomerSearch } from "@/features/customers/lib/search-customers";
+import { PortfolioTooLargeError } from "@/features/customers/api/get-customer-portfolio";
+import { customerPortfolioQueryOptions } from "@/features/customers/queries/customers-query";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
-
-function isFromSearch(state: unknown): boolean {
-  return (
-    typeof state === "object" &&
-    state !== null &&
-    "fromSearch" in state &&
-    state.fromSearch === true
-  );
-}
+import { paginate, parsePage } from "@/shared/lib/paginate";
 
 export function CustomersPage() {
   const client = useAuthApiClient();
   const session = useSession();
   const [searchParams, setSearchParams] = useSearchParams();
   const busca = searchParams.get("busca") ?? "";
-  const customers = useQuery(customersQueryOptions(client, { busca }));
+  const pagina = parsePage(searchParams.get("pagina"));
+  // The whole portfolio, once; the search and the pages happen here (design D2).
+  const customers = useQuery(customerPortfolioQueryOptions(client));
+  const search = useMemo(
+    () => createCustomerSearch(customers.data ?? []),
+    [customers.data],
+  );
+  const matches = useMemo(() => search(busca), [search, busca]);
 
-  // The term lives in the address, so coming back from a profile keeps it.
-  // `replace` keeps typing out of the browser history; the state marks the
-  // address changes that come from the field itself.
+  // The term and the page live in the address, so coming back from a profile
+  // keeps them. A new term drops the page: it starts on the first one.
+  // `replace` keeps typing out of the browser history, and
+  // `preventScrollReset` keeps the page where it is while typing.
   const handleSearch = useCallback(
     (term: string) => {
       setSearchParams(term === "" ? {} : { busca: term }, {
         replace: true,
-        state: { fromSearch: true },
+        preventScrollReset: true,
       });
     },
     [setSearchParams],
   );
-
-  // When the address changes from outside the field (the "Clientes" menu
-  // entry, for example), the field starts again from the new address.
-  const location = useLocation();
-  const [field, setField] = useState({ key: location.key, version: 0 });
-  if (field.key !== location.key) {
-    setField({
-      key: location.key,
-      version: isFromSearch(location.state) ? field.version : field.version + 1,
-    });
-  }
 
   const portfolio = session.data?.papel === "VENDEDOR" ? "own" : "all";
 
@@ -57,24 +52,26 @@ export function CustomersPage() {
       <h1 className="text-title-2 font-bold">Clientes</h1>
       {/* A search term is short: the field does not need the whole width. */}
       <div className="max-w-xl">
-        <CustomerSearch
-          key={field.version}
-          initialValue={busca}
-          onSearch={handleSearch}
-        />
+        <CustomerSearch initialValue={busca} onSearch={handleSearch} />
       </div>
+      {/* A failed reload keeps the list already on the screen. */}
       {customers.isPending ? (
         <LoadingState label="Carregando clientes…" />
-      ) : customers.isError ? (
-        <ErrorState
-          message="Não foi possível carregar os clientes. Tente de novo."
-          onRetry={() => void customers.refetch()}
-        />
+      ) : customers.data === undefined ? (
+        customers.error instanceof PortfolioTooLargeError ? (
+          <ErrorState message="A carteira tem mais clientes do que o portal consegue buscar. Avise a equipe de TI." />
+        ) : (
+          <ErrorState
+            message="Não foi possível carregar os clientes. Tente de novo."
+            onRetry={() => void customers.refetch()}
+          />
+        )
       ) : (
         <CustomerList
-          page={customers.data}
+          results={paginate(matches, pagina, CUSTOMERS_PER_PAGE)}
           portfolio={portfolio}
           busca={busca}
+          hrefForPage={(page) => customerListAddress(busca, page)}
         />
       )}
     </div>

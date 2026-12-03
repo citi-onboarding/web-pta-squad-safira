@@ -3,17 +3,14 @@ import { queryOptions } from "@tanstack/react-query";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { getCustomer } from "../api/get-customer";
-import { getCustomers } from "../api/get-customers";
+import { getCustomerPortfolio } from "../api/get-customer-portfolio";
 
-export function customersQueryOptions(
-  client: ApiClient,
-  search: { busca: string },
-) {
+// The whole portfolio, loaded once: the term and the page are not in the key,
+// so typing and paging never ask the API again (design D2).
+export function customerPortfolioQueryOptions(client: ApiClient) {
   return queryOptions({
-    queryKey: ["customers", "list", search] as const,
-    // Each search shows its own loading state: the previous results are not
-    // kept, so they are never read as the answer to the new term.
-    queryFn: () => getCustomers(client, search),
+    queryKey: ["customers", "portfolio"] as const,
+    queryFn: () => getCustomerPortfolio(client),
   });
 }
 

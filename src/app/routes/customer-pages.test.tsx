@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -10,6 +10,7 @@ import {
   customerProfile,
   exemplo,
 } from "@/features/customers/__tests__/customer-test-data";
+import { portfolio } from "@/features/customers/__tests__/portfolio-test-data";
 import { order } from "@/features/orders/__tests__/order-test-data";
 import { createAuthApiClient } from "@/features/auth/api/auth-api-client";
 import { AuthApiClientProvider } from "@/features/auth/components/auth-api-client-provider";
@@ -80,7 +81,7 @@ function renderAt(path: string, role: keyof typeof SESSIONS) {
     </QueryClientProvider>,
   );
 
-  return { router };
+  return { router, queryClient };
 }
 
 describe("client list page", () => {
@@ -105,9 +106,23 @@ describe("client list page", () => {
     await userEvent.setup().type(field, "exemplo");
 
     await waitFor(() => {
-      expect(searches).toContain("exemplo");
+      expect(router.state.location.search).toBe("?busca=exemplo");
     });
-    expect(router.state.location.search).toBe("?busca=exemplo");
+    // The router updates the address before React draws the filtered list.
+    await waitFor(() => {
+      expect(
+        within(screen.getByRole("table")).queryByRole("link", {
+          name: "Distribuidora Acima do Limite SA",
+        }),
+      ).not.toBeInTheDocument();
+    });
+    expect(
+      within(screen.getByRole("table")).getByRole("link", {
+        name: "Construtora Exemplo Ltda",
+      }),
+    ).toBeInTheDocument();
+    // The portfolio was loaded once; the term never goes to the API.
+    expect(searches).toEqual([null]);
   });
 
   it("starts from the term in the address", async () => {
@@ -118,9 +133,12 @@ describe("client list page", () => {
         name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
       }),
     ).toHaveValue("exemplo");
-    await waitFor(() => {
-      expect(searches).toEqual(["exemplo"]);
-    });
+    expect(
+      await within(await screen.findByRole("table")).findByRole("link", {
+        name: "Construtora Exemplo Ltda",
+      }),
+    ).toBeInTheDocument();
+    expect(searches).toEqual([null]);
   });
 
   it("says nothing was found", async () => {
@@ -188,36 +206,29 @@ describe("client list page", () => {
           name: "Construtora Exemplo Ltda",
         }),
       ).toBeInTheDocument();
-      // The term goes to the API as typed.
-      expect(searches).toEqual([term]);
+      // The search happens in the portal, on the portfolio it loaded.
+      expect(searches).toEqual([null]);
     },
   );
 
-  it("announces a new search and hides the previous results while it waits", async () => {
-    server.use(
-      http.get(`${API}/clientes`, async ({ request }) => {
-        const busca = new URL(request.url).searchParams.get("busca");
-        if (busca === "não existe") {
-          await new Promise(() => {});
-        }
-        return HttpResponse.json(customerPage());
-      }),
-    );
+  it("searches again without asking the API nor showing the loading state", async () => {
     renderAt("/clientes?busca=exemplo", "VENDEDOR");
-    const table = await screen.findByRole("table");
+    await screen.findByRole("table");
     const field = screen.getByRole("searchbox", {
       name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
     });
 
     const user = userEvent.setup();
     await user.clear(field);
-    await user.type(field, "não existe");
+    await user.type(field, "acima do limite");
 
-    expect(await screen.findByText("Carregando clientes…")).toHaveAttribute(
-      "role",
-      "status",
-    );
-    expect(table).not.toBeInTheDocument();
+    expect(
+      await within(await screen.findByRole("table")).findByRole("link", {
+        name: "Distribuidora Acima do Limite SA",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Carregando clientes…")).not.toBeInTheDocument();
+    expect(searches).toEqual([null]);
   });
 
   it("empties the field when Clientes is chosen in the menu", async () => {
@@ -237,9 +248,11 @@ describe("client list page", () => {
         name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
       }),
     ).toHaveValue("");
-    await waitFor(() => {
-      expect(searches.at(-1)).toBe(null);
-    });
+    expect(
+      await within(await screen.findByRole("table")).findByRole("link", {
+        name: "Distribuidora Acima do Limite SA",
+      }),
+    ).toBeInTheDocument();
   });
 
   it.each(["GERENTE", "FINANCEIRO"] as const)(
@@ -263,6 +276,343 @@ describe("client list page", () => {
       await screen.findByText("Você não tem acesso a esta página"),
     ).toBeInTheDocument();
     expect(searches).toEqual([]);
+  });
+});
+
+describe("client list in pages", () => {
+  const collator = new Intl.Collator("pt-BR", { sensitivity: "base" });
+  const byName = [...portfolio].sort((a, b) =>
+    collator.compare(a.razaoSocial, b.razaoSocial),
+  );
+  let pagesAsked: string[] = [];
+
+  // Answers like BACK-05: pages of 60, in company name order.
+  function servePortfolio(customers = byName, failSecondPageOnce = false) {
+    let failed = false;
+    server.use(
+      http.get(`${API}/clientes`, ({ request }) => {
+        const pagina = new URL(request.url).searchParams.get("pagina") ?? "1";
+        pagesAsked.push(pagina);
+        if (failSecondPageOnce && pagina === "2" && !failed) {
+          failed = true;
+          return HttpResponse.json({}, { status: 500 });
+        }
+        const page = Number(pagina);
+        return HttpResponse.json({
+          itens: customers.slice((page - 1) * 60, page * 60),
+          total: customers.length,
+          pagina: page,
+          tamanhoPagina: 60,
+        });
+      }),
+      http.get(`${API}/clientes/:id`, ({ params }) => {
+        const customer = customers.find((item) => item.id === params.id);
+        return customer
+          ? HttpResponse.json(
+              customerProfile({
+                id: customer.id,
+                codigoErp: customer.codigoErp,
+                razaoSocial: customer.razaoSocial,
+                cnpj: customer.cnpj,
+              }),
+            )
+          : HttpResponse.json({}, { status: 404 });
+      }),
+    );
+  }
+
+  function rowNames() {
+    return within(screen.getByRole("table"))
+      .getAllByRole("link")
+      .map((link) => link.textContent);
+  }
+
+  function pagination() {
+    return screen.getByRole("navigation", { name: "Paginação" });
+  }
+
+  // Waits for the list to show the page, marked in the pagination.
+  async function onPage(page: number) {
+    expect(
+      await within(
+        await screen.findByRole("navigation", { name: "Paginação" }),
+      ).findByRole("link", { name: `Página ${String(page)}`, current: "page" }),
+    ).toBeInTheDocument();
+  }
+
+  beforeEach(() => {
+    pagesAsked = [];
+  });
+
+  it("loads every page of the portfolio once", async () => {
+    servePortfolio();
+    renderAt("/clientes", "GERENTE");
+
+    await onPage(1);
+    expect(
+      within(pagination()).getByRole("link", { name: "Página 5" }),
+    ).toBeInTheDocument();
+    expect([...pagesAsked].sort()).toEqual(["1", "2", "3"]);
+  });
+
+  it("shows the first 25 clients in name order with the pages", async () => {
+    servePortfolio();
+    renderAt("/clientes", "GERENTE");
+
+    await onPage(1);
+    expect(rowNames()).toEqual(
+      byName.slice(0, 25).map((customer) => customer.razaoSocial),
+    );
+    expect(
+      within(pagination()).getByRole("link", { name: "Página 1" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(
+      within(pagination()).getByRole("link", { name: "Página 5" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Refine a busca/)).not.toBeInTheDocument();
+  });
+
+  it("goes to the next page, keeps it in the address and moves the focus to the top of the list", async () => {
+    servePortfolio();
+    const { router } = renderAt("/clientes", "GERENTE");
+    await onPage(1);
+
+    await userEvent
+      .setup()
+      .click(within(pagination()).getByRole("link", { name: "Próxima" }));
+
+    await onPage(2);
+    expect(router.state.location.search).toBe("?pagina=2");
+    expect(rowNames()).toEqual(
+      byName.slice(25, 50).map((customer) => customer.razaoSocial),
+    );
+    expect(
+      screen.getByText("Clientes de todas as carteiras.", { exact: false }),
+    ).toHaveFocus();
+    expect([...pagesAsked].sort()).toEqual(["1", "2", "3"]);
+  });
+
+  it("shows the last page without a next one", async () => {
+    servePortfolio();
+    renderAt("/clientes?pagina=5", "GERENTE");
+
+    await onPage(5);
+    expect(rowNames()).toEqual(
+      byName.slice(100).map((customer) => customer.razaoSocial),
+    );
+    expect(
+      within(pagination()).queryByRole("link", { name: "Próxima" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["0", 1],
+    ["abc", 1],
+    ["99", 5],
+  ])("moves the page %s of the address into range", async (pagina, page) => {
+    servePortfolio();
+    renderAt(`/clientes?pagina=${pagina}`, "GERENTE");
+
+    await onPage(page);
+  });
+
+  it("shows no pages when the portfolio fits one page", async () => {
+    servePortfolio(byName.slice(0, 18));
+    renderAt("/clientes", "VENDEDOR");
+
+    expect(
+      await screen.findByText("Mostrando só a sua carteira (18 clientes)."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Paginação" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("goes back to the first page with a new term", async () => {
+    servePortfolio();
+    const { router } = renderAt("/clientes?pagina=3", "GERENTE");
+    await onPage(3);
+
+    await userEvent.setup().type(
+      screen.getByRole("searchbox", {
+        name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+      }),
+      "constru",
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.search).toBe("?busca=constru");
+    });
+    await onPage(1);
+  });
+
+  it("finds a client typed with mistakes, without asking the API again", async () => {
+    servePortfolio();
+    renderAt("/clientes", "GERENTE");
+    await onPage(1);
+
+    await userEvent.setup().type(
+      screen.getByRole("searchbox", {
+        name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+      }),
+      "comercal jacana",
+    );
+
+    await waitFor(() => {
+      expect(rowNames()[0]).toBe("Comercial Jaçanã Ltda");
+    });
+    expect([...pagesAsked].sort()).toEqual(["1", "2", "3"]);
+  });
+
+  it("keeps the term and the page when coming back from a profile", async () => {
+    servePortfolio();
+    const { router } = renderAt("/clientes?busca=constru&pagina=2", "GERENTE");
+    const user = userEvent.setup();
+    await onPage(2);
+
+    const name = rowNames()[0] ?? "";
+    await user.click(
+      within(screen.getByRole("table")).getByRole("link", { name }),
+    );
+    expect(
+      await screen.findByRole("heading", { level: 1, name }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("link", { name: "Voltar para Clientes" }),
+    );
+
+    await onPage(2);
+    expect(new URLSearchParams(router.state.location.search)).toEqual(
+      new URLSearchParams({ busca: "constru", pagina: "2" }),
+    );
+    expect(
+      screen.getByRole("searchbox", {
+        name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+      }),
+    ).toHaveValue("constru");
+  });
+
+  it("shows no partial list when a page fails, and loads the whole portfolio again", async () => {
+    servePortfolio(byName, true);
+    renderAt("/clientes", "GERENTE");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar os clientes. Tente de novo.",
+    );
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+    await onPage(1);
+    expect(
+      within(pagination()).getByRole("link", { name: "Página 5" }),
+    ).toBeInTheDocument();
+  });
+  it("keeps the field and the list together after the browser back button", async () => {
+    servePortfolio();
+    const { router } = renderAt("/clientes", "GERENTE");
+    await onPage(1);
+    const field = screen.getByRole("searchbox", {
+      name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+    });
+    const user = userEvent.setup();
+
+    await user.type(field, "constru");
+    await waitFor(() => {
+      expect(router.state.location.search).toBe("?busca=constru");
+    });
+    await user.click(
+      within(pagination()).getByRole("link", { name: "Próxima" }),
+    );
+    await onPage(2);
+    const fieldOnPage2 = screen.getByRole("searchbox", {
+      name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+    });
+    await user.clear(fieldOnPage2);
+    await user.type(fieldOnPage2, "comercial");
+    await waitFor(() => {
+      expect(router.state.location.search).toBe("?busca=comercial");
+    });
+
+    await act(() => router.navigate(-1));
+
+    expect(router.state.location.search).toBe("?busca=constru");
+    await waitFor(() => {
+      expect(
+        screen.getByRole("searchbox", {
+          name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+        }),
+      ).toHaveValue("constru");
+    });
+    await onPage(1);
+    // The pause of the field must not bring "comercial" back.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(router.state.location.search).toBe("?busca=constru");
+  });
+
+  it("keeps a term typed just before a page change", async () => {
+    servePortfolio();
+    const { router } = renderAt("/clientes", "GERENTE");
+    await onPage(1);
+    const user = userEvent.setup();
+
+    await user.type(
+      screen.getByRole("searchbox", {
+        name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+      }),
+      "serrano",
+    );
+    await user.click(
+      within(pagination()).getByRole("link", { name: "Próxima" }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.search).toBe("?busca=serrano");
+    });
+    expect(
+      screen.getByRole("searchbox", {
+        name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+      }),
+    ).toHaveValue("serrano");
+  });
+
+  it("keeps the list on the screen when a later reload fails", async () => {
+    servePortfolio();
+    const { queryClient } = renderAt("/clientes", "GERENTE");
+    await onPage(1);
+    server.use(
+      http.get(`${API}/clientes`, () => HttpResponse.json({}, { status: 500 })),
+    );
+
+    await act(() =>
+      queryClient.refetchQueries({ queryKey: ["customers", "portfolio"] }),
+    );
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+  });
+
+  it("says when the portfolio is too large to search here, without a retry", async () => {
+    server.use(
+      http.get(`${API}/clientes`, () => {
+        return HttpResponse.json({
+          itens: byName.slice(0, 60),
+          total: 3001,
+          pagina: 1,
+          tamanhoPagina: 60,
+        });
+      }),
+    );
+    renderAt("/clientes", "GERENTE");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "A carteira tem mais clientes do que o portal consegue buscar. Avise a equipe de TI.",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Tentar de novo" }),
+    ).not.toBeInTheDocument();
   });
 });
 

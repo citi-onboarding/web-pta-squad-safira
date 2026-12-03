@@ -10,6 +10,8 @@ openspec_change: openspec/changes/archive/2026-12-02-add-customer-list-and-profi
 
 # Client list and client profile (FRONT-03)
 
+> **Updated by `update-navigation-and-client-search` (02/12/2026):** the list now loads the whole portfolio once, searches it in the browser with typing mistakes tolerated and shows pages of 25. `getCustomers` and the "Mostrando N de T. Refine a busca." message described below no longer exist; see `docs/changes/update-navigation-and-client-search.md`.
+
 ## Objective
 
 Let a salesperson find a client of their own portfolio and see whether and how much the client can buy, before calling the client (US-004, RN-01, RN-02, RN-08). It replaces the `/clientes` placeholder and opens the way for FRONT-04 (new order), which starts from the client profile.

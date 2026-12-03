@@ -390,7 +390,9 @@ function OrderAssembly({
           />
         </div>
 
-        <div className="md:sticky md:top-4">
+        {/* The header stays in place from tablet width up (h-16, DESIGN.md,
+            "Application shell"): the summary stops 1rem below it, not under it. */}
+        <div className="md:sticky md:top-20">
           <OrderSummary
             order={order}
             sendBlockedBy={sendBlockedBy}

@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAuthApiClient } from "@/features/auth/api/auth-api-client";
 import { AuthApiClientProvider } from "@/features/auth/components/auth-api-client-provider";
@@ -187,5 +187,50 @@ describe("signed-in layout", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Clientes" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("menu always in view", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("keeps the header and the menu in place from tablet width up", async () => {
+    renderAt("/clientes", "VENDEDOR");
+
+    const header = await screen.findByRole("banner");
+    const menu = screen.getByRole("navigation", { name: "Menu" });
+    // jsdom has no layout, so the classes stand for the position; the
+    // end-to-end test checks it in a real browser.
+    expect(header).toHaveClass("md:sticky", "md:top-0");
+    expect(menu).toHaveClass("sticky", "md:top-16");
+    expect(screen.getByRole("button", { name: "Sair" })).toBeVisible();
+  });
+
+  it("keeps only the bar with the menu select and Sair in place on the phone", async () => {
+    renderAt("/clientes", "VENDEDOR");
+
+    const header = await screen.findByRole("banner");
+    expect(header).not.toHaveClass("sticky");
+    expect(screen.getByRole("navigation", { name: "Menu" })).toHaveClass(
+      "sticky",
+      "top-0",
+    );
+  });
+
+  it("opens another page from its top", async () => {
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    renderAt("/clientes", "VENDEDOR");
+    const menu = await screen.findByRole("navigation", { name: "Menu" });
+    scrollTo.mockClear();
+
+    await userEvent
+      .setup()
+      .click(within(menu).getByRole("link", { name: "Meus pedidos" }));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Meus pedidos" }),
+    ).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 });

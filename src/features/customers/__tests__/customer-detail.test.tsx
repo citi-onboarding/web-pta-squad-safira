@@ -50,6 +50,13 @@ describe("CustomerDetail: client data", () => {
     ).toHaveAttribute("href", "/clientes");
   });
 
+  it("keeps the available limit below the fixed header when it stays in place", () => {
+    renderDetail();
+
+    // The header is h-16 and stays in place from tablet width up (app-shell).
+    expect(creditSummary()).toHaveClass("lg:sticky", "lg:top-22");
+  });
+
   it("shows the salesperson code when there is no name", () => {
     renderDetail(
       customerProfile({ vendedorNome: null, codigoVendedor: "V09" }),

@@ -33,4 +33,15 @@ describe("ErrorState", () => {
 
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+
+  it("offers no retry when trying again cannot help", () => {
+    render(<ErrorState message="A carteira é grande demais." />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "A carteira é grande demais.",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Tentar de novo" }),
+    ).not.toBeInTheDocument();
+  });
 });
