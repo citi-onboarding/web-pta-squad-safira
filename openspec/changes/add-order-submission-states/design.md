@@ -1,0 +1,48 @@
+## Context
+
+FRONT-04 (`add-new-order-screen`, merged in `develop`, not archived yet) left "Enviar ao ERP" as a hand-off (`onSend`) with no submission. BACK-08 part 1 (PR #37 of `backend-pta-squad-safira`, branch `feat/orderSubmission`) publishes `POST /pedidos/{id}/enviar`: 200 with the full order, or a Problem Details body with a stable `codigo` (`JA_ENVIADO`, `JA_EM_ENVIO`, `PRECOS_MUDARAM`, `CREDITO_INSUFICIENTE`, `CLIENTE_NAO_ATIVO`, `ERP_RECUSOU`, `ERRO_DE_ENVIO`, `CREDITO_NAO_CONFERIDO`). Part 2, the route itself, is not merged; until then the route exists only in MSW. BACK-07 (`develop`) added `pedidosNaoFaturadosCentavos` to the credit position. The API client gives up after 10 s by default.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- One submission flow shared by the order screen and the order page, so both show the same outcomes.
+- No state that lets the salesperson believe the order went when it did not, or the opposite.
+
+**Non-Goals:**
+
+- Computing any credit or price in the browser.
+- The complete order page and list (FRONT-06), and the finance request (FRONT-16).
+
+## Decisions
+
+- **Submission schemas copied from the contract.** The answers are validated with Zod in `types/orders.ts`, copied from `openapi.json` of PR #37 (commit `a02515c`), like the other order schemas. Alternative: generating types from `openapi.json`; rejected because the repository copies schemas by hand and the contract is still in review.
+- **Time limit of 150 s for the submission only** (`timeoutMs: 150_000` in `api/submit-order.ts`). The server may take up to 2 minutes. When the limit passes or the request fails without a `codigo`, the portal reads the order again and follows its status instead of showing an error, because the order may already be in the ERP.
+- **Every refused submission reads the order again.** The contract does not say which status each refusal leaves; reading the order keeps the status, the items, and whether they are editable as the server decides. The message of the outcome comes from the refusal, the state from the order.
+- **Polling with `refetchInterval` of TanStack Query** while the order is in `ENVIANDO` (3 s), and off for every other status. The 3 minutes count from the latest history entry whose `para` is `ENVIANDO`, falling back to `atualizadoEm` when the history has none, so a reload does not restart the count. The API lists the history from the newest change to the oldest (FRONT-04 hand-off), so the first such entry is the latest.
+- **`JA_ENVIADO` is information, not a failure.** The squad manager decided on 2026-12-03 that a second send of an order already in `ENVIADO_AO_ERP` answers 409 `JA_ENVIADO` with the recorded `numeroErp`, without calling the ERP, and that `statusPedido` of `JA_EM_ENVIO` no longer includes `ENVIADO_AO_ERP`. The portal goes to the order page with "Este pedido já foi enviado ao ERP (nº <numeroErp>)" as an information notice. The submission schemas follow this decision; BACK-08 part 1 is being updated to publish it.
+- **"Tentar de novo" calls the same route** with an empty body: BACK-08 resumes the same submission key, so it never duplicates the order (RN-07).
+- **Locked items in `ENVIANDO` and `ERRO_DE_ENVIO`**, instead of the prototype's editable items after a send error: the API refuses item changes in these statuses because a retry must send the same payload. Other non-editable statuses keep FRONT-04's message and gain a "Ver pedido" link.
+- **The success notice travels in the navigation state** to `/pedidos/<id>`; it is not shown again after a reload, where the chip and "Nº no ERP" already say the order was sent.
+- **"Cliente não encontrado no ERP: não pode receber pedido novo."** for `NAO_ENCONTRADO`, a text the card does not give, following the profile's "Cliente bloqueado/inativo" texts. Decided without the squad manager because of the deadline; may be revisited.
+- **"1 item" / "<n> itens"** in the price dialog instead of the card's "item(ns)".
+- **Unbilled orders line.** The order box shows "− Pedidos enviados não faturados" above "Limite disponível", which already deducts it; the profile adds it to the sum and to the share of the limit used.
+- **Entry point and texts from FRONT-04.** The flow plugs into `OrderEditor`'s `onSend(order)`, which the route passes as an empty function today, and every new text goes to `types/order-messages.ts`, as the FRONT-04 hand-off asks.
+- **Credit block without a screen of its own.** The prototype leaves the order above the limit to the team (US-006, US-008). The card answers it: a banner following `DESIGN.md` with the limit, the total, and the excess, and no "Encaminhar ao financeiro" until FRONT-16. The server records `BLOQUEADO_POR_CREDITO`, which stays editable.
+- **The modal does not close while the confirmation runs**, using the existing `Modal` behavior (RN-07).
+
+## Risks / Trade-offs
+
+- [BACK-08 part 2 may differ from part 1] → The schemas cite the commit they copy; the "Pronto quando" check with the local back end is recorded as pending until part 2 is in `develop`.
+- [`JA_ENVIADO` is not in PR #37 yet] → The schema follows the squad manager's decision (`numeroErp` required); compare it with the contract once PR #37 publishes it, before the pull request.
+- [An order stuck in `ENVIANDO` polls forever] → After 3 minutes the screen offers "Tentar de novo", which lets the server resume the submission.
+
+- [Locking the items could bring back the automatic-save loop that FRONT-04 fixed (a `PUT` after every answer, up to a 429, caused by an unstable `useEffect` dependency)] → The lock does not add dependencies to the saving effect; a test counts the `PUT` calls while sending and after a send error, next to FRONT-04's test that counts them after each answer.
+
+## Migration Plan
+
+Not applicable: no data or API change. Rollback is reverting the change.
+
+## Open Questions
+
+- Archive order: the `orders` delta modifies requirements that `add-new-order-screen` adds. That change must be archived before this one.
