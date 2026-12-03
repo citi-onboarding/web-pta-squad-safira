@@ -73,8 +73,9 @@ export function AppShell() {
           the person was (DESIGN.md, "Application shell"). */}
       <ScrollRestoration />
       {/* From tablet width up the header and the menu stay in place and only
-          the content scrolls, so "Sair" is always in view. On the phone they
-          scroll away: fixed, they would take a large part of the screen. */}
+          the content scrolls, so "Sair" is always in view. On the phone only
+          the bar with the menu select and "Sair" stays: the header scrolls
+          away, so the fixed part takes little of a small screen. */}
       <header className="flex h-16 items-center justify-between gap-4 border-b bg-surface px-4 md:sticky md:top-0 md:z-20 md:px-6">
         {/* The logo follows the theme color through a mask (DESIGN.md, "Logo"). */}
         <span
@@ -110,7 +111,7 @@ export function AppShell() {
       <div className="flex flex-1 flex-col md:flex-row">
         <nav
           aria-label="Menu"
-          className="flex items-end gap-3 border-b bg-surface px-4 py-3 md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:w-60 md:shrink-0 md:flex-col md:items-stretch md:self-start md:overflow-y-auto md:border-r md:border-b-0 md:px-3 md:py-5"
+          className="sticky top-0 z-20 flex items-end gap-3 border-b bg-surface px-4 py-3 md:top-16 md:h-[calc(100dvh-4rem)] md:w-60 md:shrink-0 md:flex-col md:items-stretch md:self-start md:overflow-y-auto md:border-r md:border-b-0 md:px-3 md:py-5"
         >
           <SelectField
             label="Ir para"

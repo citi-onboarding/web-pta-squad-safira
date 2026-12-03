@@ -38,6 +38,7 @@
 - [x] 5.2 Update `DESIGN.md`: application shell (sticky header and menu from tablet width) and the Pagination component as the rule for lists.
 - [x] 5.3 Write ADR-002 (search and pages in the browser, and its limit) and add it to the ADR index.
 - [x] 5.4 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`.
+- [x] 5.11 Keep the bar with the menu select and "Sair" in place on the phone (found in the check by hand: "Sair" disappeared after scrolling): spec and tests first, then `AppShell`, `globals.css`, `DESIGN.md` and the design.
 - [ ] 5.5 Check by hand with the back end running: menu on a long page, the five pages, searches with mistakes, a profile and back, and 390 px.
 - [x] 5.6 Write `docs/changes/update-navigation-and-client-search.md` (the index of `docs/changes/README.md` is updated after merge).
 - [ ] 5.7 Note in the pull request that, when archiving, the `customers` request per term and "Refine a busca" leave the `add-customer-list-and-profile` spec.

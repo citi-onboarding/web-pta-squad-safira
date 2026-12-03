@@ -284,7 +284,7 @@ The guide's sizes are in pt, for print; the screen scale keeps its hierarchy and
 - Content area with constant spacing; no tile drawing on work screens.
 - From tablet width (768 px) up, the header and the side menu stay in place and only the content scrolls, so "Sair" is always in view. Whatever the browser scrolls into view, such as the element reached with Tab, stops below the header, never under it.
 - A new page opens at its top; the browser back button returns to where the person was.
-- On the phone (390 px) the side menu becomes a select below the header, and the header and the select scroll away with the page: fixed, they would take a large part of a small screen.
+- On the phone (390 px) the side menu becomes a select below the header. The header scrolls away with the page and only the bar with the select and "Sair" stays at the top, so "Sair" is always at hand without taking much of a small screen. The focused element also stops below that bar.
 
 ### Phone (390 px)
 

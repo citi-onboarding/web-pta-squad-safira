@@ -142,9 +142,14 @@
     outline-offset: 2px;
   }
 
-  /* From tablet width up the header stays in place (DESIGN.md, "Application
-     shell"). Whatever the browser scrolls into view, such as the element
-     reached with Tab or Shift+Tab, stops below the header, never under it. */
+  /* The menu bar on the phone and the header from tablet width up stay in
+     place (DESIGN.md, "Application shell"). Whatever the browser scrolls into
+     view, such as the element reached with Tab or Shift+Tab, stops below
+     them, never under them. */
+  html {
+    scroll-padding-top: calc(4.5rem + 0.5rem);
+  }
+
   @media (width >= 48rem) {
     html {
       scroll-padding-top: calc(4rem + 0.5rem);

@@ -16,7 +16,7 @@ Answer the squad manager's review of 02/12/2026: "Sair" reachable without scroll
 
 ## Change made
 
-- `AppShell`: from `md` (768 px) the header is `sticky top-0` and the side menu `sticky` below it with the height of the rest of the window; below `md` nothing is sticky. `ScrollRestoration` opens each new page at its top and restores the position on browser back. `globals.css` sets `scroll-padding-top` from `md`, so the element reached with Tab or Shift+Tab stops below the header.
+- `AppShell`: from `md` (768 px) the header is `sticky top-0` and the side menu `sticky` below it with the height of the rest of the window; below `md` only the bar with the menu select and "Sair" is sticky, and the header scrolls away. `ScrollRestoration` opens each new page at its top and restores the position on browser back. `globals.css` sets `scroll-padding-top` from `md`, so the element reached with Tab or Shift+Tab stops below the header.
 - `getCustomerPortfolio` (replaces `getCustomers`): asks `GET /clientes` for page 1, then the other pages in parallel; joins them without repeated ids; any failed page fails the load; pages that do not add up to the total are loaded again once (`PortfolioChangedError` if they still do not); more than 50 pages is refused after the first request (`PortfolioTooLargeError`, its own message, no "Tentar de novo"). A failed reload keeps the list already on the screen. Query key `["customers", "portfolio"]`.
 - `createCustomerSearch` (`features/customers/lib`): empty term → name order (`Intl.Collator("pt-BR")`); a code (`c0059`) → codes that contain it; only digits and CNPJ punctuation → codes, and CNPJs from 3 digits, that contain the digits; punctuation alone → nobody; "S.A.", "S/A" and "SA" written one way; otherwise names that contain the term (accents and case ignored) first, then Fuse.js over the company name (`ignoreDiacritics`, `ignoreLocation`, `useTokenSearch` with `tokenMatch: "all"`, `threshold` 0.35).
 - `paginate` and `parsePage` (`shared/lib/paginate.ts`) and the `Pagination` component (`shared/components/ui/pagination.tsx`).
@@ -28,7 +28,7 @@ Answer the squad manager's review of 02/12/2026: "Sair" reachable without scroll
 
 ## Resulting behavior
 
-- At 768 px or more the header, the menu entries and "Sair" stay in view while the content scrolls; at 390 px the page scrolls as a whole.
+- At 768 px or more the header, the menu entries and "Sair" stay in view while the content scrolls; at 390 px the header scrolls away and the bar with the menu select and "Sair" stays at the top.
 - A new page opens at its top; browser back returns to where the person was; the keyboard focus never ends under the header.
 - "Clientes" shows 25 clients per page, in name order, with "Anterior", the pages ("1 … 9 10 11 … 20" past 7) and "Próxima"; on the phone "Anterior · Página 2 de 5 · Próxima". The page is in the address.
 - "comercal jacana" lists "Comercial Jaçanã Ltda" first; "eletrica ventani" lists only "Elétrica Ventania ME"; "laranjal ltda" lists only the Ltda; a CNPJ with one wrong digit lists nothing.
@@ -50,7 +50,7 @@ Answer the squad manager's review of 02/12/2026: "Sair" reachable without scroll
 - `pnpm verify` (typecheck, lint, tests, `openspec validate --all --strict`: 5 passed, skills check): passed.
 - `pnpm format:check`: passed. `pnpm build`: built.
 - `npx @google/design.md lint DESIGN.md` (0.4.0): 0 errors, 0 warnings.
-- `pnpm test:e2e` (Chrome): 63 passed, including the new `e2e/navigation-and-search.spec.ts`: "Sair" in view at the end of the list at 1280 × 720, a new page from its top, browser back position, focus below the header with Shift+Tab (failed before the `scroll-padding-top` fix: the row ended 19.5 px from the top, under the 64 px header), pages and a search with mistakes, page 2 with axe at laptop, tablet and phone in both themes, the compact phone pagination, the pagination with the keyboard, a profile opened from the end of the list shown from its top, and browser back between pages.
+- `pnpm test:e2e` (Chrome): 64 passed, including the new `e2e/navigation-and-search.spec.ts`: "Sair" in view at the end of the list at 1280 × 720, a new page from its top, browser back position, focus below the header with Shift+Tab (failed before the `scroll-padding-top` fix: the row ended 19.5 px from the top, under the 64 px header), pages and a search with mistakes, page 2 with axe at laptop, tablet and phone in both themes, the compact phone pagination, the pagination with the keyboard, a profile opened from the end of the list shown from its top, browser back between pages, and on the phone "Sair" in view after scrolling and the focus below the menu bar (the "Sair" test failed before the phone bar was made sticky).
 - Manual check with the back end running: see the pull request.
 
 ## Related artifacts
