@@ -53,7 +53,7 @@ Let the salesperson send an order to the ERP from the order screen and know, for
 - Routing: new `/pedidos/:id`; the sales manager may open it, and still has no `/pedidos` (FRONT-17).
 - The credit schemas of `orders` and `customers` now require `pedidosNaoFaturadosCentavos`, which the API sends since BACK-07; the test data of both features and of the e2e tests carry it.
 - `OrderEditor` no longer takes `onSend`: it sends the order itself.
-- No API change. Until BACK-08 part 2 is merged, the submission route exists only in MSW and in the e2e simulation.
+- No API change. The tests use MSW and the e2e simulation; a real send was checked with the local back end on BACK-08 part 2 (PR #40), before its merge.
 
 ## Validations executed
 
@@ -80,7 +80,7 @@ On `/pedidos/<id>/editar`, a salesperson or the sales manager presses "Enviar ao
 
 ## Implementation notes
 
-- The "Pronto quando" check with the local back end (a real send ending on the order page with the ERP number) waits for BACK-08 part 2.
+- The "Pronto quando" check with the local back end passed on 2026-12-03 (task 5.3): with the back end on BACK-08 part 2 (PR #40, commit `19e148a`) and the PTA test ERP, a real send ended on the order page with "Pedido enviado ao ERP: nº 70027".
 - An order already sent answers 200 (PR #37, commit `393e2a2`), as the squad manager confirmed on 2026-12-03 after first asking for 409 `JA_ENVIADO`.
 - The BACK-08 contract review (PR #37, commits `0039f0b` to `a971c60`) made the body required and added `PRECOS_NAO_CONFERIDOS`, `PRODUTO_INDISPONIVEL`, `PEDIDO_SEM_ITENS` (provisional name), and `ENVIO_NAO_PERMITIDO`; the screen follows it (tasks 7.1 to 7.5).
 - The 3 minutes count by the server's clock only once the back end exposes the `Date` header (backend PR #39); without it, the browser's clock is used.
