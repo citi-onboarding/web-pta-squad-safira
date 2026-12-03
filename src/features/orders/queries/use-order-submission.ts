@@ -30,6 +30,27 @@ function versionOf(order: Order | null | undefined): string {
   return order ? `${order.status}|${order.atualizadoEm}` : "";
 }
 
+type KeptOutcome = { outcome: SubmissionOutcome; version: string };
+
+// The kept outcome, if it still applies to the order: an outcome holds while
+// the order is as it was, but the unavailable products stay while the person
+// removes them, which saves the order, until none is among its items.
+function stillApplies(kept: KeptOutcome | null, order: Order) {
+  if (kept === null) {
+    return null;
+  }
+  const { outcome } = kept;
+  if (
+    outcome.kind === "refused" &&
+    outcome.problem.codigo === "PRODUTO_INDISPONIVEL"
+  ) {
+    return unavailableInOrder(outcome.problem, order).length > 0
+      ? outcome
+      : null;
+  }
+  return kept.version === versionOf(order) ? outcome : null;
+}
+
 // Sends the order and keeps the outcome. Every refusal and every failure
 // reads the order again, so the status on screen is always the server's.
 export function useOrderSubmission({
@@ -38,10 +59,7 @@ export function useOrderSubmission({
   onSent,
 }: UseOrderSubmissionOptions) {
   const queryClient = useQueryClient();
-  const [kept, setKept] = useState<{
-    outcome: SubmissionOutcome;
-    version: string;
-  } | null>(null);
+  const [kept, setKept] = useState<KeptOutcome | null>(null);
   const { mutateAsync, isPending } = useMutation({
     mutationFn: (body: SubmitOrderBody) => submitOrder(client, order.id, body),
   });
@@ -155,20 +173,8 @@ export function useOrderSubmission({
     void readAgain();
   }
 
-  // The outcome of the latest send, while the order is still as it was. The
-  // unavailable products stay while the person removes them, which saves the
-  // order, and go away once none of them is among its items.
-  const outcome =
-    kept === null
-      ? null
-      : kept.outcome.kind === "refused" &&
-          kept.outcome.problem.codigo === "PRODUTO_INDISPONIVEL"
-        ? unavailableInOrder(kept.outcome.problem, order).length > 0
-          ? kept.outcome
-          : null
-        : kept.version === versionOf(order)
-          ? kept.outcome
-          : null;
+  // The outcome of the latest send, while it still applies to the order.
+  const outcome = stillApplies(kept, order);
 
   // The refusal the price dialog shows; null when there is none.
   const pricesChanged =

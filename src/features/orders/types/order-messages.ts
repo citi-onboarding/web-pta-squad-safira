@@ -112,6 +112,8 @@ export function unavailableProductLabel(
   return `${descricao} (${produto})`;
 }
 
+export const REMOVE = "Remover";
+
 export function removeProductLabel(descricao: string): string {
   return `Remover ${descricao}`;
 }

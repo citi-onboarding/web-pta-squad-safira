@@ -15,6 +15,7 @@ import {
   PRICES_NOT_CHECKED,
   PRODUCT_UNAVAILABLE,
   PRODUCTS_UNAVAILABLE,
+  REMOVE,
   DO_NOT_CLOSE,
   RETRY,
   RETRY_DOES_NOT_DUPLICATE,
@@ -80,7 +81,7 @@ function UnavailableProductsBanner({
                     onRemove(product.produto);
                   }}
                 >
-                  Remover
+                  {REMOVE}
                 </Button>
               ) : null}
             </li>
