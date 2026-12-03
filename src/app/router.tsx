@@ -9,6 +9,7 @@ import { RoleRoute } from "@/features/auth/components/role-route";
 import { AppShell } from "./layout/app-shell";
 import { CustomerPage } from "./routes/customer-page";
 import { CustomersPage } from "./routes/customers-page";
+import { EditOrderPage } from "./routes/edit-order-page";
 import { FinanceQueuePage } from "./routes/finance-queue-page";
 import { LoginPage } from "./routes/login-page";
 import { MyOrdersPage } from "./routes/my-orders-page";
@@ -39,6 +40,10 @@ export const routes: RouteObject[] = [
                   { path: "/clientes/:id", element: <CustomerPage /> },
                   { path: "/pedidos", element: <MyOrdersPage /> },
                   { path: "/pedidos/novo", element: <NewOrderPage /> },
+                  {
+                    path: "/pedidos/:id/editar",
+                    element: <EditOrderPage />,
+                  },
                   { path: "/triagem", element: <TriagePage /> },
                   { path: "/painel", element: <SalesDashboardPage /> },
                   { path: "/fila", element: <FinanceQueuePage /> },

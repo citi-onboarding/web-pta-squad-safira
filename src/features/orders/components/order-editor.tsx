@@ -1,0 +1,418 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { BackLink } from "@/shared/components/ui/back-link";
+import { Banner } from "@/shared/components/ui/banner";
+import { Button } from "@/shared/components/ui/button";
+import { EmptyState } from "@/shared/components/ui/empty-state";
+import { ErrorState } from "@/shared/components/ui/error-state";
+import { LoadingState } from "@/shared/components/ui/loading-state";
+import { StatusChip } from "@/shared/components/ui/status-chip";
+import type { ApiClient } from "@/shared/lib/api/create-client";
+import { parseAbsolute } from "@/shared/lib/datetime";
+import { formatTime } from "@/shared/lib/format-time";
+
+import { saveOrderItems } from "../api/save-order-items";
+import { orderQueryOptions } from "../queries/orders-query";
+import {
+  addProduct,
+  isEditable,
+  isValidLineQuantity,
+  linesFromOrder,
+  saveErrorFor,
+  toItemLines,
+} from "../types/order-lines";
+import type { EditableLine, Feedback, SaveError } from "../types/order-lines";
+import {
+  EXIT_NEEDS_VALID_QUANTITIES,
+  LOADING_ORDER,
+  LOAD_FAILED,
+  ORDER_NOT_EDITABLE,
+  ORDER_NOT_FOUND,
+  SEND_NEEDS_ITEMS,
+  SEND_NEEDS_SAVE,
+  SEND_NEEDS_VALID_QUANTITIES,
+  SEND_WAITS_FOR_SAVE,
+  savedAtMessage,
+} from "../types/order-messages";
+import type { Order, ProductListItem } from "../types/orders";
+import { OrderItemsTable } from "./order-items-table";
+import { OrderPhoneBar } from "./order-phone-bar";
+import { OrderSummary } from "./order-summary";
+import { ProductSearch } from "./product-search";
+
+export type OrderRole = "VENDEDOR" | "GERENTE";
+
+type OrderEditorProps = {
+  client: ApiClient;
+  orderId: string;
+  role: OrderRole;
+  // The hand-off to the submission flow, which FRONT-05 implements. It is
+  // only enabled once the lines on screen are saved, so `order` is what the
+  // person sees.
+  onSend: (order: Order) => void;
+  // Pause after the last change before saving.
+  saveDelayMs?: number;
+  // Pause after the last keystroke before searching products.
+  searchDelayMs?: number;
+};
+
+function PageTitle({ children }: { children: string }) {
+  return <h1 className="sr-only">{children}</h1>;
+}
+
+// Loads the order and shows the assembly screen, or why it cannot.
+export function OrderEditor({
+  client,
+  orderId,
+  role,
+  onSend,
+  saveDelayMs = 500,
+  searchDelayMs = 300,
+}: OrderEditorProps) {
+  const order = useQuery(orderQueryOptions(client, orderId));
+
+  if (order.isPending) {
+    return <LoadingState label={LOADING_ORDER} />;
+  }
+
+  if (order.isError) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageTitle>Novo pedido</PageTitle>
+        <ErrorState
+          message={LOAD_FAILED}
+          onRetry={() => void order.refetch()}
+        />
+      </div>
+    );
+  }
+
+  if (order.data === null) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageTitle>Novo pedido</PageTitle>
+        <BackLink to="/clientes" label="Clientes" />
+        <EmptyState message={ORDER_NOT_FOUND} />
+      </div>
+    );
+  }
+
+  const backLink = (
+    <BackLink
+      to={`/clientes/${order.data.cliente.id}`}
+      label={order.data.cliente.razaoSocial}
+    />
+  );
+
+  if (!isEditable(order.data.status)) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageTitle>{`Pedido #${String(order.data.numero)}`}</PageTitle>
+        {backLink}
+        <Banner tone="info">{ORDER_NOT_EDITABLE}</Banner>
+      </div>
+    );
+  }
+
+  return (
+    <OrderAssembly
+      key={order.data.id}
+      client={client}
+      order={order.data}
+      role={role}
+      onSend={onSend}
+      saveDelayMs={saveDelayMs}
+      searchDelayMs={searchDelayMs}
+      backLink={backLink}
+    />
+  );
+}
+
+type OrderAssemblyProps = Omit<OrderEditorProps, "orderId"> & {
+  // The order of the server's latest answer.
+  order: Order;
+  backLink: ReactNode;
+  saveDelayMs: number;
+  searchDelayMs: number;
+};
+
+function OrderAssembly({
+  client,
+  order,
+  role,
+  onSend,
+  saveDelayMs,
+  searchDelayMs,
+  backLink,
+}: OrderAssemblyProps) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const addProductTitleId = useId();
+  // A stable key: `save` depends on it and the saving effect depends on
+  // `save`, so a new array on each render would save again after every answer.
+  const queryKey = useMemo(
+    () => orderQueryOptions(client, order.id).queryKey,
+    [client, order.id],
+  );
+  const [lines, setLines] = useState<EditableLine[]>(() =>
+    linesFromOrder(order),
+  );
+  const [changes, setChanges] = useState(0);
+  // The number of the latest change the server has saved.
+  const [savedChange, setSavedChange] = useState(0);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [saveError, setSaveError] = useState<SaveError | null>(null);
+  const [exiting, setExiting] = useState(false);
+  const [exitBlocked, setExitBlocked] = useState(false);
+  const itemsRef = useRef<HTMLElement>(null);
+  // Every change gets a number, so the screen knows what is saved.
+  const changeNumber = useRef(0);
+  // One save at a time, so the answers come back in order: a change made
+  // while a save waits for its answer is queued, and a newer change takes
+  // the place of the queued one.
+  const inFlight = useRef<Promise<boolean> | null>(null);
+  const queued = useRef<{
+    snapshot: readonly EditableLine[];
+    change: number;
+  } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const { mutateAsync } = useMutation({
+    mutationFn: (snapshot: readonly EditableLine[]) =>
+      saveOrderItems(client, order.id, toItemLines(snapshot)),
+  });
+
+  const send = useCallback(
+    async (snapshot: readonly EditableLine[], change: number) => {
+      try {
+        const saved = await mutateAsync(snapshot);
+        // The status, the numbers, and the save time come from here.
+        queryClient.setQueryData(queryKey, saved);
+        setSavedChange(change);
+        setSaveError(null);
+        return true;
+      } catch (error) {
+        setSaveError(saveErrorFor(error, snapshot));
+        return false;
+      }
+    },
+    [mutateAsync, queryClient, queryKey],
+  );
+
+  // Resolves once this change, or a newer one, has an answer: true when the
+  // last answer saved it.
+  const save = useCallback(
+    async (snapshot: readonly EditableLine[], change: number) => {
+      queued.current = { snapshot, change };
+      let saved = true;
+      for (;;) {
+        if (inFlight.current !== null) {
+          saved = await inFlight.current;
+          continue;
+        }
+        const next = queued.current;
+        if (next === null) {
+          return saved;
+        }
+        queued.current = null;
+        const request = send(next.snapshot, next.change);
+        inFlight.current = request;
+        saved = await request;
+        inFlight.current = null;
+      }
+    },
+    [send],
+  );
+
+  const allValid = lines.every((line) => isValidLineQuantity(line.quantidade));
+
+  useEffect(() => {
+    // The server would refuse a list with an invalid quantity, so it waits.
+    if (changes === 0 || !allValid) {
+      return;
+    }
+    const change = changeNumber.current;
+    const snapshot = lines;
+    timer.current = setTimeout(() => {
+      void save(snapshot, change);
+    }, saveDelayMs);
+
+    return () => {
+      clearTimeout(timer.current);
+    };
+  }, [changes, allValid, lines, save, saveDelayMs]);
+
+  function change(next: EditableLine[]) {
+    changeNumber.current += 1;
+    setLines(next);
+    setChanges((count) => count + 1);
+    if (next.every((line) => isValidLineQuantity(line.quantidade))) {
+      setExitBlocked(false);
+    }
+  }
+
+  function add(product: ProductListItem, quantity: string) {
+    const outcome = addProduct(lines, product, quantity);
+    setFeedback(outcome.feedback);
+    if (outcome.result !== "refused") {
+      change(outcome.lines);
+    }
+    return outcome.result;
+  }
+
+  async function exit() {
+    // The server would refuse the list, and leaving would drop every change
+    // not saved yet: the person stays and fixes the marked quantity first.
+    if (!allValid) {
+      setExitBlocked(true);
+      const marked = Array.from(
+        itemsRef.current?.querySelectorAll<HTMLInputElement>(
+          'input[aria-invalid="true"]',
+        ) ?? [],
+      );
+      // The table and the phone cards both exist; focus the one on screen.
+      (
+        marked.find(
+          (input) =>
+            typeof input.checkVisibility !== "function" ||
+            input.checkVisibility(),
+        ) ?? marked[0]
+      )?.focus();
+      return;
+    }
+    setExiting(true);
+    clearTimeout(timer.current);
+    const pending = changeNumber.current !== savedChange;
+    const saved = !pending || (await save(lines, changeNumber.current));
+    if (!saved) {
+      setExiting(false);
+      return;
+    }
+    // The sales manager has no order list until FRONT-17.
+    void navigate(
+      role === "GERENTE" ? `/clientes/${order.cliente.id}` : "/pedidos",
+    );
+  }
+
+  // FRONT-05 sends the saved order: sending waits while the lines on screen
+  // differ from the server's.
+  const sendBlockedBy =
+    lines.length === 0
+      ? SEND_NEEDS_ITEMS
+      : !allValid
+        ? SEND_NEEDS_VALID_QUANTITIES
+        : saveError
+          ? SEND_NEEDS_SAVE
+          : changes !== savedChange
+            ? SEND_WAITS_FOR_SAVE
+            : null;
+  const savedItems = new Map(order.itens.map((item) => [item.produtoId, item]));
+  const title = `Novo pedido · ${order.cliente.razaoSocial}`;
+
+  return (
+    <div className="flex flex-col gap-6 pb-24 md:pb-0">
+      {backLink}
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h1 className="grow text-title-2 font-bold">{title}</h1>
+        <span data-testid="order-status">
+          <StatusChip status={order.status} />
+        </span>
+        <p className="text-caption text-muted">
+          {savedAtMessage(
+            order.numero,
+            formatTime(parseAbsolute(order.atualizadoEm)),
+          )}
+        </p>
+      </header>
+
+      {saveError ? (
+        <Banner tone="error">
+          <span className="flex flex-wrap items-center gap-3">
+            <span>{saveError.text}</span>
+            {saveError.canRetry ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  void save(lines, changeNumber.current);
+                }}
+              >
+                Tentar de novo
+              </Button>
+            ) : null}
+          </span>
+        </Banner>
+      ) : null}
+
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          <section
+            aria-labelledby={addProductTitleId}
+            className="flex flex-col gap-3"
+          >
+            <h2 id={addProductTitleId} className="text-title-3 font-semibold">
+              Adicionar produto
+            </h2>
+            <ProductSearch
+              client={client}
+              onAdd={add}
+              delayMs={searchDelayMs}
+            />
+            {feedback ? (
+              <Banner tone={feedback.tone}>{feedback.text}</Banner>
+            ) : null}
+          </section>
+
+          <OrderItemsTable
+            ref={itemsRef}
+            lines={lines}
+            savedItems={savedItems}
+            onQuantityChange={(produtoId, quantity) => {
+              change(
+                lines.map((line) =>
+                  line.produtoId === produtoId
+                    ? { ...line, quantidade: quantity }
+                    : line,
+                ),
+              );
+            }}
+            onRemove={(produtoId) => {
+              change(lines.filter((line) => line.produtoId !== produtoId));
+            }}
+          />
+        </div>
+
+        <div className="md:sticky md:top-4">
+          <OrderSummary
+            order={order}
+            sendBlockedBy={sendBlockedBy}
+            onSend={() => {
+              onSend(order);
+            }}
+            onExit={() => void exit()}
+            exiting={exiting}
+            exitBlockedBy={
+              exitBlocked && !allValid ? EXIT_NEEDS_VALID_QUANTITIES : null
+            }
+          />
+        </div>
+      </div>
+
+      <OrderPhoneBar
+        order={order}
+        canSend={sendBlockedBy === null}
+        onSend={() => {
+          onSend(order);
+        }}
+      />
+    </div>
+  );
+}

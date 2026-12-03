@@ -28,8 +28,13 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID | Title | Status | Related ADRs |
-| --------- | ----- | ------ | ------------ |
+| Change ID                     | Title                                                                          | Status      | Related ADRs |
+| ----------------------------- | ------------------------------------------------------------------------------ | ----------- | ------------ |
+| add-new-order-screen          | New order screen (FRONT-04)                                                    | in-progress | —            |
+| update-design-tokens          | Visual proposal, charts and manager app in DESIGN.md, and the Home Screen icon | in-progress | —            |
+| add-customer-list-and-profile | Client list and client profile (FRONT-03)                                      | shipped     | —            |
+| add-design-system             | Design system, DESIGN.md and sign-in screen redone (FRONT-02)                  | shipped     | ADR-001      |
+| add-sign-in-and-role-menu     | Sign-in screen, role menu, and protected routes (FRONT-01)                     | shipped     | —            |
 
 <!--
 Add one row per change doc.

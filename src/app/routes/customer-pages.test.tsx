@@ -11,6 +11,7 @@ import {
   exemplo,
 } from "@/features/customers/__tests__/customer-test-data";
 import { portfolio } from "@/features/customers/__tests__/portfolio-test-data";
+import { order } from "@/features/orders/__tests__/order-test-data";
 import { createAuthApiClient } from "@/features/auth/api/auth-api-client";
 import { AuthApiClientProvider } from "@/features/auth/components/auth-api-client-provider";
 import { env } from "@/shared/lib/env/env";
@@ -733,16 +734,29 @@ describe("client profile page", () => {
     expect(screen.queryByText("+ Novo pedido")).not.toBeInTheDocument();
   });
 
-  it("takes the salesperson to the new order page of the client", async () => {
-    renderAt(`/clientes/${exemplo.id}`, "VENDEDOR");
+  it("opens the client's draft and lands on its order screen", async () => {
+    // FRONT-04: the new order page opens the draft (POST /pedidos) and
+    // replaces the address with the order screen.
+    const draft = order();
+    server.use(
+      http.post(`${API}/pedidos`, () =>
+        HttpResponse.json(draft, { status: 201 }),
+      ),
+      http.get(`${API}/pedidos/${draft.id}`, () => HttpResponse.json(draft)),
+    );
+    const { router } = renderAt(`/clientes/${exemplo.id}`, "VENDEDOR");
 
     await userEvent
       .setup()
       .click(await screen.findByRole("link", { name: "+ Novo pedido" }));
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Novo pedido" }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Novo pedido · Construtora Exemplo Ltda",
+      }),
     ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/pedidos/${draft.id}/editar`);
   });
 
   it("takes the manager to the triage page of the client", async () => {
