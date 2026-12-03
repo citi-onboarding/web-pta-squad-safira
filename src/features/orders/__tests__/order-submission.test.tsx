@@ -13,6 +13,7 @@ import {
   ORDER_ID,
   cabo,
   createTestClient,
+  disjuntor,
   line,
   minutesAgo,
   order,
@@ -43,6 +44,8 @@ function money(cents: number): string {
 }
 
 const draft = order({ itens: [line(cabo, 2)] });
+// Every send carries the total on screen (BACK-08 `totalConfirmadoCentavos`).
+const confirmed = { totalConfirmadoCentavos: draft.totalCentavos };
 const sent = order({
   itens: [line(cabo, 2)],
   status: "ENVIADO_AO_ERP",
@@ -158,7 +161,7 @@ describe("sending an order to the ERP", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/pedidos/${ORDER_ID}`);
     });
-    expect(bodies).toEqual([{}]);
+    expect(bodies).toEqual([confirmed]);
   });
 
   it("goes to the order page with the ERP number when the order is sent", async () => {
@@ -232,7 +235,7 @@ describe("sending an order to the ERP", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/pedidos/${ORDER_ID}`);
     });
-    expect(bodies).toEqual([{}]);
+    expect(bodies).toEqual([confirmed]);
   });
 
   it("says the send could not be confirmed when reading the order again also fails", async () => {
@@ -262,7 +265,7 @@ describe("sending an order to the ERP", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/pedidos/${ORDER_ID}`);
     });
-    expect(bodies).toEqual([{}, {}]);
+    expect(bodies).toEqual([confirmed, confirmed]);
   });
 
   it("says it could not send when the order is still editable after a failure without a code", async () => {
@@ -458,6 +461,201 @@ describe("submission outcomes", () => {
     });
   });
 
+  it("asks to try again later when the prices could not be checked", async () => {
+    serveOrders(draft, draft);
+    serveSubmit(() => refuse(503, "PRECOS_NAO_CONFERIDOS"));
+    const { user } = renderEditor();
+
+    await pressSend(user);
+
+    expect(
+      await screen.findByText(
+        "Não foi possível conferir os preços no ERP agora. Tente de novo em instantes.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enviar ao ERP" })).toBeEnabled();
+  });
+
+  it("lists an unavailable product with a button to remove it", async () => {
+    serveOrders(draft, draft);
+    serveSubmit(() =>
+      refuse(422, "PRODUTO_INDISPONIVEL", {
+        produtos: [{ produto: cabo.codigoErp, descricao: cabo.descricao }],
+      }),
+    );
+    const { user } = renderEditor();
+
+    await pressSend(user);
+
+    expect(
+      await screen.findByText(
+        "Produto indisponível no ERP. Remova o item para enviar o pedido.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`${cabo.descricao} (${cabo.codigoErp})`),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: `Remover ${cabo.descricao}` }),
+    ).toBeEnabled();
+  });
+
+  it("removes an unavailable product from the message and keeps the others listed", async () => {
+    const both = order({ itens: [line(cabo, 2), line(disjuntor, 1)] });
+    serveOrders(both, both);
+    serveSubmit(() =>
+      refuse(422, "PRODUTO_INDISPONIVEL", {
+        produtos: [
+          { produto: cabo.codigoErp, descricao: cabo.descricao },
+          { produto: disjuntor.codigoErp, descricao: disjuntor.descricao },
+        ],
+      }),
+    );
+    const puts: unknown[] = [];
+    server.use(
+      http.put(`${API_URL}/pedidos/${ORDER_ID}/itens`, async ({ request }) => {
+        puts.push(await request.json());
+        return HttpResponse.json(savedOrder(both, [line(disjuntor, 1)]));
+      }),
+    );
+    const { user } = renderEditor();
+
+    await pressSend(user);
+    expect(
+      await screen.findByText(
+        "Produtos indisponíveis no ERP. Remova os itens para enviar o pedido.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: `Remover ${cabo.descricao}` }),
+    );
+
+    await waitFor(() => {
+      expect(puts).toEqual([[{ produtoId: disjuntor.id, quantidade: 1 }]]);
+    });
+    expect(
+      await screen.findByText(
+        "Produto indisponível no ERP. Remova o item para enviar o pedido.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(`${cabo.descricao} (${cabo.codigoErp})`),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(`${disjuntor.descricao} (${disjuntor.codigoErp})`),
+    ).toBeInTheDocument();
+  });
+
+  it("drops the unavailable products message once none of them is in the order", async () => {
+    const both = order({ itens: [line(cabo, 2), line(disjuntor, 1)] });
+    serveOrders(both, both);
+    serveSubmit(() =>
+      refuse(422, "PRODUTO_INDISPONIVEL", {
+        produtos: [
+          { produto: disjuntor.codigoErp, descricao: disjuntor.descricao },
+        ],
+      }),
+    );
+    server.use(
+      http.put(`${API_URL}/pedidos/${ORDER_ID}/itens`, () =>
+        HttpResponse.json(savedOrder(both, [line(cabo, 2)])),
+      ),
+    );
+    const { user } = renderEditor();
+    const message =
+      "Produto indisponível no ERP. Remova o item para enviar o pedido.";
+
+    await pressSend(user);
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: `Remover ${disjuntor.descricao}` }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText(message)).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Enviar ao ERP" }),
+      ).toBeEnabled();
+    });
+  });
+
+  it("unlocks the items to remove an unavailable product after a send error", async () => {
+    serveOrders(
+      order({ itens: [line(cabo, 2)], status: "ERRO_DE_ENVIO" }),
+      draft,
+    );
+    serveSubmit(() =>
+      refuse(422, "PRODUTO_INDISPONIVEL", {
+        produtos: [{ produto: cabo.codigoErp, descricao: cabo.descricao }],
+      }),
+    );
+    const { user } = renderEditor();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Tentar de novo" }),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: `Remover ${cabo.descricao}` }),
+    ).toBeEnabled();
+    for (const field of screen.getAllByLabelText(QUANTITY_LABEL)) {
+      expect(field).toBeEnabled();
+    }
+  });
+
+  it("says the order has no items when the API finds none", async () => {
+    serveOrders(draft, draft);
+    serveSubmit(() => refuse(422, "PEDIDO_SEM_ITENS"));
+    const { user } = renderEditor();
+
+    await pressSend(user);
+
+    expect(
+      await screen.findByText(
+        "O pedido está sem itens. Adicione pelo menos um item para enviar.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says the order cannot be sent here when it is with finance", async () => {
+    serveOrders(
+      draft,
+      order({ itens: [line(cabo, 2)], status: "AGUARDANDO_FINANCEIRO" }),
+    );
+    serveSubmit(() =>
+      refuse(409, "ENVIO_NAO_PERMITIDO", {
+        statusPedido: "AGUARDANDO_FINANCEIRO",
+      }),
+    );
+    const { user } = renderEditor();
+
+    await pressSend(user);
+
+    expect(
+      await screen.findByText(
+        "Este pedido não pode ser enviado por aqui: está “Aguardando financeiro”.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("does not take a success answer without an ERP number as a sent order", async () => {
+    const reads = serveOrders(draft, draft);
+    serveSubmit(() => HttpResponse.json(draft));
+    const { user, router } = renderEditor();
+
+    await pressSend(user);
+
+    expect(
+      await screen.findByText(
+        "Não foi possível enviar o pedido. Tente de novo.",
+      ),
+    ).toBeInTheDocument();
+    expect(reads.count).toBeGreaterThanOrEqual(2);
+    expect(router.state.location.pathname).not.toBe(`/pedidos/${ORDER_ID}`);
+  });
+
   it("shows an order already sent like any sent order, because the API answers 200", async () => {
     // The screen still shows a draft, sent meanwhile from another tab: the
     // API answers with the order and its ERP number, without sending it again.
@@ -587,7 +785,7 @@ describe("price change confirmation", () => {
     );
 
     await waitFor(() => {
-      expect(bodies).toEqual([{}, { totalConfirmadoCentavos: 12_500 }]);
+      expect(bodies).toEqual([confirmed, { totalConfirmadoCentavos: 12_500 }]);
     });
     await user.keyboard("{Escape}");
     expect(
@@ -615,7 +813,7 @@ describe("price change confirmation", () => {
         screen.queryByRole("dialog", { name: "Preços mudaram no ERP" }),
       ).not.toBeInTheDocument();
     });
-    expect(bodies).toEqual([{}]);
+    expect(bodies).toEqual([confirmed]);
     await waitFor(() => {
       expect(reads.count).toBeGreaterThanOrEqual(2);
     });
@@ -661,7 +859,7 @@ describe("order being sent", () => {
     await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
 
     await waitFor(() => {
-      expect(bodies).toEqual([{}]);
+      expect(bodies).toEqual([confirmed]);
     });
   });
 
@@ -808,7 +1006,7 @@ describe("send error and retry", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/pedidos/${ORDER_ID}`);
     });
-    expect(bodies).toEqual([{}]);
+    expect(bodies).toEqual([confirmed]);
     expect(router.state.location.state).toEqual({
       notice: "Pedido enviado ao ERP: nº P-1001",
     });

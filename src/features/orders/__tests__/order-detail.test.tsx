@@ -198,7 +198,9 @@ describe("send error on the order page", () => {
     expect(
       await screen.findByText("Pedido enviado ao ERP: nº P-1001"),
     ).toBeInTheDocument();
-    expect(bodies).toEqual([{}]);
+    expect(bodies).toEqual([
+      { totalConfirmadoCentavos: withSendError.totalCentavos },
+    ]);
     expect(
       within(screen.getByTestId("order-status")).getByText("Enviado ao ERP"),
     ).toBeInTheDocument();

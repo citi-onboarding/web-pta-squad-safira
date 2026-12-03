@@ -59,7 +59,7 @@ The portal SHALL choose the message of a refused submission by the `codigo` of t
 - `ERRO_DE_ENVIO`: the send error message of the requirement "Send error and retry".
 - `CREDITO_NAO_CONFERIDO`: "Não foi possível conferir o crédito agora. Tente de novo em instantes." The API also answers it when its time runs out before the order is created in the ERP; nothing was created, so the same text applies.
 - `PRECOS_NAO_CONFERIDOS`: "Não foi possível conferir os preços no ERP agora. Tente de novo em instantes."
-- `PRODUTO_INDISPONIVEL`: "Produto indisponível no ERP. Remova o item para enviar o pedido." for one product, or "Produtos indisponíveis no ERP. Remova os itens para enviar o pedido." for more, followed by each listed product that is still among the order's items, matched by its ERP code, as "<descricao> (<produto>)" with a "Remover" button whose accessible name is "Remover <descricao>". "Remover" SHALL take the item out of the order by the same save as the remove button of the items table, and SHALL be disabled while the items are locked. Sending again does not help until the products are removed (BACK-08).
+- `PRODUTO_INDISPONIVEL`: "Produto indisponível no ERP. Remova o item para enviar o pedido." when one listed product is still among the order's items, or "Produtos indisponíveis no ERP. Remova os itens para enviar o pedido." when more are, followed by each listed product that is still among the order's items, matched by its ERP code, as "<descricao> (<produto>)" with a "Remover" button whose accessible name is "Remover <descricao>". "Remover" SHALL take the item out of the order by the same save as the remove button of the items table, and SHALL be disabled while the items are locked. Sending again does not help until the products are removed (BACK-08).
 - `PEDIDO_SEM_ITENS`: "O pedido está sem itens. Adicione pelo menos um item para enviar." (the code's name is provisional in BACK-08; the behavior is not).
 - `ENVIO_NAO_PERMITIDO`: "Este pedido não pode ser enviado por aqui: está “<status>”.", with the label of the `statusPedido` of the answer as the status chip shows it ("Aguardando financeiro", "Aprovado", or "Recusado").
 - `JA_EM_ENVIO`: no message of its own; the state of the order's current status. The API answers it only for an order in `ENVIANDO`; when the order cannot be read again, the `statusPedido` of the answer stands for it, so the screen shows the sending state and reads the order again.
@@ -133,7 +133,7 @@ The portal SHALL choose the message of a refused submission by the `codigo` of t
 #### Scenario: Removing an unavailable product from the message
 
 - **WHEN** the API refused the submission with `PRODUTO_INDISPONIVEL` listing P9001 "Cabo flexível" and P9002 "Eletroduto corrugado", and the person presses "Remover Cabo flexível"
-- **THEN** the portal saves the order without that item, and the message stays with "Produtos indisponíveis no ERP. Remova os itens para enviar o pedido." and only "Eletroduto corrugado (P9002)"
+- **THEN** the portal saves the order without that item, and the message stays, now with "Produto indisponível no ERP. Remova o item para enviar o pedido." and only "Eletroduto corrugado (P9002)"
 
 #### Scenario: Last unavailable product removed
 

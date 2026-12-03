@@ -17,6 +17,8 @@ import {
 } from "./order-test-data";
 
 const SUBMIT_URL = `${API_URL}/pedidos/${ORDER_ID}/enviar`;
+// BACK-08 requires the total the person confirmed on screen in every send.
+const BODY = { totalConfirmadoCentavos: 57_980 };
 
 function serveSubmit(answer: Response) {
   const bodies: unknown[] = [];
@@ -30,7 +32,7 @@ function serveSubmit(answer: Response) {
 }
 
 describe("submitOrder", () => {
-  it("posts an empty body and returns the sent order", async () => {
+  it("posts the confirmed total and returns the sent order", async () => {
     const sent = order({
       itens: [line(cabo, 2)],
       status: "ENVIADO_AO_ERP",
@@ -38,9 +40,9 @@ describe("submitOrder", () => {
     });
     const bodies = serveSubmit(HttpResponse.json(sent));
 
-    const result = await submitOrder(createTestClient(), ORDER_ID);
+    const result = await submitOrder(createTestClient(), ORDER_ID, BODY);
 
-    expect(bodies).toEqual([{}]);
+    expect(bodies).toEqual([BODY]);
     expect(result).toEqual({ kind: "sent", order: sent });
   });
 
@@ -61,14 +63,14 @@ describe("submitOrder", () => {
     const request = vi.fn().mockResolvedValue(sent);
     const client: ApiClient = { request, serverNow: () => Date.now() };
 
-    await submitOrder(client, ORDER_ID);
+    await submitOrder(client, ORDER_ID, BODY);
 
     expect(SUBMIT_TIMEOUT_MS).toBe(150_000);
     expect(request).toHaveBeenCalledWith(
       `pedidos/${ORDER_ID}/enviar`,
       expect.objectContaining({
         method: "POST",
-        body: {},
+        body: BODY,
         timeoutMs: 150_000,
       }),
     );
@@ -104,6 +106,14 @@ describe("submitOrder", () => {
     [422, "ERP_RECUSOU", { motivo: "produto indisponível" }],
     [502, "ERRO_DE_ENVIO", {}],
     [503, "CREDITO_NAO_CONFERIDO", {}],
+    [503, "PRECOS_NAO_CONFERIDOS", {}],
+    [
+      422,
+      "PRODUTO_INDISPONIVEL",
+      { produtos: [{ produto: "P9001", descricao: cabo.descricao }] },
+    ],
+    [422, "PEDIDO_SEM_ITENS", {}],
+    [409, "ENVIO_NAO_PERMITIDO", { statusPedido: "AGUARDANDO_FINANCEIRO" }],
   ] as const)(
     "returns the %i %s refusal with its fields",
     async (status, codigo, fields) => {
@@ -113,7 +123,7 @@ describe("submitOrder", () => {
         }),
       );
 
-      const result = await submitOrder(createTestClient(), ORDER_ID);
+      const result = await submitOrder(createTestClient(), ORDER_ID, BODY);
 
       expect(result).toEqual({
         kind: "refused",
@@ -134,7 +144,7 @@ describe("submitOrder", () => {
       ),
     );
 
-    const result = await submitOrder(createTestClient(), ORDER_ID);
+    const result = await submitOrder(createTestClient(), ORDER_ID, BODY);
 
     expect(result).toEqual({
       kind: "refused",
@@ -157,7 +167,7 @@ describe("submitOrder", () => {
       ),
     );
 
-    const result = await submitOrder(createTestClient(), ORDER_ID);
+    const result = await submitOrder(createTestClient(), ORDER_ID, BODY);
 
     expect(result).toEqual({
       kind: "refused",
@@ -171,7 +181,7 @@ describe("submitOrder", () => {
     serveSubmit(HttpResponse.json({ status: 500 }, { status: 500 }));
 
     await expect(
-      submitOrder(createTestClient(), ORDER_ID),
+      submitOrder(createTestClient(), ORDER_ID, BODY),
     ).rejects.toBeInstanceOf(ApiError);
   });
 
@@ -181,7 +191,45 @@ describe("submitOrder", () => {
     );
 
     await expect(
-      submitOrder(createTestClient(), ORDER_ID),
+      submitOrder(createTestClient(), ORDER_ID, BODY),
     ).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("throws an order already being sent whose status is not ENVIANDO", async () => {
+    serveSubmit(
+      HttpResponse.json(
+        submissionProblem(409, "JA_EM_ENVIO", {
+          statusPedido: "AGUARDANDO_FINANCEIRO",
+        }),
+        { status: 409 },
+      ),
+    );
+
+    await expect(
+      submitOrder(createTestClient(), ORDER_ID, BODY),
+    ).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("throws a submission not allowed for a status the contract does not list", async () => {
+    serveSubmit(
+      HttpResponse.json(
+        submissionProblem(409, "ENVIO_NAO_PERMITIDO", {
+          statusPedido: "RASCUNHO",
+        }),
+        { status: 409 },
+      ),
+    );
+
+    await expect(
+      submitOrder(createTestClient(), ORDER_ID, BODY),
+    ).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("throws a success answer that is not an order sent to the ERP", async () => {
+    serveSubmit(HttpResponse.json(order({ itens: [line(cabo, 2)] })));
+
+    await expect(
+      submitOrder(createTestClient(), ORDER_ID, BODY),
+    ).rejects.toThrow();
   });
 });

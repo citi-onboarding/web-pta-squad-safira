@@ -191,7 +191,7 @@ for (const viewport of VIEWPORTS) {
         page.getByRole("heading", { level: 1, name: "Pedido #12" }),
       ).toBeVisible();
       await expect(page.getByText("Nº no ERP")).toBeVisible();
-      expect(submissions).toEqual([{}]);
+      expect(submissions).toEqual([{ totalConfirmadoCentavos: 57_980 }]);
       await expectNoHorizontalScroll(page);
       await expectNoAccessibilityViolations(page);
     });
@@ -227,7 +227,10 @@ for (const viewport of VIEWPORTS) {
       await expect(
         page.getByText("Pedido enviado ao ERP: nº P-1001"),
       ).toBeVisible();
-      expect(submissions).toEqual([{}, {}]);
+      expect(submissions).toEqual([
+        { totalConfirmadoCentavos: 57_980 },
+        { totalConfirmadoCentavos: 57_980 },
+      ]);
     });
   });
 }
