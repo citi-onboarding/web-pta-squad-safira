@@ -75,7 +75,6 @@ describe("submitOrder", () => {
   });
 
   it.each([
-    [409, "JA_ENVIADO", { numeroErp: "P-1001" }],
     [409, "JA_EM_ENVIO", { statusPedido: "ENVIANDO" }],
     [
       409,
@@ -123,6 +122,29 @@ describe("submitOrder", () => {
     },
   );
 
+  it("accepts a price change with no item, for a confirmed total out of date", async () => {
+    serveSubmit(
+      HttpResponse.json(
+        submissionProblem(409, "PRECOS_MUDARAM", {
+          itens: [],
+          totalAnteriorCentavos: 10_000,
+          novoTotalCentavos: 12_500,
+        }),
+        { status: 409 },
+      ),
+    );
+
+    const result = await submitOrder(createTestClient(), ORDER_ID);
+
+    expect(result).toEqual({
+      kind: "refused",
+      problem: expect.objectContaining({
+        codigo: "PRECOS_MUDARAM",
+        itens: [],
+      }) as unknown,
+    });
+  });
+
   it("throws a failure without a submission code", async () => {
     serveSubmit(HttpResponse.json({ status: 500 }, { status: 500 }));
 
@@ -133,7 +155,7 @@ describe("submitOrder", () => {
 
   it("throws a refusal whose fields do not match its code", async () => {
     serveSubmit(
-      HttpResponse.json(submissionProblem(409, "JA_ENVIADO"), { status: 409 }),
+      HttpResponse.json(submissionProblem(409, "JA_EM_ENVIO"), { status: 409 }),
     );
 
     await expect(

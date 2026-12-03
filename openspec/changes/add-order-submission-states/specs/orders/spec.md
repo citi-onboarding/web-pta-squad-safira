@@ -2,7 +2,7 @@
 
 ### Requirement: Sending an order to the ERP
 
-Pressing "Enviar ao ERP", or "Enviar" in the phone bar, SHALL send the saved order to the API once and wait up to 2 minutes and 30 seconds for the answer, because the server may take up to 2 minutes with the ERP's retries. While the request runs, the screen SHALL show "Enviando ao ERP…" on a disabled, loading "Enviar ao ERP" and the text "Não feche nem recarregue: o envio continua e não cria pedido em dobro.", and SHALL lock the product search, the quantities, the remove buttons, "Salvar rascunho e sair", and "Enviar" in the phone bar, so the person can neither change the order nor send it again. When the API accepts the order, the portal SHALL go to `/pedidos/<id>` and show "Pedido enviado ao ERP: nº <numeroErp>". When no answer arrives in time or the request fails without a submission code, the portal MUST NOT show the order as sent or as failed by itself: it SHALL read the order again and show the state of the status the API returns; when that order can still be edited, it SHALL say "Não foi possível enviar o pedido. Tente de novo.".
+Pressing "Enviar ao ERP", or "Enviar" in the phone bar, SHALL send the saved order to the API once and wait up to 2 minutes and 30 seconds for the answer, because the server may take up to 2 minutes with the ERP's retries. While the request runs, the screen SHALL show "Enviando ao ERP…" on a disabled, loading "Enviar ao ERP" and the text "Não feche nem recarregue: o envio continua e não cria pedido em dobro.", and SHALL lock the product search, the quantities, the remove buttons, "Salvar rascunho e sair", and "Enviar" in the phone bar, so the person can neither change the order nor send it again. When the API accepts the order, the portal SHALL go to `/pedidos/<id>` and show "Pedido enviado ao ERP: nº <numeroErp>". The API answers a repeated send of an order already in `ENVIADO_AO_ERP` the same way, with the order and its ERP number and without sending it to the ERP again, so the portal SHALL show it the same way. When no answer arrives in time or the request fails without a submission code, the portal MUST NOT show the order as sent or as failed by itself: it SHALL read the order again and show the state of the status the API returns; when that order can still be edited, it SHALL say "Não foi possível enviar o pedido. Tente de novo.".
 
 #### Scenario: Send in progress
 
@@ -13,6 +13,11 @@ Pressing "Enviar ao ERP", or "Enviar" in the phone bar, SHALL send the saved ord
 
 - **WHEN** the API answers the submission with the order in `ENVIADO_AO_ERP` and ERP number P-1001
 - **THEN** the portal goes to `/pedidos/<id>` and shows "Pedido enviado ao ERP: nº P-1001"
+
+#### Scenario: Order already sent
+
+- **WHEN** the person sends an order the API already sent, and the API answers with the order in `ENVIADO_AO_ERP` and ERP number P-1001
+- **THEN** the portal goes to `/pedidos/<id>` and shows "Pedido enviado ao ERP: nº P-1001", and no error message
 
 #### Scenario: No answer in time
 
@@ -34,7 +39,6 @@ The portal SHALL choose the message of a refused submission by the `codigo` of t
 - `ERRO_DE_ENVIO`: the send error message of the requirement "Send error and retry".
 - `CREDITO_NAO_CONFERIDO`: "Não foi possível conferir o crédito agora. Tente de novo em instantes."
 - `JA_EM_ENVIO`: no message of its own; the state of the order's current status.
-- `JA_ENVIADO`: the order was already sent; not a failure. The portal SHALL go to `/pedidos/<id>` and show the information notice "Este pedido já foi enviado ao ERP (nº <numeroErp>)", with the `numeroErp` of the answer.
 - `PRECOS_MUDARAM`: the confirmation of the requirement "Price change confirmation".
 
 #### Scenario: Insufficient credit
@@ -72,11 +76,6 @@ The portal SHALL choose the message of a refused submission by the `codigo` of t
 - **WHEN** the API refuses the submission with `JA_EM_ENVIO` and reading the order again returns it in `ENVIANDO`
 - **THEN** the screen shows the sending state of the requirement "Order being sent"
 
-#### Scenario: Order already sent
-
-- **WHEN** the API refuses the submission with `JA_ENVIADO` and `numeroErp` P-1001
-- **THEN** the portal goes to `/pedidos/<id>` and shows the information notice "Este pedido já foi enviado ao ERP (nº P-1001)", and no error message
-
 #### Scenario: Message chosen by code
 
 - **WHEN** the API refuses the submission with `CREDITO_NAO_CONFERIDO` and a `detail` in English
@@ -84,12 +83,17 @@ The portal SHALL choose the message of a refused submission by the `codigo` of t
 
 ### Requirement: Price change confirmation
 
-When the API refuses the submission with `PRECOS_MUDARAM`, the portal SHALL open a dialog titled "Preços mudaram no ERP" with "Desde que o pedido foi montado, o preço de tabela de <n> item mudou. Confira antes de enviar." (or "<n> itens" for more than one), a table with the columns "Produto", "Antes", and "Agora", "Total anterior", "Novo total", and the buttons "Voltar ao pedido" and "Confirmar novos preços e enviar". New prices MUST only be sent after "Confirmar novos preços e enviar", which SHALL send the order again with the new total as the confirmed total. While that send runs, the dialog MUST NOT close. "Voltar ao pedido" SHALL close the dialog, send nothing, and read the order again.
+When the API refuses the submission with `PRECOS_MUDARAM`, the portal SHALL open a dialog titled "Preços mudaram no ERP" with "Desde que o pedido foi montado, o preço de tabela de <n> item mudou. Confira antes de enviar." (or "<n> itens" for more than one), a table with the columns "Produto", "Antes", and "Agora", "Total anterior", "Novo total", and the buttons "Voltar ao pedido" and "Confirmar novos preços e enviar". When the refusal lists no item, because no price changed but the confirmed total is out of date (BACK-08), the dialog SHALL say "O total do pedido mudou desde a sua confirmação. Confira o novo total antes de enviar." instead, with no table. New prices MUST only be sent after "Confirmar novos preços e enviar", which SHALL send the order again with the new total as the confirmed total. While that send runs, the dialog MUST NOT close. "Voltar ao pedido" SHALL close the dialog, send nothing, and read the order again.
 
 #### Scenario: Prices changed
 
 - **WHEN** the API refuses the submission with `PRECOS_MUDARAM` for "Cabo flexível" from 10000 to 12500 cents, total 10000 before and 12500 now
 - **THEN** the dialog "Preços mudaram no ERP" says "o preço de tabela de 1 item mudou", lists "Cabo flexível" with "R$ 100,00" and "R$ 125,00", and shows "Total anterior R$ 100,00" and "Novo total R$ 125,00"
+
+#### Scenario: Confirmed total out of date
+
+- **WHEN** the API refuses the submission with `PRECOS_MUDARAM`, no item, total 10000 before and 12500 now
+- **THEN** the dialog says "O total do pedido mudou desde a sua confirmação. Confira o novo total antes de enviar.", shows no price table, and shows "Novo total R$ 125,00"
 
 #### Scenario: Confirming the new prices
 

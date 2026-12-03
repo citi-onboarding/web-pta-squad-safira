@@ -323,9 +323,11 @@ describe("submission outcomes", () => {
     expect(screen.getAllByText(SENDING).length).toBeGreaterThan(0);
   });
 
-  it("goes to the order page with an information notice when the order was already sent", async () => {
+  it("shows an order already sent like any sent order, because the API answers 200", async () => {
+    // The screen still shows a draft, sent meanwhile from another tab: the
+    // API answers with the order and its ERP number, without sending it again.
     serveOrders(draft);
-    serveSubmit(() => refuse(409, "JA_ENVIADO", { numeroErp: "P-1001" }));
+    serveSubmit(() => HttpResponse.json(sent));
     const { user, router } = renderEditor();
 
     await pressSend(user);
@@ -334,8 +336,9 @@ describe("submission outcomes", () => {
       expect(router.state.location.pathname).toBe(`/pedidos/${ORDER_ID}`);
     });
     expect(router.state.location.state).toEqual({
-      notice: "Este pedido já foi enviado ao ERP (nº P-1001)",
+      notice: "Pedido enviado ao ERP: nº P-1001",
     });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
 
@@ -403,6 +406,32 @@ describe("price change confirmation", () => {
         "Desde que o pedido foi montado, o preço de tabela de 2 itens mudou. Confira antes de enviar.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("explains a confirmed total out of date when no price changed", async () => {
+    serveOrders(draft);
+    serveSubmit(() =>
+      refuse(409, "PRECOS_MUDARAM", {
+        itens: [],
+        totalAnteriorCentavos: 10_000,
+        novoTotalCentavos: 12_500,
+      }),
+    );
+    const { user } = renderEditor();
+
+    await pressSend(user);
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Preços mudaram no ERP",
+    });
+    expect(
+      within(dialog).getByText(
+        "O total do pedido mudou desde a sua confirmação. Confira o novo total antes de enviar.",
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole("table")).not.toBeInTheDocument();
+    expect(within(dialog).getByText("Novo total")).toBeInTheDocument();
+    expect(within(dialog).getByText(money(12_500))).toBeInTheDocument();
   });
 
   it("sends the new total only after the confirmation, and stays open while it runs", async () => {
