@@ -1,5 +1,8 @@
 import { Banner } from "@/shared/components/ui/banner";
+import { useId } from "react";
+
 import { Button } from "@/shared/components/ui/button";
+import { FieldMessage } from "@/shared/components/ui/field-message";
 import { UsageBar } from "@/shared/components/ui/usage-bar";
 import { cn } from "@/shared/lib/cn";
 import { formatMoney } from "@/shared/lib/format-money";
@@ -14,6 +17,8 @@ type OrderSummaryProps = {
   onSend: () => void;
   onExit: () => void;
   exiting: boolean;
+  // Why "Salvar rascunho e sair" did not leave; null otherwise.
+  exitBlockedBy: string | null;
 };
 
 // The fixed box of the prototype. Every number is the server's (BACK-06):
@@ -24,7 +29,9 @@ export function OrderSummary({
   onSend,
   onExit,
   exiting,
+  exitBlockedBy,
 }: OrderSummaryProps) {
+  const exitMessageId = useId();
   const available = order.credito.limiteDisponivelCentavos;
   const after = order.disponivelAposPedidoCentavos;
   const over = after < 0;
@@ -76,9 +83,17 @@ export function OrderSummary({
         {sendBlockedBy === null ? null : (
           <p className="text-caption text-muted">{sendBlockedBy}</p>
         )}
-        <Button variant="secondary" loading={exiting} onClick={onExit}>
+        <Button
+          variant="secondary"
+          loading={exiting}
+          aria-describedby={exitBlockedBy === null ? undefined : exitMessageId}
+          onClick={onExit}
+        >
           Salvar rascunho e sair
         </Button>
+        {exitBlockedBy === null ? null : (
+          <FieldMessage id={exitMessageId}>{exitBlockedBy}</FieldMessage>
+        )}
       </div>
     </section>
   );

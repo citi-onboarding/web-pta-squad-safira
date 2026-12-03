@@ -21,6 +21,11 @@ export const NO_ACTIVE_PRODUCT =
 export const INVALID_ADD_QUANTITY =
   "Quantidade precisa ser um número inteiro maior que zero.";
 export const TOO_MANY_LINES = "Um pedido tem no máximo 50 itens (RN-06).";
+// Not in the prototype: the search is an autocomplete and does not page
+// (PM decision on the review of PR #20).
+export function refineSearchMessage(shown: number, total: number): string {
+  return `Mostrando ${String(shown)} de ${String(total)} produtos. Refine a busca para ver mais.`;
+}
 export const NO_ITEMS = "Nenhum item ainda. Busque um produto acima.";
 export const INVALID_LINE_QUANTITY = "Use número inteiro maior que zero";
 // Not in the prototype: the API's 9999 cap per item (review of 2026-12-02).
@@ -31,6 +36,14 @@ export const RECALCULATED = "Total e limite recalculados a cada mudança";
 export const SEND_NEEDS_ITEMS = "Adicione pelo menos um item para enviar.";
 export const SEND_NEEDS_VALID_QUANTITIES =
   "Corrija as quantidades marcadas para enviar.";
+
+// Review of PR #20: sending waits for the draft on screen to be saved, and
+// leaving with a marked quantity would drop the unsaved changes.
+export const SEND_WAITS_FOR_SAVE = "Aguarde o rascunho ser salvo para enviar.";
+export const SEND_NEEDS_SAVE =
+  "O rascunho não foi salvo. Resolva o erro para enviar.";
+export const EXIT_NEEDS_VALID_QUANTITIES =
+  "Corrija as quantidades marcadas antes de sair.";
 
 export const SAVE_FAILED = "Não foi possível salvar o rascunho. Tente de novo.";
 export const AMOUNT_TOO_LARGE =

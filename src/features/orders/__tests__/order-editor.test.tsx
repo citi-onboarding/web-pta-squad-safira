@@ -88,7 +88,8 @@ function serveProducts(itens: ProductListItem[]) {
 function setup({
   base = order(),
   role = "VENDEDOR" as OrderRole,
-}: { base?: Order; role?: OrderRole } = {}) {
+  saveDelayMs = 10,
+}: { base?: Order; role?: OrderRole; saveDelayMs?: number } = {}) {
   serveOrder(base);
   const onSend = vi.fn();
   const rendered = renderOrder(
@@ -97,7 +98,7 @@ function setup({
       orderId={ORDER_ID}
       role={role}
       onSend={onSend}
-      saveDelayMs={10}
+      saveDelayMs={saveDelayMs}
       searchDelayMs={10}
     />,
   );
@@ -125,10 +126,12 @@ async function addProduct(
   await user.type(field, term);
   await screen.findByRole("table", { name: "Produtos encontrados" });
   const row = resultRow(code);
-  const quantityField = row.getByRole("spinbutton", { name: "Quantidade" });
+  const quantityField = row.getByRole("spinbutton", {
+    name: /^Quantidade de /,
+  });
   await user.clear(quantityField);
   if (quantity !== "") await user.type(quantityField, quantity);
-  await user.click(row.getByRole("button", { name: "Adicionar" }));
+  await user.click(row.getByRole("button", { name: /^Adicionar / }));
 }
 
 describe("order screen header", () => {
@@ -256,16 +259,56 @@ describe("product search", () => {
         within(table).getByRole("columnheader", { name: header }),
       ).toBeInTheDocument();
     }
-    const quantity = within(table).getAllByRole("spinbutton", {
-      name: "Quantidade",
-    })[0];
+    // Each row names its product, so the eight fields and buttons differ.
+    const quantity = within(table).getByRole("spinbutton", {
+      name: "Quantidade de Produto 0",
+    });
     expect(quantity).toHaveAttribute("type", "number");
     expect(quantity).toHaveAttribute("min", "1");
     expect(quantity).toHaveAttribute("step", "1");
     expect(quantity).toHaveValue(1);
     expect(
-      within(table).getAllByRole("button", { name: "Adicionar" }),
-    ).toHaveLength(8);
+      within(table).getByRole("button", { name: "Adicionar Produto 7" }),
+    ).toBeInTheDocument();
+    expect(within(table).getAllByRole("spinbutton")).toHaveLength(8);
+    expect(
+      screen.getByText(
+        "Mostrando 8 de 10 produtos. Refine a busca para ver mais.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("asks to refine the search when the API finds more than the page", async () => {
+    server.use(
+      http.get(`${API_URL}/produtos`, () =>
+        HttpResponse.json({ ...productPage([cabo, disjuntor]), total: 35 }),
+      ),
+    );
+    const { user } = setup();
+
+    await user.type(
+      await screen.findByRole("searchbox", { name: SEARCH_LABEL }),
+      "cabo",
+    );
+
+    expect(
+      await screen.findByText(
+        "Mostrando 2 de 35 produtos. Refine a busca para ver mais.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("does not ask to refine when every product found is shown", async () => {
+    serveProducts(Array.from({ length: 8 }, (_, i) => product(i)));
+    const { user } = setup();
+
+    await user.type(
+      await screen.findByRole("searchbox", { name: SEARCH_LABEL }),
+      "produto",
+    );
+
+    await screen.findByRole("table", { name: "Produtos encontrados" });
+    expect(screen.queryByText(/Refine a busca/)).not.toBeInTheDocument();
   });
 
   it("says when no active product is found", async () => {
@@ -536,6 +579,58 @@ describe("automatic saving", () => {
     expect(puts).toEqual([[{ produtoId: cabo.id, quantidade: 3 }]]);
   });
 
+  it("sends one save at a time and then only the latest change", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    const answers: (() => void)[] = [];
+    const puts: OrderItemLine[][] = [];
+    server.use(
+      http.put(`${API_URL}/pedidos/${ORDER_ID}/itens`, async ({ request }) => {
+        const { itens } = (await request.json()) as { itens: OrderItemLine[] };
+        puts.push(itens);
+        await new Promise<void>((resolve) => {
+          answers.push(resolve);
+        });
+        return HttpResponse.json(
+          savedOrder(
+            base,
+            itens.map((item) => line(cabo, item.quantidade)),
+          ),
+        );
+      }),
+    );
+    const { user } = setup({ base });
+    const field = within(
+      await screen.findByRole("table", { name: "Itens do pedido" }),
+    ).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.clear(field);
+    await user.type(field, "3");
+    await waitFor(() => {
+      expect(puts).toHaveLength(1);
+    });
+    await user.clear(field);
+    await user.type(field, "4");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await user.clear(field);
+    await user.type(field, "5");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    // The first save is still waiting for its answer: nothing else is sent.
+    expect(puts).toHaveLength(1);
+    answers[0]?.();
+    await waitFor(() => {
+      expect(puts).toHaveLength(2);
+    });
+    expect(puts[1]).toEqual([{ produtoId: cabo.id, quantidade: 5 }]);
+    answers[1]?.();
+    const box = screen.getByRole("region", { name: "Resumo do pedido" });
+    await waitFor(() => {
+      expect(within(box).getByText(money(144_950))).toBeInTheDocument();
+    });
+  });
+
   it("shows the status the server returns for an order blocked by credit", async () => {
     const base = order({
       status: "BLOQUEADO_POR_CREDITO",
@@ -776,6 +871,170 @@ describe("order actions", () => {
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/clientes/${CLIENTE_ID}`);
+    });
+  });
+
+  it("does not leave with an invalid quantity: says why and focuses the line", async () => {
+    // The review of PR #20: a product added and, before the save, another
+    // line emptied. Leaving then would drop the added product unsaved.
+    serveProducts([cabo]);
+    const base = order({ itens: [line(disjuntor, 1)] });
+    const puts = servePut(base);
+    const { user, router } = setup({ base, saveDelayMs: 10_000 });
+
+    await addProduct(user, "P9001", "2");
+    const disjuntorField = within(itemsTable()).getByRole("spinbutton", {
+      name: "Quantidade de Disjuntor bipolar 32 A",
+    });
+    await user.clear(disjuntorField);
+    await user.click(
+      screen.getByRole("button", { name: "Salvar rascunho e sair" }),
+    );
+
+    expect(
+      await screen.findByText("Corrija as quantidades marcadas antes de sair."),
+    ).toBeInTheDocument();
+    expect(disjuntorField).toHaveFocus();
+    expect(router.state.location.pathname).toBe("/pedidos/editar");
+    expect(puts).toEqual([]);
+
+    await user.type(disjuntorField, "3");
+    expect(
+      screen.queryByText("Corrija as quantidades marcadas antes de sair."),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Salvar rascunho e sair" }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/pedidos");
+    });
+    expect(puts).toEqual([
+      [
+        { produtoId: disjuntor.id, quantidade: 3 },
+        { produtoId: cabo.id, quantidade: 2 },
+      ],
+    ]);
+  });
+
+  it("saves a pending change before leaving and leaves only after the answer", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    let answer: (() => void) | undefined;
+    const puts: OrderItemLine[][] = [];
+    server.use(
+      http.put(`${API_URL}/pedidos/${ORDER_ID}/itens`, async ({ request }) => {
+        const { itens } = (await request.json()) as { itens: OrderItemLine[] };
+        puts.push(itens);
+        await new Promise<void>((resolve) => {
+          answer = resolve;
+        });
+        return HttpResponse.json(savedOrder(base, [line(cabo, 7)]));
+      }),
+    );
+    const { user, router } = setup({ base, saveDelayMs: 10_000 });
+    const field = within(
+      await screen.findByRole("table", { name: "Itens do pedido" }),
+    ).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.clear(field);
+    await user.type(field, "7");
+    await user.click(
+      screen.getByRole("button", { name: "Salvar rascunho e sair" }),
+    );
+
+    await waitFor(() => {
+      expect(puts).toEqual([[{ produtoId: cabo.id, quantidade: 7 }]]);
+    });
+    expect(router.state.location.pathname).toBe("/pedidos/editar");
+    answer?.();
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/pedidos");
+    });
+  });
+
+  it("stays and shows the error when the save before leaving fails", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    servePut(base, () => HttpResponse.error());
+    const { user, router } = setup({ base, saveDelayMs: 10_000 });
+    const field = within(
+      await screen.findByRole("table", { name: "Itens do pedido" }),
+    ).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.clear(field);
+    await user.type(field, "7");
+    await user.click(
+      screen.getByRole("button", { name: "Salvar rascunho e sair" }),
+    );
+
+    expect(
+      await screen.findByText(
+        "Não foi possível salvar o rascunho. Tente de novo.",
+      ),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/pedidos/editar");
+  });
+
+  it("disables sending while a change waits to be saved", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    servePut(base);
+    const { user } = setup({ base, saveDelayMs: 10_000 });
+    const field = within(
+      await screen.findByRole("table", { name: "Itens do pedido" }),
+    ).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.clear(field);
+    await user.type(field, "3");
+
+    expect(
+      screen.getByRole("button", { name: "Enviar ao ERP" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText("Aguarde o rascunho ser salvo para enviar."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enviar" })).toBeDisabled();
+  });
+
+  it("disables sending after a failed save until it is saved", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    let failed = false;
+    servePut(base, () => {
+      if (failed) return undefined;
+      failed = true;
+      return HttpResponse.error();
+    });
+    const { user } = setup({ base });
+    const field = within(
+      await screen.findByRole("table", { name: "Itens do pedido" }),
+    ).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.clear(field);
+    await user.type(field, "4");
+    await screen.findByText(
+      "Não foi possível salvar o rascunho. Tente de novo.",
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Enviar ao ERP" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText("O rascunho não foi salvo. Resolva o erro para enviar."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enviar" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Enviar ao ERP" }),
+      ).toBeEnabled();
     });
   });
 });

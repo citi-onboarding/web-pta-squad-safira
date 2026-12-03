@@ -49,7 +49,7 @@ See `proposal.md` for the motivation and the scope, and `specs/orders/spec.md` f
 ### Automatic saving
 
 - The screen keeps the lines being edited (product, code, description, unit, quantity as typed). 500 ms after the last change, if every quantity is a whole number from 1 to 9999, it sends the whole list with `PUT /pedidos/<id>/itens`. With an invalid quantity it waits: the server would refuse the list with `QUANTIDADE_INVALIDA`.
-- Only the answer to the latest request is applied, so a slow earlier answer never overwrites a newer one. The answer updates the order in the query cache (status, numbers, save time, prices, and subtotals); the quantities the person is typing stay as typed.
+- One `PUT` at a time (review of PR #20, 2026-12-03): a change made while a save waits for its answer is queued, and a newer change takes the place of the queued one, so the answers arrive in the order the lists were sent and an earlier list never overwrites a newer one on the server. Each answer updates the order in the query cache (status, numbers, save time, prices, and subtotals); the quantities the person is typing stay as typed. Before the review, two `PUT`s could be in flight and the screen applied only the latest answer, which protected the screen but not the order stored on the server.
 - The box values, the line subtotals, and the status come from the answer; the browser never multiplies or subtracts. Until the first answer after adding a product, its price is the one the search showed and its subtotal waits for the server.
 - "Rascunho #<numero> salvo automaticamente às HH:MM" uses the order's `numero` and its `atualizadoEm`, parsed with `parseAbsolute` and shown in Recife time with the shared `formatTime`.
 - One change, one save. The save depends on the order's query key, and the saving effect depends on the save; both keep their identity across renders (the key is memoized by client and order id), so an answer that re-renders the screen does not schedule another save. Found in the developer's manual test against the real API on 2026-12-02: an unstable key made each answer trigger a new `PUT` until the API answered 429.
@@ -78,18 +78,21 @@ The code of the product comes from the line with the `produtoId` of the problem.
 - The prototype shows these messages as toasts. The portal has no toast component; they appear in a `Banner` under the search: information for the summed quantity, error for the invalid quantity and the 50-line limit. A `Banner` is announced to screen readers, as a toast would be.
 - The search field uses the shared `TextField` with the visible label "Buscar produto por código ou descrição" and the same placeholder. The prototype shows only the placeholder under the heading "Adicionar produto"; `DESIGN.md` asks for a visible label.
 - The search waits 300 ms after the last keystroke, as `customer-search.tsx` does, and shows at most 8 of the 20 products the API returns.
+- **The search does not page (PM decision on the review of PR #20, 2026-12-03).** It is an autocomplete, an exception to the rule that every list pages. When the `total` of the products page is larger than the rows shown, it says "Mostrando <shown> de <total> produtos. Refine a busca para ver mais." under the results (not a prototype text).
+- Each result row names its product for screen readers: "Quantidade de <description>" and "Adicionar <description>", as the item table does, so the eight fields and buttons are not eight "Quantidade" and "Adicionar".
 
 ### Credit box and the over-limit case
 
 - "Disponível após o pedido" in red and bold when negative, with the minus sign from `formatMoney`.
 - **Difference from the prototype:** the prototype disables "Enviar ao ERP" when the total is above the available limit. The task keeps it enabled and shows "Acima do limite disponível: o envio será barrado." in an error `Banner`: the server checks the credit at submission and records `BLOQUEADO_POR_CREDITO` for FRONT-16 (US-006, RN-03). The prototype marks this part as pending design.
 - The bar shows the total against the available limit, full and in the error color when the total is above it. It is a new shared component, `UsageBar`, hidden from screen readers, because the numbers are already written next to it.
-- "Enviar ao ERP" is disabled only with no items ("Adicione pelo menos um item para enviar.") or an invalid quantity ("Corrija as quantidades marcadas para enviar."), texts chosen by the developer on 2026-12-01. The same rule applies to "Enviar" in the phone bar.
+- "Enviar ao ERP" is disabled with no items ("Adicione pelo menos um item para enviar.") or an invalid quantity ("Corrija as quantidades marcadas para enviar."), texts chosen by the developer on 2026-12-01. Since the review of PR #20 (2026-12-03) it is also disabled after a failed save ("O rascunho não foi salvo. Resolva o erro para enviar.") and while a change waits to be saved ("Aguarde o rascunho ser salvo para enviar."), so the order handed over is the one on screen. The same rule applies to "Enviar" in the phone bar.
 
 ### Actions
 
 - "Enviar ao ERP" calls `onSend(order)`, the hand-off point FRONT-05 implements. In this change the route passes a function that does nothing yet.
-- "Salvar rascunho e sair" sends pending valid changes, waits for the answer, and goes to `/pedidos` for VENDEDOR and to `/clientes/<id>` for GERENTE, who has no `/pedidos` until FRONT-17.
+- "Salvar rascunho e sair" sends pending changes, waits for the answer, and goes to `/pedidos` for VENDEDOR and to `/clientes/<id>` for GERENTE, who has no `/pedidos` until FRONT-17. When the save fails, the person stays with the save error.
+- **Leaving with an invalid quantity (review of PR #20, 2026-12-03).** The first version left without saving when a quantity was invalid, because the server would refuse the list: a product added less than 500 ms before emptying another line was lost without a word. Now the button does not leave: it says "Corrija as quantidades marcadas antes de sair." under itself (`FieldMessage`, announced) and focuses the first marked quantity on screen. Rejected: saving only the valid lines, because the person would find an order different from the one she left.
 
 ### Phone
 
@@ -127,6 +130,11 @@ Beyond the task's list, and why:
 - `src/features/orders/types/order-lines.ts` (rules of the lines being edited and the save-error texts by code) and `order-messages.ts` (the screen texts).
 - `src/features/orders/__tests__/`: `orders-api.test.ts`, `order-draft-opener.test.tsx`, `order-editor.test.tsx`, the fixtures `order-test-data.ts`, and the render helper `render-order.tsx`.
 - `src/shared/lib/format-time.ts` and `src/shared/components/ui/usage-bar.tsx`, with their tests: the save time "HH:MM" in Recife and the bar of the credit box, shared because they are not specific to orders.
+
+## Hand-off notes (review of PR #20, 2026-12-03)
+
+- **FRONT-05:** `onSend(order)` is enabled only when the lines on screen are saved (no pending change, no failed save), so `order` is the server's answer for what the person sees. The submission must still send exactly what is on screen: if the flow ever enables sending earlier, `onSend` must wait for the save in progress or force one, and send only after it succeeds.
+- **FRONT-06:** the order schemas in `types/orders.ts` are `orderSchema`, `orderItemSchema`, `orderCreditSchema` (the order's credit; there is no `CreditPosition` in `orders`, that name belongs to the `customers` feature), and `orderStatusChangeSchema`, with the types `Order` and `OrderItem`.
 
 ## Risks / Trade-offs
 

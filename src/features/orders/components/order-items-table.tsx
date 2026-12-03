@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { useId } from "react";
+import type { Ref } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/ui/data-table";
@@ -19,6 +20,8 @@ import { NO_ITEMS } from "../types/order-messages";
 import type { OrderItem } from "../types/orders";
 
 type OrderItemsTableProps = {
+  // The section, so the screen can focus a marked quantity.
+  ref?: Ref<HTMLElement>;
   lines: readonly EditableLine[];
   // The lines of the server's latest answer, by product.
   savedItems: ReadonlyMap<string, OrderItem>;
@@ -72,6 +75,7 @@ function subtotalOf(line: EditableLine, saved: OrderItem | undefined) {
 }
 
 export function OrderItemsTable({
+  ref,
   lines,
   savedItems,
   onQuantityChange,
@@ -131,7 +135,11 @@ export function OrderItemsTable({
   ];
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-3">
+    <section
+      ref={ref}
+      aria-labelledby={titleId}
+      className="flex flex-col gap-3"
+    >
       <h2 id={titleId} className="text-title-3 font-semibold">
         {`Itens do pedido (${String(lines.length)}/${String(MAX_LINES)})`}
       </h2>

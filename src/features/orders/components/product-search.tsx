@@ -16,10 +16,13 @@ import {
   NO_ACTIVE_PRODUCT,
   SEARCH_FAILED,
   SEARCH_PRODUCTS,
+  refineSearchMessage,
 } from "../types/order-messages";
 import type { ProductListItem } from "../types/orders";
 
-// The prototype lists at most 8 products; the API answers up to 20.
+// The prototype lists at most 8 products; the API answers up to 20. The
+// search is an autocomplete, so it does not page: when the API finds more,
+// it asks the person to refine the term.
 const MAX_RESULTS = 8;
 
 type ProductSearchProps = {
@@ -90,7 +93,7 @@ export function ProductSearch({
             min={1}
             step={1}
             inputMode="numeric"
-            aria-label="Quantidade"
+            aria-label={`Quantidade de ${row.descricao}`}
             value={quantityOf(row)}
             onChange={(event) => {
               setQuantities((current) => ({
@@ -102,6 +105,7 @@ export function ProductSearch({
           />
           <Button
             variant="secondary"
+            aria-label={`Adicionar ${row.descricao}`}
             onClick={() => {
               add(row);
             }}
@@ -136,13 +140,39 @@ export function ProductSearch({
       ) : search.data.itens.length === 0 ? (
         <p className="text-body text-muted">{NO_ACTIVE_PRODUCT}</p>
       ) : (
-        <DataTable
-          caption="Produtos encontrados"
-          columns={columns}
+        <SearchResults
           rows={search.data.itens.slice(0, MAX_RESULTS)}
-          getRowKey={(row) => row.id}
+          total={search.data.total}
+          columns={columns}
         />
       )}
     </div>
+  );
+}
+
+function SearchResults({
+  rows,
+  total,
+  columns,
+}: {
+  rows: ProductListItem[];
+  // How many active products match the term, on every page.
+  total: number;
+  columns: DataTableColumn<ProductListItem>[];
+}) {
+  return (
+    <>
+      <DataTable
+        caption="Produtos encontrados"
+        columns={columns}
+        rows={rows}
+        getRowKey={(row) => row.id}
+      />
+      {total > rows.length ? (
+        <p className="text-caption text-muted">
+          {refineSearchMessage(rows.length, total)}
+        </p>
+      ) : null}
+    </>
   );
 }

@@ -87,12 +87,22 @@ When the order's status is neither `RASCUNHO` nor `BLOQUEADO_POR_CREDITO`, the s
 
 ### Requirement: Product search
 
-Under "Adicionar produto", a field with the placeholder "Buscar produto por código ou descrição" SHALL search the active products 300 ms after the person stops typing. It SHALL show at most 8 products, each with code, description, unit, and table price (columns "Código", "Produto", "Un", "Preço"), a quantity field labelled "Quantidade" (whole number, minimum 1, starting at 1), and the button "Adicionar". With no product found it SHALL say "Nenhum produto ativo encontrado. Produtos inativos no ERP não aparecem.". An empty field SHALL show no results.
+Under "Adicionar produto", a field with the placeholder "Buscar produto por código ou descrição" SHALL search the active products 300 ms after the person stops typing. It SHALL show at most 8 products, each with code, description, unit, and table price (columns "Código", "Produto", "Un", "Preço"), a quantity field labelled "Quantidade de <description>" (whole number, minimum 1, starting at 1), and a button "Adicionar" labelled "Adicionar <description>" for screen readers. The search is an autocomplete and does not page: when the API finds more active products than the screen shows, it SHALL say "Mostrando <shown> de <total> produtos. Refine a busca para ver mais.". With no product found it SHALL say "Nenhum produto ativo encontrado. Produtos inativos no ERP não aparecem.". An empty field SHALL show no results.
 
 #### Scenario: Search by code or description
 
 - **WHEN** the person types "cabo" and stops for 300 ms
-- **THEN** the portal searches "cabo" once and lists the products found, at most 8, with their quantity fields and "Adicionar"
+- **THEN** the portal searches "cabo" once and lists the products found, at most 8, each with "Quantidade de <description>" and "Adicionar <description>"
+
+#### Scenario: More products than shown
+
+- **WHEN** the API finds 10 active products for the term
+- **THEN** the screen lists 8 and says "Mostrando 8 de 10 produtos. Refine a busca para ver mais."
+
+#### Scenario: Every product shown
+
+- **WHEN** the API finds 8 active products or fewer
+- **THEN** the screen lists them all and does not ask to refine the search
 
 #### Scenario: Nothing found
 
@@ -154,7 +164,7 @@ The screen SHALL list the items under "Itens do pedido (<n>/50)" with the column
 
 ### Requirement: Automatic saving with the server's numbers
 
-Every change of the items SHALL be saved to the API after a short pause, without a save button, as long as every quantity is a whole number from 1 to 9999. The client box values, the order total, the line subtotals, the order status, and the save time SHALL come from the API's latest answer; the portal MUST NOT compute them. An order blocked by credit SHALL open for editing like a draft, and after a change SHALL show the status the API returns.
+Every change of the items SHALL be saved to the API after a short pause, without a save button, as long as every quantity is a whole number from 1 to 9999. The portal SHALL send one save at a time: a change made while a save waits for its answer SHALL be sent after that answer, and only the latest such change. The client box values, the order total, the line subtotals, the order status, and the save time SHALL come from the API's latest answer; the portal MUST NOT compute them. An order blocked by credit SHALL open for editing like a draft, and after a change SHALL show the status the API returns.
 
 #### Scenario: Change saved
 
@@ -165,6 +175,11 @@ Every change of the items SHALL be saved to the API after a short pause, without
 
 - **WHEN** the person changes one quantity once and the API answers
 - **THEN** the portal sends exactly one `PUT` for that change, and sends no other while the person changes nothing
+
+#### Scenario: One save at a time
+
+- **WHEN** a save waits for the API's answer and the person changes the quantity to 4 and then to 5
+- **THEN** the portal sends nothing else until the answer arrives, and then sends only the list with 5
 
 #### Scenario: Invalid quantity is not saved
 
@@ -221,7 +236,7 @@ A box SHALL show "Cliente" with the company name and code, "Limite disponível",
 
 ### Requirement: Order actions
 
-The screen SHALL offer "Enviar ao ERP" and "Salvar rascunho e sair". "Enviar ao ERP" SHALL be disabled only when the order has no items, with "Adicione pelo menos um item para enviar." next to it, or when a quantity is invalid, with "Corrija as quantidades marcadas para enviar." next to it. Pressing it SHALL hand the order over to the submission flow. "Salvar rascunho e sair" SHALL save pending changes and go to `/pedidos` for a salesperson and to the client's profile for the sales manager.
+The screen SHALL offer "Enviar ao ERP" and "Salvar rascunho e sair". "Enviar ao ERP" SHALL be disabled only when the order has no items, with "Adicione pelo menos um item para enviar." next to it; when a quantity is invalid, with "Corrija as quantidades marcadas para enviar." next to it; when the last save failed, with "O rascunho não foi salvo. Resolva o erro para enviar." next to it; or while a change is not saved yet, with "Aguarde o rascunho ser salvo para enviar." next to it. Pressing it SHALL hand the saved order over to the submission flow. "Salvar rascunho e sair" SHALL save pending changes, wait for the answer, and then go to `/pedidos` for a salesperson and to the client's profile for the sales manager; when the save fails, the person SHALL stay on the screen with the save error. With an invalid quantity, "Salvar rascunho e sair" MUST NOT leave: the screen SHALL say "Corrija as quantidades marcadas antes de sair." under the button and move the focus to the first marked quantity.
 
 #### Scenario: No items
 
@@ -233,6 +248,16 @@ The screen SHALL offer "Enviar ao ERP" and "Salvar rascunho e sair". "Enviar ao 
 - **WHEN** a line has an invalid quantity
 - **THEN** "Enviar ao ERP" is disabled and "Corrija as quantidades marcadas para enviar." is shown next to it
 
+#### Scenario: Change not saved yet
+
+- **WHEN** the person changed a quantity and the portal has not had the API's answer for it yet
+- **THEN** "Enviar ao ERP" is disabled and "Aguarde o rascunho ser salvo para enviar." is shown next to it
+
+#### Scenario: Save failed
+
+- **WHEN** the last save failed
+- **THEN** "Enviar ao ERP" is disabled and "O rascunho não foi salvo. Resolva o erro para enviar." is shown next to it, until a save succeeds
+
 #### Scenario: Send hands over
 
 - **WHEN** the order has valid items and the person presses "Enviar ao ERP"
@@ -240,8 +265,18 @@ The screen SHALL offer "Enviar ao ERP" and "Salvar rascunho e sair". "Enviar ao 
 
 #### Scenario: Salesperson saves and leaves
 
-- **WHEN** a salesperson presses "Salvar rascunho e sair"
-- **THEN** pending changes are saved and the portal goes to `/pedidos`
+- **WHEN** a salesperson with a pending valid change presses "Salvar rascunho e sair"
+- **THEN** the portal sends the change, waits for the answer, and only then goes to `/pedidos`
+
+#### Scenario: Save before leaving fails
+
+- **WHEN** the person presses "Salvar rascunho e sair" and the save fails
+- **THEN** the portal stays on the screen and shows the save error
+
+#### Scenario: Leaving with an invalid quantity
+
+- **WHEN** the person adds a product, empties another line's quantity before the save, and presses "Salvar rascunho e sair"
+- **THEN** the portal stays on the screen without sending the items, says "Corrija as quantidades marcadas antes de sair." under the button, and focuses the empty quantity; once corrected, "Salvar rascunho e sair" saves both lines and leaves
 
 #### Scenario: Sales manager saves and leaves
 

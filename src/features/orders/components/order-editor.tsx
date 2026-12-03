@@ -33,12 +33,15 @@ import {
 } from "../types/order-lines";
 import type { EditableLine, Feedback, SaveError } from "../types/order-lines";
 import {
+  EXIT_NEEDS_VALID_QUANTITIES,
   LOADING_ORDER,
   LOAD_FAILED,
   ORDER_NOT_EDITABLE,
   ORDER_NOT_FOUND,
   SEND_NEEDS_ITEMS,
+  SEND_NEEDS_SAVE,
   SEND_NEEDS_VALID_QUANTITIES,
+  SEND_WAITS_FOR_SAVE,
   savedAtMessage,
 } from "../types/order-messages";
 import type { Order, ProductListItem } from "../types/orders";
@@ -53,7 +56,9 @@ type OrderEditorProps = {
   client: ApiClient;
   orderId: string;
   role: OrderRole;
-  // The hand-off to the submission flow, which FRONT-05 implements.
+  // The hand-off to the submission flow, which FRONT-05 implements. It is
+  // only enabled once the lines on screen are saved, so `order` is what the
+  // person sees.
   onSend: (order: Order) => void;
   // Pause after the last change before saving.
   saveDelayMs?: number;
@@ -163,39 +168,69 @@ function OrderAssembly({
     linesFromOrder(order),
   );
   const [changes, setChanges] = useState(0);
+  // The number of the latest change the server has saved.
+  const [savedChange, setSavedChange] = useState(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [saveError, setSaveError] = useState<SaveError | null>(null);
   const [exiting, setExiting] = useState(false);
-  // Every change gets a number; the save of the latest one wins.
+  const [exitBlocked, setExitBlocked] = useState(false);
+  const itemsRef = useRef<HTMLElement>(null);
+  // Every change gets a number, so the screen knows what is saved.
   const changeNumber = useRef(0);
-  const savedChange = useRef(0);
-  const latestRequest = useRef(0);
+  // One save at a time, so the answers come back in order: a change made
+  // while a save waits for its answer is queued, and a newer change takes
+  // the place of the queued one.
+  const inFlight = useRef<Promise<boolean> | null>(null);
+  const queued = useRef<{
+    snapshot: readonly EditableLine[];
+    change: number;
+  } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const { mutateAsync } = useMutation({
     mutationFn: (snapshot: readonly EditableLine[]) =>
       saveOrderItems(client, order.id, toItemLines(snapshot)),
   });
 
-  const save = useCallback(
+  const send = useCallback(
     async (snapshot: readonly EditableLine[], change: number) => {
-      const request = ++latestRequest.current;
       try {
         const saved = await mutateAsync(snapshot);
-        if (request === latestRequest.current) {
-          // The status, the numbers, and the save time come from here.
-          queryClient.setQueryData(queryKey, saved);
-          savedChange.current = change;
-          setSaveError(null);
-        }
+        // The status, the numbers, and the save time come from here.
+        queryClient.setQueryData(queryKey, saved);
+        setSavedChange(change);
+        setSaveError(null);
         return true;
       } catch (error) {
-        if (request === latestRequest.current) {
-          setSaveError(saveErrorFor(error, snapshot));
-        }
+        setSaveError(saveErrorFor(error, snapshot));
         return false;
       }
     },
     [mutateAsync, queryClient, queryKey],
+  );
+
+  // Resolves once this change, or a newer one, has an answer: true when the
+  // last answer saved it.
+  const save = useCallback(
+    async (snapshot: readonly EditableLine[], change: number) => {
+      queued.current = { snapshot, change };
+      let saved = true;
+      for (;;) {
+        if (inFlight.current !== null) {
+          saved = await inFlight.current;
+          continue;
+        }
+        const next = queued.current;
+        if (next === null) {
+          return saved;
+        }
+        queued.current = null;
+        const request = send(next.snapshot, next.change);
+        inFlight.current = request;
+        saved = await request;
+        inFlight.current = null;
+      }
+    },
+    [send],
   );
 
   const allValid = lines.every((line) => isValidLineQuantity(line.quantidade));
@@ -220,6 +255,9 @@ function OrderAssembly({
     changeNumber.current += 1;
     setLines(next);
     setChanges((count) => count + 1);
+    if (next.every((line) => isValidLineQuantity(line.quantidade))) {
+      setExitBlocked(false);
+    }
   }
 
   function add(product: ProductListItem, quantity: string) {
@@ -232,11 +270,29 @@ function OrderAssembly({
   }
 
   async function exit() {
+    // The server would refuse the list, and leaving would drop every change
+    // not saved yet: the person stays and fixes the marked quantity first.
+    if (!allValid) {
+      setExitBlocked(true);
+      const marked = Array.from(
+        itemsRef.current?.querySelectorAll<HTMLInputElement>(
+          'input[aria-invalid="true"]',
+        ) ?? [],
+      );
+      // The table and the phone cards both exist; focus the one on screen.
+      (
+        marked.find(
+          (input) =>
+            typeof input.checkVisibility !== "function" ||
+            input.checkVisibility(),
+        ) ?? marked[0]
+      )?.focus();
+      return;
+    }
     setExiting(true);
     clearTimeout(timer.current);
-    const pending = changeNumber.current !== savedChange.current;
-    const saved =
-      !pending || !allValid || (await save(lines, changeNumber.current));
+    const pending = changeNumber.current !== savedChange;
+    const saved = !pending || (await save(lines, changeNumber.current));
     if (!saved) {
       setExiting(false);
       return;
@@ -247,12 +303,18 @@ function OrderAssembly({
     );
   }
 
+  // FRONT-05 sends the saved order: sending waits while the lines on screen
+  // differ from the server's.
   const sendBlockedBy =
     lines.length === 0
       ? SEND_NEEDS_ITEMS
-      : allValid
-        ? null
-        : SEND_NEEDS_VALID_QUANTITIES;
+      : !allValid
+        ? SEND_NEEDS_VALID_QUANTITIES
+        : saveError
+          ? SEND_NEEDS_SAVE
+          : changes !== savedChange
+            ? SEND_WAITS_FOR_SAVE
+            : null;
   const savedItems = new Map(order.itens.map((item) => [item.produtoId, item]));
   const title = `Novo pedido · ${order.cliente.razaoSocial}`;
 
@@ -310,6 +372,7 @@ function OrderAssembly({
           </section>
 
           <OrderItemsTable
+            ref={itemsRef}
             lines={lines}
             savedItems={savedItems}
             onQuantityChange={(produtoId, quantity) => {
@@ -336,6 +399,9 @@ function OrderAssembly({
             }}
             onExit={() => void exit()}
             exiting={exiting}
+            exitBlockedBy={
+              exitBlocked && !allValid ? EXIT_NEEDS_VALID_QUANTITIES : null
+            }
           />
         </div>
       </div>
