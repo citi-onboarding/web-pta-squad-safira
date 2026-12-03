@@ -41,4 +41,6 @@
 - [ ] 5.5 Check by hand with the back end running: menu on a long page, the five pages, searches with mistakes, a profile and back, and 390 px.
 - [x] 5.6 Write `docs/changes/update-navigation-and-client-search.md` (the index of `docs/changes/README.md` is updated after merge).
 - [ ] 5.7 Note in the pull request that, when archiving, the `customers` request per term and "Refine a busca" leave the `add-customer-list-and-profile` spec.
-- [ ] 5.8 Run `/citi-code-review` and `/code-review` and fix what they find, test first.
+- [x] 5.8 Run `citi-review-change` and `/code-review` and fix what they find, test first.
+- [x] 5.9 Replace the client names and CNPJs taken from the DistriLux spreadsheet with invented ones in tests, specs and docs, and rewrite the branch's local commits before the first push (squad rule: no real client data in the repository).
+- [x] 5.10 Review fixes, tests first: the field follows the address on browser back and keeps a term typed before a page change; punctuation alone finds nobody; "S.A." written one way; pages that do not add up load again once; a failed reload keeps the list; a portfolio too large has its own message without "Tentar de novo"; `paginate` without positions; keyboard, profile-from-top and back-between-pages browser tests; the missing scenarios; a note in the FRONT-03 change summary.

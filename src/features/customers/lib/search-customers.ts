@@ -15,28 +15,44 @@ function byName(a: CustomerListItem, b: CustomerListItem) {
 
 // "C0059", "c005": letters then digits, like the ERP codes.
 const CODE = /^[a-z]{1,2}\d+$/i;
-// Only digits and CNPJ punctuation: a CNPJ, or the digits of a code.
-const DIGITS_ONLY = /^[\d./\-\s]+$/;
+// Only digits and CNPJ punctuation, with at least one digit: a CNPJ, or the
+// digits of a code.
+const DIGITS_ONLY = /^(?=.*\d)[\d./\-\s]+$/;
 // Fewer digits than this match too many CNPJs to mean one (prototype 3.2).
 const MIN_CNPJ_DIGITS = 3;
+// "S.A.", "S/A", "S. A." and "SA" are the same company type.
+const SOCIEDADE_ANONIMA = /\bs\s*[./]\s*a\b\.?/g;
 
 // How far a name may be from the term and still be listed (0 is equal, 1 is
-// anything). Tuned with the 122 clients of the system in the tests: low
-// enough that "xyzwq" lists nothing, high enough for a wrong or missing
-// letter in each word.
+// anything). Tuned with the 122 clients of the tests: low enough that
+// "xyzwq" lists nothing, high enough for a wrong or missing letter in each
+// word.
 const THRESHOLD = 0.35;
 
-function fold(text: string) {
-  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+// Accents and letter case ignored, and "S.A." written one way.
+function normalize(text: string) {
+  return text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(SOCIEDADE_ANONIMA, "sa");
 }
 
 export function createCustomerSearch(
   customers: readonly CustomerListItem[],
 ): (term: string) => CustomerListItem[] {
   const inNameOrder = [...customers].sort(byName);
+  const normalizedName = new Map(
+    inNameOrder.map((customer) => [customer, normalize(customer.razaoSocial)]),
+  );
   const names = new Fuse(inNameOrder, {
-    keys: ["razaoSocial"],
-    ignoreDiacritics: true,
+    keys: [
+      {
+        name: "razaoSocial",
+        getFn: (customer) =>
+          normalizedName.get(customer) ?? normalize(customer.razaoSocial),
+      },
+    ],
     // The word may be anywhere in the name ("jaçanã" in "Comercial Jaçanã").
     ignoreLocation: true,
     includeScore: true,
@@ -72,14 +88,19 @@ export function createCustomerSearch(
       return [...new Set([...byCode, ...byCnpj])];
     }
 
+    const normalized = normalize(term);
+    // Punctuation alone ("-", "/") says nothing about a client.
+    if (!/[\p{L}\p{N}]/u.test(normalized)) {
+      return [];
+    }
+
     // Names that contain the term as typed come first, in name order; then
     // the ones that only resemble it, closest first.
-    const folded = fold(term);
     const containing = inNameOrder.filter((customer) =>
-      fold(customer.razaoSocial).includes(folded),
+      normalizedName.get(customer)?.includes(normalized),
     );
     const resembling = names
-      .search(term)
+      .search(normalized)
       .map((result) => result.item)
       .filter((customer) => !containing.includes(customer));
     return [...containing, ...resembling];

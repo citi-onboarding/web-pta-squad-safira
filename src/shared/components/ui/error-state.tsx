@@ -7,7 +7,8 @@ import { Button } from "./button";
 type ErrorStateProps = {
   // What happened and what to do, without technical codes.
   message: string;
-  onRetry: () => void;
+  // Left out when trying again cannot help.
+  onRetry?: () => void;
   className?: string;
 };
 
@@ -26,10 +27,12 @@ export function ErrorState({ message, onRetry, className }: ErrorStateProps) {
         <CircleAlert aria-hidden="true" className="mt-1 size-4 shrink-0" />
         {message}
       </p>
-      <Button variant="secondary" onClick={onRetry} className="mt-3">
-        <RefreshCw aria-hidden="true" />
-        Tentar de novo
-      </Button>
+      {onRetry ? (
+        <Button variant="secondary" onClick={onRetry} className="mt-3">
+          <RefreshCw aria-hidden="true" />
+          Tentar de novo
+        </Button>
+      ) : null}
     </div>
   );
 }

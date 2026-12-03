@@ -3,9 +3,6 @@ export type Paged<Item> = {
   // The page shown, after moving an out-of-range request into range.
   page: number;
   pageCount: number;
-  // Positions of the first and last items shown, counted from 1; 0 when empty.
-  first: number;
-  last: number;
   total: number;
 };
 
@@ -23,14 +20,7 @@ export function paginate<Item>(
   const start = (page - 1) * pageSize;
   const pageItems = items.slice(start, start + pageSize);
 
-  return {
-    items: pageItems,
-    page,
-    pageCount,
-    first: pageItems.length === 0 ? 0 : start + 1,
-    last: start + pageItems.length,
-    total,
-  };
+  return { items: pageItems, page, pageCount, total };
 }
 
 // The page number kept in the address (`?pagina=`). Anything other than a

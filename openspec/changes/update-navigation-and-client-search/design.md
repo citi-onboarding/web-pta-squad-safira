@@ -22,7 +22,7 @@ From `md` (768 px) up, the header is `sticky top-0` and the side menu is `sticky
 
 ### D2. Whole portfolio in the browser
 
-`getCustomerPortfolio` asks for page 1, reads `total` and `tamanhoPagina`, then asks for the other pages in parallel and joins the items, removing repeated ids (a synchronization between two requests could move a client from one page to another). Any failed page fails the whole query: a partial list would read as "client not found". More than 50 pages (3,000 clients, 25 times today) is refused after the first request with an error, instead of firing hundreds of requests: past that the search belongs on the server. The query key is `["customers", "portfolio"]`; the term and the page are not part of it, so typing and paging never ask the API again. The session filter of the server (RN-08) still decides which clients arrive.
+`getCustomerPortfolio` asks for page 1, reads `total` and `tamanhoPagina`, then asks for the other pages in parallel and joins the items, removing repeated ids (a synchronization between two requests could move a client from one page to another). Any failed page fails the whole query: a partial list would read as "client not found". A synchronization can also remove or add a client between two requests, so another one shifts out of every page: when the pages do not add up to the `total` (or report different totals), the load is done again once, and fails if it still does not add up. More than 50 pages (3,000 clients, 25 times today) is refused after the first request with its own message and no "Tentar de novo", instead of firing hundreds of requests: past that the search belongs on the server. A reload that fails while a list is on the screen keeps the list; the error state is only for a list that never loaded. The query key is `["customers", "portfolio"]`; the term and the page are not part of it, so typing and paging never ask the API again. The session filter of the server (RN-08) still decides which clients arrive.
 
 - Rejected: a new endpoint or a larger page size in the API. Changes the contract and the back-end repository, for the same result.
 - Rejected: Fuse.js in the back end. Keeps one page per request, but the squad manager asked for the search in the front, it needs a back-end pull request, and Fuse would still load the whole portfolio in memory on the server.
@@ -30,12 +30,13 @@ From `md` (768 px) up, the header is `sticky top-0` and the side menu is `sticky
 
 ### D3. Matching rules
 
-A pure function `searchCustomers(index, term)` in `features/customers/lib`:
+`createCustomerSearch(customers)` in `features/customers/lib` builds the index once and returns a function of the term:
 
 1. Trim the term. Empty: every client in company name order (Portuguese collation, like the API).
-2. A term that looks like a code (`/^[a-z]{0,2}\d+$/i`): only clients whose code contains it, ignoring case.
-3. A term made only of digits and `.`, `/`, `-`, with at least 3 digits: only clients whose CNPJ digits contain the term's digits.
-4. Otherwise: the names that contain the term as typed (accents and case ignored) in name order, then Fuse.js over `razaoSocial` only, closest first: `ignoreDiacritics`, `ignoreLocation` (the word may be anywhere in the name), `useTokenSearch` with `tokenMatch: "all"` (each word is matched on its own, so the order does not matter and every word must be found, narrowing the list) and `threshold` 0.35. The values were tuned in Green against the 122 clients: 0.4 brought "Serviços Elétricos Mar Azul" for "eletrica ventani"; `tokenMatch: "any"` listed 42 clients for "elétrica bom retiro". With "all", "laranjal ltda" lists only the Ltda, so the spec scenario "Closest names first" became "Each word narrows the list".
+2. A term that looks like a code (one or two letters and digits, `/^[a-z]{1,2}\d+$/i`): only clients whose code contains it, ignoring case.
+3. A term made only of digits and `.`, `/`, `-`, with at least one digit: the clients whose code contains the digits and, from 3 digits, those whose CNPJ digits contain them ("0059" finds C0059).
+4. A term without letters or digits ("-", "/"): no client.
+5. Otherwise: the names that contain the term as typed (accents and case ignored) in name order, then Fuse.js over `razaoSocial` only, closest first: `ignoreDiacritics`, `ignoreLocation` (the word may be anywhere in the name), `useTokenSearch` with `tokenMatch: "all"` (each word is matched on its own, so the order does not matter and every word must be found, narrowing the list) and `threshold` 0.35. The term and the names are compared after removing accents and letter case and writing "S.A.", "S/A" and "SA" one way, so "S.A." is not split into the words "s" and "a". The values were tuned against the 122 clients of the tests: `threshold` 0.4 listed 25 clients for "peroa" (Peroba with a missing letter) where 0.35 lists one; `tokenMatch: "any"` listed 41 clients for "elétrica bom retiro" where "all" lists one. With "all", "laranjal ltda" lists only the Ltda, so the spec scenario "Closest names first" became "Each word narrows the list".
 
 The Fuse index is built once per loaded portfolio (`useMemo`). Code and CNPJ never go through Fuse, so a wrong digit never lists another company (dossier: several clients differ only by "Ltda"/"ME").
 
