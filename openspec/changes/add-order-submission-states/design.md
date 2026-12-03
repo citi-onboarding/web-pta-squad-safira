@@ -29,6 +29,7 @@ FRONT-04 (`add-new-order-screen`, merged in `develop`, not archived yet) left "E
 - **Unbilled orders line.** The order box shows "− Pedidos enviados não faturados" above "Limite disponível", which already deducts it; the profile adds it to the sum and to the share of the limit used.
 - **Entry point and texts from FRONT-04.** The flow plugs into `OrderEditor`'s `onSend(order)`, which the route passes as an empty function today, and every new text goes to `types/order-messages.ts`, as the FRONT-04 hand-off asks.
 - **Credit block without a screen of its own.** The prototype leaves the order above the limit to the team (US-006, US-008). The card answers it: a banner following `DESIGN.md` with the limit, the total, and the excess, and no "Encaminhar ao financeiro" until FRONT-16. The server records `BLOQUEADO_POR_CREDITO`, which stays editable.
+- **No `submit-order-button.tsx`.** The card lists it, but the send buttons already exist in the order box ("Enviar ao ERP") and in the phone bar ("Enviar"); both call the same submission hook instead of a third button. The card's `order-totals.tsx` is `order-summary.tsx` in the code.
 - **The modal does not close while the confirmation runs**, using the existing `Modal` behavior (RN-07).
 
 ## Risks / Trade-offs

@@ -10,6 +10,7 @@ import { formatMoney } from "@/shared/lib/format-money";
 import {
   OVER_LIMIT,
   RECALCULATED,
+  SEND_TO_ERP,
   SENDING,
   UNBILLED_ORDERS,
 } from "../types/order-messages";
@@ -101,7 +102,7 @@ export function OrderSummary({
           loading={sending}
           onClick={onSend}
         >
-          {sending ? SENDING : "Enviar ao ERP"}
+          {sending ? SENDING : SEND_TO_ERP}
         </Button>
         {sending || sendBlockedBy === null ? null : (
           <p className="text-caption text-muted">{sendBlockedBy}</p>

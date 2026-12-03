@@ -66,6 +66,7 @@ export function savedAtMessage(numero: number, time: string): string {
 }
 
 // FRONT-05: sending the order to the ERP (BACK-08).
+export const SEND_TO_ERP = "Enviar ao ERP";
 export const SENDING = "Enviando ao ERP…";
 export const DO_NOT_CLOSE =
   "Não feche nem recarregue: o envio continua e não cria pedido em dobro.";

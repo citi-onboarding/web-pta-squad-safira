@@ -466,12 +466,7 @@ function OrderAssembly({
       />
 
       <PriceChangeModal
-        problem={
-          submission.outcome?.kind === "refused" &&
-          submission.outcome.problem.codigo === "PRECOS_MUDARAM"
-            ? submission.outcome.problem
-            : null
-        }
+        problem={submission.pricesChanged}
         sending={submission.sending}
         onConfirm={(totalConfirmadoCentavos) =>
           void submission.submit({ totalConfirmadoCentavos })

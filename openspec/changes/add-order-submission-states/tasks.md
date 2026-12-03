@@ -16,11 +16,11 @@
 - [x] 3.1 Implement the submission schemas, `api/submit-order.ts`, and the polling query options.
 - [x] 3.2 Implement the send button, the outcome messages, the price dialog, and the locked items in the order screen.
 - [x] 3.3 Implement `/pedidos/:id`, its role access, and the unbilled orders line in the profile and the order box.
-- [x] 3.4 Run the tests until they pass; record the result. 2026-12-03, Node 22.23: typecheck and lint clean; `pnpm exec vitest run` 70 files, 580 tests passed; `playwright test` 83 passed, including the 4 of `e2e/order-submission.spec.ts` (axe with no violations and no horizontal scroll, desktop and 390 px). The saving effect of FRONT-04 was not changed: the lock disables the fields, so no change reaches it.
+- [x] 3.4 Run the tests until they pass; record the result. 2026-12-03, Node 22.23: typecheck and lint clean; `pnpm exec vitest run` 67 files, 580 tests passed; `playwright test` 83 passed, including the 4 of `e2e/order-submission.spec.ts` (axe with no violations and no horizontal scroll, desktop and 390 px). The saving effect of FRONT-04 was not changed: the lock disables the fields, so no change reaches it.
 
 ## 4. Refactor
 
-- [ ] 4.1 Review names, duplication, and the components against `DESIGN.md`; run the tests again.
+- [x] 4.1 Review names, duplication, and the components against `DESIGN.md`; run the tests again. 2026-12-03: the submission hook now gives the price dialog its refusal (`pricesChanged`), instead of the order screen and the order page choosing it each; "Enviar ao ERP" moved to `order-messages.ts` with the other texts. Against `DESIGN.md`: red (Pitanga) only on the refusals and the send error, the sending state and the notices as information, the disabled send button always with its reason, and only shared components and semantic tokens. Typecheck and lint clean; `pnpm exec vitest run` 67 files, 580 tests passed.
 
 ## 5. Consolidation
 

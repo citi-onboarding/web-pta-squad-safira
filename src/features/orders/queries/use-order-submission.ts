@@ -90,7 +90,13 @@ export function useOrderSubmission({
     void readAgain();
   }
 
-  return { submit, sending: isPending, outcome, dismiss };
+  // The refusal the price dialog shows; null when there is none.
+  const pricesChanged =
+    outcome?.kind === "refused" && outcome.problem.codigo === "PRECOS_MUDARAM"
+      ? outcome.problem
+      : null;
+
+  return { submit, sending: isPending, outcome, pricesChanged, dismiss };
 }
 
 // Calls `onSent` when an order the screen saw in ENVIANDO reaches the ERP.
