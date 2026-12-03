@@ -151,7 +151,7 @@ describe("sending an order to the ERP", () => {
     expect(
       screen.getByRole("button", { name: "Salvar rascunho e sair" }),
     ).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Enviar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Enviando…" })).toBeDisabled();
 
     answer.open();
     await waitFor(() => {
@@ -192,6 +192,56 @@ describe("sending an order to the ERP", () => {
     expect(
       screen.queryByText("Não foi possível enviar o pedido. Tente de novo."),
     ).not.toBeInTheDocument();
+  });
+
+  it("sends one request on a double click", async () => {
+    serveOrders(draft);
+    const answer = gate();
+    const bodies = serveSubmit(async () => {
+      await answer.closed;
+      return HttpResponse.json(sent);
+    });
+    const { user, router } = renderEditor();
+
+    await user.dblClick(
+      await screen.findByRole("button", { name: "Enviar ao ERP" }),
+    );
+    answer.open();
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/pedidos/${ORDER_ID}`);
+    });
+    expect(bodies).toEqual([{}]);
+  });
+
+  it("says the send could not be confirmed when reading the order again also fails", async () => {
+    let reads = 0;
+    server.use(
+      http.get(`${API_URL}/pedidos/${ORDER_ID}`, () => {
+        reads += 1;
+        return reads === 1
+          ? HttpResponse.json(draft)
+          : HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    const bodies = serveSubmit((attempt) =>
+      attempt === 1 ? HttpResponse.error() : HttpResponse.json(sent),
+    );
+    const { user, router } = renderEditor();
+
+    await pressSend(user);
+
+    expect(
+      await screen.findByText(
+        "Não foi possível confirmar o envio agora. “Tentar de novo” confere no ERP antes de enviar e não duplica.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/pedidos/${ORDER_ID}`);
+    });
+    expect(bodies).toEqual([{}, {}]);
   });
 
   it("says it could not send when the order is still editable after a failure without a code", async () => {
@@ -530,6 +580,59 @@ describe("order being sent", () => {
     });
   });
 
+  it("goes to the order page once when a retry answer and the status change arrive together", async () => {
+    let posted = false;
+    server.use(
+      http.get(`${API_URL}/pedidos/${ORDER_ID}`, () =>
+        HttpResponse.json(posted ? sent : sendingOrder(minutesAgo(4))),
+      ),
+    );
+    serveSubmit(() => {
+      posted = true;
+      return HttpResponse.json(sent);
+    });
+    const { user, router } = renderEditor();
+    const pushes: string[] = [];
+    router.subscribe((state) => {
+      if (
+        state.historyAction === "PUSH" &&
+        !pushes.includes(state.location.key)
+      ) {
+        pushes.push(state.location.key);
+      }
+    });
+
+    await user.click(
+      await screen.findByRole("button", { name: "Tentar de novo" }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/pedidos/${ORDER_ID}`);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(pushes).toHaveLength(1);
+  });
+
+  it("counts the 3 minutes by date, whatever order the history comes in", async () => {
+    serveOrders(
+      order({
+        itens: [line(cabo, 2)],
+        status: "ENVIANDO",
+        historico: [
+          statusChange("ENVIANDO", minutesAgo(10)),
+          statusChange("ERRO_DE_ENVIO", minutesAgo(2), "ENVIANDO"),
+          statusChange("ENVIANDO", minutesAgo(1), "ERRO_DE_ENVIO"),
+        ],
+      }),
+    );
+    renderEditor();
+
+    expect(await screen.findByText(DO_NOT_CLOSE)).toBeInTheDocument();
+    expect(
+      screen.queryByText("O envio está demorando."),
+    ).not.toBeInTheDocument();
+  });
+
   it("counts the 3 minutes from the latest change to ENVIANDO in the history", async () => {
     serveOrders(
       sendingOrder(minutesAgo(1), [
@@ -581,6 +684,9 @@ describe("send error and retry", () => {
     expect(
       screen.getByRole("button", { name: "Enviar ao ERP" }),
     ).toBeDisabled();
+    expect(
+      screen.getByText("Use “Tentar de novo” para reenviar o pedido."),
+    ).toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(puts).toEqual([]);
   });

@@ -210,5 +210,13 @@ describe("order page", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Pedido #12" }),
     ).toBeInTheDocument();
+    // The notice is shown once: the address no longer carries it, so a
+    // reload or the browser history does not show it again.
+    await waitFor(() => {
+      expect(router.state.location.state).toBeNull();
+    });
+    expect(
+      screen.getByText("Pedido enviado ao ERP: nº P-1001"),
+    ).toBeInTheDocument();
   });
 });
