@@ -132,9 +132,13 @@ export const submissionProblemSchema = z.discriminatedUnion("codigo", [
   z.object({
     ...submissionProblemBase,
     codigo: z.literal("CREDITO_INSUFICIENTE"),
-    credito: orderCreditSchema,
+    // Only the available limit is shown, so the other credit fields may be
+    // missing without hiding why the order was blocked.
+    credito: orderCreditSchema
+      .partial()
+      .required({ limiteDisponivelCentavos: true }),
     totalCentavos: z.int().min(0),
-    excedenteCentavos: z.int().positive(),
+    excedenteCentavos: z.int().min(0),
   }),
   z.object({
     ...submissionProblemBase,

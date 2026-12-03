@@ -15,7 +15,6 @@ import { POLL_INTERVAL_MS, orderQueryOptions } from "../queries/orders-query";
 import {
   useOrderSubmission,
   useSendFinished,
-  useSendingTooLong,
 } from "../queries/use-order-submission";
 import { isEditable } from "../types/order-lines";
 import {
@@ -29,8 +28,7 @@ import {
   orderPageTitle,
 } from "../types/order-messages";
 import type { Order } from "../types/orders";
-import { PriceChangeModal } from "./price-change-modal";
-import { SubmissionBanner } from "./submission-banner";
+import { SubmissionPanel } from "./submission-panel";
 
 type OrderDetailProps = {
   client: ApiClient;
@@ -110,7 +108,6 @@ function OrderDetailContent({
   pollIntervalMs,
 }: OrderDetailContentProps) {
   const submission = useOrderSubmission({ client, order, onSent });
-  const tooLong = useSendingTooLong(order, pollIntervalMs);
 
   return (
     <div className="flex flex-col gap-6">
@@ -143,12 +140,11 @@ function OrderDetailContent({
 
       {notice === undefined ? null : <Banner tone="info">{notice}</Banner>}
 
-      <SubmissionBanner
+      <SubmissionPanel
+        client={client}
         order={order}
-        outcome={submission.outcome}
-        sending={submission.sending}
-        tooLong={tooLong}
-        onRetry={() => void submission.submit()}
+        submission={submission}
+        pollIntervalMs={pollIntervalMs}
       />
 
       {isEditable(order.status) ? (
@@ -160,15 +156,6 @@ function OrderDetailContent({
           {KEEP_BUILDING}
         </ButtonLink>
       ) : null}
-
-      <PriceChangeModal
-        problem={submission.pricesChanged}
-        sending={submission.sending}
-        onConfirm={(totalConfirmadoCentavos) =>
-          void submission.submit({ totalConfirmadoCentavos })
-        }
-        onBack={submission.dismiss}
-      />
     </div>
   );
 }

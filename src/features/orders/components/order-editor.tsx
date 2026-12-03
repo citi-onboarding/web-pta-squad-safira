@@ -26,7 +26,6 @@ import { POLL_INTERVAL_MS, orderQueryOptions } from "../queries/orders-query";
 import {
   useOrderSubmission,
   useSendFinished,
-  useSendingTooLong,
 } from "../queries/use-order-submission";
 import {
   addProduct,
@@ -57,9 +56,8 @@ import { isLockedBySubmission } from "../types/submission";
 import { OrderItemsTable } from "./order-items-table";
 import { OrderPhoneBar } from "./order-phone-bar";
 import { OrderSummary } from "./order-summary";
-import { PriceChangeModal } from "./price-change-modal";
 import { ProductSearch } from "./product-search";
-import { SubmissionBanner } from "./submission-banner";
+import { SubmissionPanel } from "./submission-panel";
 
 export type OrderRole = "VENDEDOR" | "GERENTE";
 
@@ -91,8 +89,15 @@ export function OrderEditor({
   const order = useQuery(orderQueryOptions(client, orderId, pollIntervalMs));
   const navigate = useNavigate();
   // The order reached the ERP: its page tells it. A retry answer and the
-  // polled status change may both report it; the screen leaves once.
+  // polled status change may both report it; the screen leaves once, and
+  // not at all once the person has gone elsewhere while the send ran.
   const left = useRef(false);
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+    };
+  }, []);
   const goToOrder = useCallback(
     (notice: string) => {
       if (left.current) {
@@ -194,7 +199,6 @@ function OrderAssembly({
   backLink,
 }: OrderAssemblyProps) {
   const submission = useOrderSubmission({ client, order, onSent });
-  const tooLong = useSendingTooLong(order, pollIntervalMs);
   // While sending and after a send error the items stay as they were sent,
   // so nothing changes and nothing is saved (BACK-08).
   const sending = submission.sending || order.status === "ENVIANDO";
@@ -399,12 +403,11 @@ function OrderAssembly({
         </Banner>
       ) : null}
 
-      <SubmissionBanner
+      <SubmissionPanel
+        client={client}
         order={order}
-        outcome={submission.outcome}
-        sending={submission.sending}
-        tooLong={tooLong}
-        onRetry={() => void submission.submit()}
+        submission={submission}
+        pollIntervalMs={pollIntervalMs}
       />
 
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
@@ -470,15 +473,6 @@ function OrderAssembly({
         canSend={sendBlockedBy === null}
         sending={sending}
         onSend={() => void submission.submit()}
-      />
-
-      <PriceChangeModal
-        problem={submission.pricesChanged}
-        sending={submission.sending}
-        onConfirm={(totalConfirmadoCentavos) =>
-          void submission.submit({ totalConfirmadoCentavos })
-        }
-        onBack={submission.dismiss}
       />
     </div>
   );

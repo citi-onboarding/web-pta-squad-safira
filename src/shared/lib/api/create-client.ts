@@ -34,6 +34,9 @@ export type ApiClient = {
     path: string,
     options: RequestOptions<TSchema>,
   ): Promise<z.output<TSchema>>;
+  // The server's time now, by the Date header of its latest answer; the
+  // browser's clock until an answer brings one.
+  serverNow(): number;
 };
 
 function createUrl(
@@ -126,8 +129,22 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
     config.baseUrl.endsWith("/") ? config.baseUrl : `${config.baseUrl}/`,
   );
   const fetchImplementation = config.fetch ?? globalThis.fetch.bind(globalThis);
+  // How far the server's clock is ahead of the browser's.
+  let serverOffsetMs = 0;
+
+  // The Date header is an HTTP date, not an ISO string, and counts whole
+  // seconds; the middle of the request is the best guess of when it was set.
+  function noteServerDate(response: Response, sentAt: number) {
+    const serverTime = Date.parse(response.headers.get("Date") ?? "");
+    if (!Number.isNaN(serverTime)) {
+      serverOffsetMs = serverTime - (sentAt + Date.now()) / 2;
+    }
+  }
 
   return {
+    serverNow() {
+      return Date.now() + serverOffsetMs;
+    },
     async request<TSchema extends z.ZodType>(
       path: string,
       options: RequestOptions<TSchema>,
@@ -158,6 +175,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
 
       const requestSignal = createRequestSignal(signal, timeoutMs);
       let response: Response;
+      const sentAt = Date.now();
 
       try {
         response = await fetchImplementation(url, {
@@ -170,6 +188,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       } finally {
         requestSignal.cleanup();
       }
+      noteServerDate(response, sentAt);
       const unauthorizedResponse =
         response.status === 401 ? response.clone() : null;
       const responseBody = await readResponseBody(response);

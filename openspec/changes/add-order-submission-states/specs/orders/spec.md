@@ -2,7 +2,7 @@
 
 ### Requirement: Sending an order to the ERP
 
-Pressing "Enviar ao ERP", or "Enviar" in the phone bar, SHALL send the saved order to the API once and wait up to 2 minutes and 30 seconds for the answer, because the server may take up to 2 minutes with the ERP's retries. While the request runs, the screen SHALL show "Enviando ao ERP…" on a disabled, loading "Enviar ao ERP" and the text "Não feche nem recarregue: o envio continua e não cria pedido em dobro.", and SHALL lock the product search, the quantities, the remove buttons, "Salvar rascunho e sair", and "Enviar" in the phone bar, so the person can neither change the order nor send it again. When the API accepts the order, the portal SHALL go to `/pedidos/<id>` and show "Pedido enviado ao ERP: nº <numeroErp>". The API answers a repeated send of an order already in `ENVIADO_AO_ERP` the same way, with the order and its ERP number and without sending it to the ERP again, so the portal SHALL show it the same way. When no answer arrives in time or the request fails without a submission code, the portal MUST NOT show the order as sent or as failed by itself: it SHALL read the order again and show the state of the status the API returns; when that order can still be edited, it SHALL say "Não foi possível enviar o pedido. Tente de novo.". When reading the order again also fails, the portal MUST NOT go back to the ready-to-send state with no message: it SHALL say "Não foi possível confirmar o envio agora. “Tentar de novo” confere no ERP antes de enviar e não duplica." with "Tentar de novo". A second press, a double click included, MUST NOT send a second request while one runs. At 390 px the bottom bar's button SHALL show "Enviando…" while the order is being sent.
+Pressing "Enviar ao ERP", or "Enviar" in the phone bar, SHALL send the saved order to the API once and wait up to 2 minutes and 30 seconds for the answer, because the server may take up to 2 minutes with the ERP's retries. While the request runs, the screen SHALL show "Enviando ao ERP…" on a disabled, loading "Enviar ao ERP" and the text "Não feche nem recarregue: o envio continua e não cria pedido em dobro.", and SHALL lock the product search, the quantities, the remove buttons, "Salvar rascunho e sair", and "Enviar" in the phone bar, so the person can neither change the order nor send it again. When the API accepts the order, the portal SHALL go to `/pedidos/<id>` and show "Pedido enviado ao ERP: nº <numeroErp>". The API answers a repeated send of an order already in `ENVIADO_AO_ERP` the same way, with the order and its ERP number and without sending it to the ERP again, so the portal SHALL show it the same way. When no answer arrives in time or the request fails without a submission code, the portal MUST NOT show the order as sent or as failed by itself: it SHALL read the order again and show the state of the status the API returns; when that order can still be edited, it SHALL say "Não foi possível enviar o pedido. Tente de novo.". When reading the order again also fails, the portal MUST NOT go back to the ready-to-send state with no message: it SHALL say "Não foi possível confirmar o envio agora. “Tentar de novo” confere no ERP antes de enviar e não duplica." with "Tentar de novo". A second press, a double click included, MUST NOT send a second request while one runs. When the person leaves the order screen while the request runs, its answer MUST NOT take them to the order page from wherever they went. At 390 px the bottom bar's button SHALL show "Enviando…" while the order is being sent.
 
 #### Scenario: Send in progress
 
@@ -29,6 +29,11 @@ Pressing "Enviar ao ERP", or "Enviar" in the phone bar, SHALL send the saved ord
 - **WHEN** the person double-clicks "Enviar ao ERP"
 - **THEN** the portal sends one request
 
+#### Scenario: Person leaves while the send runs
+
+- **WHEN** the person presses "Enviar ao ERP", goes to the client's profile before the answer, and the API then answers with the order in `ENVIADO_AO_ERP`
+- **THEN** the portal stays on the client's profile
+
 #### Scenario: Send and reading again both fail
 
 - **WHEN** the submission fails without a submission code and reading the order again fails too
@@ -41,14 +46,14 @@ Pressing "Enviar ao ERP", or "Enviar" in the phone bar, SHALL send the saved ord
 
 ### Requirement: Submission outcomes
 
-The portal SHALL choose the message of a refused submission by the `codigo` of the answer, never by its text, and SHALL read the order again after each refused submission so the status shown is the server's. The message SHALL stay until the person sends again. The portal SHALL show:
+The portal SHALL choose the message of a refused submission by the `codigo` of the answer, never by its text, and SHALL read the order again after each refused submission so the status shown is the server's. The message SHALL stay until the person sends again or the order changes, by a save, by the reading every 3 seconds, or by another device: a message about an order that is no longer as it was MUST NOT stay. When the order read again after a refusal is already in `ENVIADO_AO_ERP`, the portal SHALL treat it as a sent order. The portal SHALL show:
 
-- `CREDITO_INSUFICIENTE`: "Pedido barrado: crédito insuficiente." with "Limite disponível", "Total do pedido", and "Passou", the values of the answer (US-006). No "Encaminhar ao financeiro" action (FRONT-16).
+- `CREDITO_INSUFICIENTE`: "Pedido barrado: crédito insuficiente." with "Limite disponível", "Total do pedido", and "Passou", the values of the answer (US-006). Only `credito.limiteDisponivelCentavos` is required in the answer, and an excess of 0 is accepted, so a slightly different answer still shows why the order was blocked. No "Encaminhar ao financeiro" action (FRONT-16).
 - `CLIENTE_NAO_ATIVO`: "Cliente bloqueado: não pode receber pedido novo." for `BLOQUEADO`, "Cliente inativo: não pode receber pedido novo." for `INATIVO`, and "Cliente não encontrado no ERP: não pode receber pedido novo." for `NAO_ENCONTRADO`.
 - `ERP_RECUSOU`: "O ERP recusou o pedido. Motivo: <motivo>. Ajuste o item e envie de novo.", with the order's items editable again.
 - `ERRO_DE_ENVIO`: the send error message of the requirement "Send error and retry".
 - `CREDITO_NAO_CONFERIDO`: "Não foi possível conferir o crédito agora. Tente de novo em instantes."
-- `JA_EM_ENVIO`: no message of its own; the state of the order's current status.
+- `JA_EM_ENVIO`: no message of its own; the state of the order's current status. When the order cannot be read again, the `statusPedido` of the answer stands for it, so the screen shows the sending state and reads the order again.
 - `PRECOS_MUDARAM`: the confirmation of the requirement "Price change confirmation".
 
 #### Scenario: Insufficient credit
@@ -86,6 +91,26 @@ The portal SHALL choose the message of a refused submission by the `codigo` of t
 - **WHEN** the API refuses the submission with `JA_EM_ENVIO` and reading the order again returns it in `ENVIANDO`
 - **THEN** the screen shows the sending state of the requirement "Order being sent"
 
+#### Scenario: Order already being sent and not read again
+
+- **WHEN** the API refuses the submission with `JA_EM_ENVIO` and `statusPedido` `ENVIANDO`, and reading the order again fails
+- **THEN** the screen shows the sending state and reads the order again every 3 seconds
+
+#### Scenario: Order sent elsewhere before the refusal
+
+- **WHEN** the API refuses the submission with `JA_EM_ENVIO` and reading the order again returns it in `ENVIADO_AO_ERP` with ERP number P-1001
+- **THEN** the portal goes to `/pedidos/<id>` and shows "Pedido enviado ao ERP: nº P-1001"
+
+#### Scenario: Refusal dropped once the order changes
+
+- **WHEN** the API refuses the submission with `ERP_RECUSOU` and the person changes a quantity that is then saved
+- **THEN** the screen no longer shows the ERP's refusal
+
+#### Scenario: Credit refusal with fewer fields
+
+- **WHEN** the API refuses the submission with `CREDITO_INSUFICIENTE`, a `credito` with only `limiteDisponivelCentavos`, and an excess of 0
+- **THEN** the portal reads it as a credit refusal and not as a failure without a code
+
 #### Scenario: Message chosen by code
 
 - **WHEN** the API refuses the submission with `CREDITO_NAO_CONFERIDO` and a `detail` in English
@@ -117,7 +142,7 @@ When the API refuses the submission with `PRECOS_MUDARAM`, the portal SHALL open
 
 ### Requirement: Order being sent
 
-An order in `ENVIANDO`, opened on the order screen or on the order page, SHALL show the sending state with its items locked and SHALL be read again every 3 seconds until its status changes. When the order has been in `ENVIANDO` for more than 3 minutes, counted from the time of its latest status change to `ENVIANDO` in the order's history and not from when the page opened, the screen SHALL say "O envio está demorando." with "Tentar de novo", which sends the order again through the same submission. When the status changes, the screen SHALL follow it: `ENVIADO_AO_ERP` goes to the order page with "Pedido enviado ao ERP: nº <numeroErp>", and `ERRO_DE_ENVIO` shows the send error message. The screen SHALL go to the order page once, even when a "Tentar de novo" answer and the status change arrive together. The time in `ENVIANDO` SHALL count from the most recent change to `ENVIANDO` in the history, whatever order the history is listed in.
+An order in `ENVIANDO`, opened on the order screen or on the order page, SHALL show the sending state with its items locked and SHALL be read again every 3 seconds until its status changes. When the order has been in `ENVIANDO` for more than 3 minutes, counted from the time of its latest status change to `ENVIANDO` in the order's history and not from when the page opened, the screen SHALL say "O envio está demorando." with "Tentar de novo", which sends the order again through the same submission. When the status changes, the screen SHALL follow it: `ENVIADO_AO_ERP` goes to the order page with "Pedido enviado ao ERP: nº <numeroErp>", and `ERRO_DE_ENVIO` shows the send error message. The screen SHALL go to the order page once, even when a "Tentar de novo" answer and the status change arrive together. The time in `ENVIANDO` SHALL count from the most recent change to `ENVIANDO` in the history, whatever order the history is listed in. The time SHALL be measured by the server's clock, taken from the `Date` header of the API's answers, so a browser clock ahead or behind MUST NOT offer "Tentar de novo" early or late.
 
 #### Scenario: Reload during a send
 
@@ -133,6 +158,11 @@ An order in `ENVIANDO`, opened on the order screen or on the order page, SHALL s
 
 - **WHEN** the order has been in `ENVIANDO` for 4 minutes, the person presses "Tentar de novo", and the API answers with the order in `ENVIADO_AO_ERP`
 - **THEN** the portal goes to `/pedidos/<id>` once
+
+#### Scenario: Browser clock ahead of the server
+
+- **WHEN** the browser's clock is 5 minutes ahead of the server's and the order entered `ENVIANDO` 1 minute ago by the server's clock
+- **THEN** the screen does not say "O envio está demorando."
 
 #### Scenario: Send taking too long
 
@@ -155,7 +185,7 @@ An order in `ERRO_DE_ENVIO`, or a submission refused with `ERRO_DE_ENVIO`, SHALL
 
 ### Requirement: Order page
 
-`/pedidos/<id>` SHALL show "Pedido #<numero>" with the order status as a status chip, the client's company name linking to the client's profile, and "Nº no ERP <numeroErp>" only when the order has one. It SHALL show the success notice after a send, only once: reloading the page or coming back to it through the browser history MUST NOT show it again; the send error message with "Tentar de novo" for an order in `ERRO_DE_ENVIO`, the sending state for an order in `ENVIANDO`, and a link "Continuar montando" to `/pedidos/<id>/editar` for an order in `RASCUNHO` or `BLOQUEADO_POR_CREDITO`. While the order loads it SHALL show "Carregando pedido…"; when the API does not find it, "Pedido não encontrado."; on any other failure, "Não foi possível carregar o pedido. Tente de novo." with "Tentar de novo".
+`/pedidos/<id>` SHALL show "Pedido #<numero>" with the order status as a status chip, the client's company name linking to the client's profile, and "Nº no ERP <numeroErp>" only when the order has one. It SHALL show the success notice after a send, only once: reloading the page or coming back to it through the browser history MUST NOT show it again, and going to another order's page MUST NOT show it there; the send error message with "Tentar de novo" for an order in `ERRO_DE_ENVIO`, the sending state for an order in `ENVIANDO`, and a link "Continuar montando" to `/pedidos/<id>/editar` for an order in `RASCUNHO` or `BLOQUEADO_POR_CREDITO`. While the order loads it SHALL show "Carregando pedido…"; when the API does not find it, "Pedido não encontrado."; on any other failure, "Não foi possível carregar o pedido. Tente de novo." with "Tentar de novo".
 
 #### Scenario: Sent order
 
@@ -166,6 +196,11 @@ An order in `ERRO_DE_ENVIO`, or a submission refused with `ERRO_DE_ENVIO`, SHALL
 
 - **WHEN** the person lands on `/pedidos/<id>` after a send and reloads the page
 - **THEN** the page no longer shows "Pedido enviado ao ERP: nº <numeroErp>"
+
+#### Scenario: Notice not carried to another order
+
+- **WHEN** the person lands on `/pedidos/<id>` after a send and then opens the page of another order
+- **THEN** the other order's page does not show "Pedido enviado ao ERP: nº <numeroErp>"
 
 #### Scenario: Order without ERP number
 

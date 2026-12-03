@@ -25,15 +25,43 @@ export function OrderPage() {
   const location = useLocation();
   const navigate = useNavigate();
   // Kept for this visit only: the address drops it at once, so a reload or
-  // the browser history does not show it again.
-  const [notice] = useState(() => noticeFrom(location.state));
-  const carriesNotice = noticeFrom(location.state) !== undefined;
+  // the browser history does not show it again. It belongs to the order it
+  // came with, and the page stays mounted when the address goes to another.
+  const incoming = noticeFrom(location.state);
+  const [notice, setNotice] = useState(() => ({ id, text: incoming }));
+  if (
+    incoming !== undefined &&
+    (notice.id !== id || notice.text !== incoming)
+  ) {
+    setNotice({ id, text: incoming });
+  }
+  const carriesNotice = incoming !== undefined;
 
   useEffect(() => {
     if (carriesNotice) {
-      void navigate(location.pathname, { replace: true, state: null });
+      void navigate(
+        {
+          pathname: location.pathname,
+          search: location.search,
+          hash: location.hash,
+        },
+        { replace: true, state: null },
+      );
     }
-  }, [carriesNotice, navigate, location.pathname]);
+  }, [
+    carriesNotice,
+    navigate,
+    location.pathname,
+    location.search,
+    location.hash,
+  ]);
 
-  return <OrderDetail key={id} client={client} orderId={id} notice={notice} />;
+  return (
+    <OrderDetail
+      key={id}
+      client={client}
+      orderId={id}
+      notice={notice.id === id ? notice.text : undefined}
+    />
+  );
 }

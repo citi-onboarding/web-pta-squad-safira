@@ -30,6 +30,29 @@ describe("createApiClient", () => {
     expect(init?.credentials).toBe("same-origin");
   });
 
+  it("keeps the server's clock from the Date header of each answer", async () => {
+    const tenMinutes = 10 * 60_000;
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json(
+        { id: "1", name: "Ada" },
+        {
+          headers: { Date: new Date(Date.now() + tenMinutes).toUTCString() },
+        },
+      ),
+    );
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: fetchMock,
+    });
+
+    expect(Math.abs(client.serverNow() - Date.now())).toBeLessThan(1_000);
+    await client.request("users/1", { schema: userSchema });
+
+    expect(Math.abs(client.serverNow() - Date.now() - tenMinutes)).toBeLessThan(
+      2_000,
+    );
+  });
+
   it("adds auth headers while allowing request headers to override them", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()

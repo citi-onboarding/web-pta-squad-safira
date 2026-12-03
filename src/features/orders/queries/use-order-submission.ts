@@ -20,6 +20,12 @@ type UseOrderSubmissionOptions = {
   onSent: (notice: string) => void;
 };
 
+// The version of the order an outcome was given for: once the order changes,
+// by a save, the polling, or another device, the outcome no longer applies.
+function versionOf(order: Order | null | undefined): string {
+  return order ? `${order.status}|${order.atualizadoEm}` : "";
+}
+
 // Sends the order and keeps the outcome. Every refusal and every failure
 // reads the order again, so the status on screen is always the server's.
 export function useOrderSubmission({
@@ -28,7 +34,10 @@ export function useOrderSubmission({
   onSent,
 }: UseOrderSubmissionOptions) {
   const queryClient = useQueryClient();
-  const [outcome, setOutcome] = useState<SubmissionOutcome | null>(null);
+  const [kept, setKept] = useState<{
+    outcome: SubmissionOutcome;
+    version: string;
+  } | null>(null);
   const { mutateAsync, isPending } = useMutation({
     mutationFn: (body: SubmitOrderBody) => submitOrder(client, order.id, body),
   });
@@ -36,17 +45,39 @@ export function useOrderSubmission({
   // One submission at a time, even before the button is disabled.
   const running = useRef(false);
 
+  // Writes the server's answer; a poll still waiting for an older answer is
+  // cancelled first, so it cannot overwrite this one.
+  async function write(current: Order | null) {
+    await queryClient.cancelQueries({ queryKey: options.queryKey });
+    queryClient.setQueryData(options.queryKey, current);
+  }
+
   // The order as the server has it now; undefined when it cannot be read.
   // A failed read must not turn the screen into the load error and hide the
   // outcome, so it goes around the query and only a success updates it.
   async function readAgain(): Promise<Order | null | undefined> {
+    let current;
     try {
-      const current = await getOrder(client, order.id);
-      queryClient.setQueryData(options.queryKey, current);
-      return current;
+      current = await getOrder(client, order.id);
     } catch {
       return undefined;
     }
+    await write(current);
+    return current;
+  }
+
+  // Keeps the outcome for the order as the cache holds it now.
+  function setOutcome(next: SubmissionOutcome | null) {
+    setKept(
+      next === null
+        ? null
+        : {
+            outcome: next,
+            version: versionOf(
+              queryClient.getQueryData<Order | null>(options.queryKey),
+            ),
+          },
+    );
   }
 
   async function submit(body: SubmitOrderBody = {}) {
@@ -89,13 +120,27 @@ export function useOrderSubmission({
 
     // A new send, and a repeated send of an order already sent, answer 200.
     if (result.kind === "sent") {
-      queryClient.setQueryData(options.queryKey, result.order);
+      await write(result.order);
       setOutcome(null);
       onSent(sentNotice(result.order.numeroErp));
       return;
     }
-    setOutcome({ kind: "refused", problem: result.problem });
-    await readAgain();
+    const { problem } = result;
+    const current = await readAgain();
+    if (current?.status === "ENVIADO_AO_ERP") {
+      // Another tab or device finished the send: the order is in the ERP.
+      setOutcome(null);
+      onSent(sentNotice(current.numeroErp));
+      return;
+    }
+    if (current === undefined && problem.codigo === "JA_EM_ENVIO") {
+      // The order could not be read: the refusal tells its status, so the
+      // screen shows the send in progress and reads the order again.
+      queryClient.setQueryData<Order | null>(options.queryKey, (cached) =>
+        cached ? { ...cached, status: problem.statusPedido } : cached,
+      );
+    }
+    setOutcome({ kind: "refused", problem });
   }
 
   // "Voltar ao pedido" in the price dialog: nothing is sent.
@@ -103,6 +148,10 @@ export function useOrderSubmission({
     setOutcome(null);
     void readAgain();
   }
+
+  // The outcome of the latest send, while the order is still as it was.
+  const outcome =
+    kept !== null && kept.version === versionOf(order) ? kept.outcome : null;
 
   // The refusal the price dialog shows; null when there is none.
   const pricesChanged =
@@ -128,23 +177,28 @@ export function useSendFinished(
   }, [order, onSent]);
 }
 
-// Whether the order has been in ENVIANDO for more than 3 minutes, checked
-// again at the pace the order is read.
-export function useSendingTooLong(order: Order, checkEveryMs: number) {
+// Whether the order has been in ENVIANDO for more than 3 minutes by the
+// server's clock, which wrote the history, checked again at the pace the
+// order is read.
+export function useSendingTooLong(
+  client: ApiClient,
+  order: Order,
+  checkEveryMs: number,
+) {
   const sending = order.status === "ENVIANDO";
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => client.serverNow());
 
   useEffect(() => {
     if (!sending) {
       return;
     }
     const timer = setInterval(() => {
-      setNow(Date.now());
+      setNow(client.serverNow());
     }, checkEveryMs);
     return () => {
       clearInterval(timer);
     };
-  }, [sending, checkEveryMs]);
+  }, [client, sending, checkEveryMs]);
 
   return sending && now - sendingSince(order) > SENDING_TOO_LONG_MS;
 }

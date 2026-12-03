@@ -219,4 +219,38 @@ describe("order page", () => {
       screen.getByText("Pedido enviado ao ERP: nº P-1001"),
     ).toBeInTheDocument();
   });
+  it("does not bring the notice of one order to another order's page", async () => {
+    const OTHER_ID = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
+    const draft = order({ itens: [line(cabo, 2)] });
+    const sent = { ...draft, status: "ENVIADO_AO_ERP", numeroErp: "P-1001" };
+    let reads = 0;
+    server.use(
+      http.get(`${API}/pedidos/${ORDER_ID}`, () => {
+        reads += 1;
+        return HttpResponse.json(reads === 1 ? draft : sent);
+      }),
+      http.post(`${API}/pedidos/${ORDER_ID}/enviar`, () =>
+        HttpResponse.json(sent),
+      ),
+      http.get(`${API}/pedidos/${OTHER_ID}`, () =>
+        HttpResponse.json(order({ id: OTHER_ID, numero: 13 })),
+      ),
+    );
+    const { router } = renderAt(EDIT_PATH, "VENDEDOR");
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Enviar ao ERP" }));
+    expect(
+      await screen.findByText("Pedido enviado ao ERP: nº P-1001"),
+    ).toBeInTheDocument();
+
+    await router.navigate(`/pedidos/${OTHER_ID}`);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Pedido #13" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Pedido enviado ao ERP: nº P-1001"),
+    ).not.toBeInTheDocument();
+  });
 });

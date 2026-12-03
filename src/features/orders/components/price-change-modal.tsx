@@ -18,7 +18,8 @@ import {
 import type { SubmissionProblem } from "../types/orders";
 
 type PricesChanged = Extract<SubmissionProblem, { codigo: "PRECOS_MUDARAM" }>;
-type ChangedItem = PricesChanged["itens"][number];
+// The key tells apart two rows of the same product.
+type ChangedItem = PricesChanged["itens"][number] & { key: string };
 
 type PriceChangeModalProps = {
   problem: PricesChanged | null;
@@ -76,10 +77,11 @@ export function PriceChangeModal({
             <DataTable
               caption={PRICES_TABLE_CAPTION}
               columns={columns}
-              rows={problem.itens}
-              getRowKey={(item) =>
-                `${String(problem.itens.indexOf(item))}-${item.produto}`
-              }
+              rows={problem.itens.map((item, index) => ({
+                ...item,
+                key: `${String(index)}-${item.produto}`,
+              }))}
+              getRowKey={(item) => item.key}
             />
           )}
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-body tabular-nums">

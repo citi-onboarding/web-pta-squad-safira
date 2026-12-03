@@ -16,6 +16,7 @@ import {
   line,
   minutesAgo,
   order,
+  savedOrder,
   statusChange,
   submissionProblem,
 } from "./order-test-data";
@@ -192,6 +193,26 @@ describe("sending an order to the ERP", () => {
     expect(
       screen.queryByText("Não foi possível enviar o pedido. Tente de novo."),
     ).not.toBeInTheDocument();
+  });
+
+  it("stays where the person went when the send finishes after they left", async () => {
+    serveOrders(draft);
+    const answer = gate();
+    serveSubmit(async () => {
+      await answer.closed;
+      return HttpResponse.json(sent);
+    });
+    const { user, router } = renderEditor();
+
+    await pressSend(user);
+    await router.navigate(`/clientes/${draft.cliente.id}`);
+    expect(await screen.findByText("Página do cliente")).toBeInTheDocument();
+    answer.open();
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(router.state.location.pathname).toBe(
+      `/clientes/${draft.cliente.id}`,
+    );
   });
 
   it("sends one request on a double click", async () => {
@@ -371,6 +392,70 @@ describe("submission outcomes", () => {
 
     expect(await screen.findByText(DO_NOT_CLOSE)).toBeInTheDocument();
     expect(screen.getAllByText(SENDING).length).toBeGreaterThan(0);
+  });
+
+  it("shows the sending state from the refusal when the order cannot be read again, and reads it again", async () => {
+    let reads = 0;
+    server.use(
+      http.get(`${API_URL}/pedidos/${ORDER_ID}`, () => {
+        reads += 1;
+        if (reads === 1) return HttpResponse.json(draft);
+        if (reads === 2) return HttpResponse.json({}, { status: 500 });
+        return HttpResponse.json(sendingOrder(minutesAgo(1)));
+      }),
+    );
+    serveSubmit(() => refuse(409, "JA_EM_ENVIO", { statusPedido: "ENVIANDO" }));
+    const { user } = renderEditor();
+
+    await pressSend(user);
+
+    expect(await screen.findByText(DO_NOT_CLOSE)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(reads).toBeGreaterThanOrEqual(3);
+    });
+  });
+
+  it("goes to the order page when the order read after a refusal is already in the ERP", async () => {
+    serveOrders(draft, sent);
+    serveSubmit(() => refuse(409, "JA_EM_ENVIO", { statusPedido: "ENVIANDO" }));
+    const { user, router } = renderEditor();
+
+    await pressSend(user);
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/pedidos/${ORDER_ID}`);
+    });
+    expect(router.state.location.state).toEqual({
+      notice: "Pedido enviado ao ERP: nº P-1001",
+    });
+  });
+
+  it("drops the ERP's refusal once the order changes", async () => {
+    serveOrders(draft, draft);
+    serveSubmit(() =>
+      refuse(422, "ERP_RECUSOU", {
+        motivo: "quantidade acima do máximo por pedido",
+      }),
+    );
+    server.use(
+      http.put(`${API_URL}/pedidos/${ORDER_ID}/itens`, () =>
+        HttpResponse.json(savedOrder(draft, [line(cabo, 1)])),
+      ),
+    );
+    const { user } = renderEditor();
+    const refusal =
+      "O ERP recusou o pedido. Motivo: quantidade acima do máximo por pedido. Ajuste o item e envie de novo.";
+
+    await pressSend(user);
+    expect(await screen.findByText(refusal)).toBeInTheDocument();
+    const [field] = screen.getAllByLabelText(QUANTITY_LABEL);
+    if (!field) throw new Error("No quantity field.");
+    await user.clear(field);
+    await user.type(field, "1");
+
+    await waitFor(() => {
+      expect(screen.queryByText(refusal)).not.toBeInTheDocument();
+    });
   });
 
   it("shows an order already sent like any sent order, because the API answers 200", async () => {
@@ -628,6 +713,26 @@ describe("order being sent", () => {
     renderEditor();
 
     expect(await screen.findByText(DO_NOT_CLOSE)).toBeInTheDocument();
+    expect(
+      screen.queryByText("O envio está demorando."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("counts the 3 minutes by the server's clock, not the browser's", async () => {
+    // The browser's clock is 5 minutes ahead of the server's: the order
+    // entered ENVIANDO 1 minute ago by the server's clock.
+    const ahead = 5 * 60_000;
+    server.use(
+      http.get(`${API_URL}/pedidos/${ORDER_ID}`, () =>
+        HttpResponse.json(sendingOrder(minutesAgo(6)), {
+          headers: { Date: new Date(Date.now() - ahead).toUTCString() },
+        }),
+      ),
+    );
+    renderEditor();
+
+    expect(await screen.findByText(DO_NOT_CLOSE)).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 100));
     expect(
       screen.queryByText("O envio está demorando."),
     ).not.toBeInTheDocument();

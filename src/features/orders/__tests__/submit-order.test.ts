@@ -59,7 +59,7 @@ describe("submitOrder", () => {
   it("waits up to 150 s, because the server may take 2 minutes", async () => {
     const sent = order({ status: "ENVIADO_AO_ERP", numeroErp: "P-1001" });
     const request = vi.fn().mockResolvedValue(sent);
-    const client: ApiClient = { request };
+    const client: ApiClient = { request, serverNow: () => Date.now() };
 
     await submitOrder(client, ORDER_ID);
 
@@ -141,6 +141,28 @@ describe("submitOrder", () => {
       problem: expect.objectContaining({
         codigo: "PRECOS_MUDARAM",
         itens: [],
+      }) as unknown,
+    });
+  });
+
+  it("accepts a credit refusal with only the limit the screen shows and no excess", async () => {
+    serveSubmit(
+      HttpResponse.json(
+        submissionProblem(422, "CREDITO_INSUFICIENTE", {
+          credito: { limiteDisponivelCentavos: 1_250_000 },
+          totalCentavos: 1_250_000,
+          excedenteCentavos: 0,
+        }),
+        { status: 422 },
+      ),
+    );
+
+    const result = await submitOrder(createTestClient(), ORDER_ID);
+
+    expect(result).toEqual({
+      kind: "refused",
+      problem: expect.objectContaining({
+        codigo: "CREDITO_INSUFICIENTE",
       }) as unknown,
     });
   });
