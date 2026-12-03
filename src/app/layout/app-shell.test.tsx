@@ -203,17 +203,18 @@ describe("menu always in view", () => {
     // jsdom has no layout, so the classes stand for the position; the
     // end-to-end test checks it in a real browser.
     expect(header).toHaveClass("md:sticky", "md:top-0");
-    expect(menu).toHaveClass("md:sticky");
+    expect(menu).toHaveClass("sticky", "md:top-16");
     expect(screen.getByRole("button", { name: "Sair" })).toBeVisible();
   });
 
-  it("lets the whole page scroll on the phone", async () => {
+  it("keeps only the bar with the menu select and Sair in place on the phone", async () => {
     renderAt("/clientes", "VENDEDOR");
 
     const header = await screen.findByRole("banner");
     expect(header).not.toHaveClass("sticky");
-    expect(screen.getByRole("navigation", { name: "Menu" })).not.toHaveClass(
+    expect(screen.getByRole("navigation", { name: "Menu" })).toHaveClass(
       "sticky",
+      "top-0",
     );
   });
 

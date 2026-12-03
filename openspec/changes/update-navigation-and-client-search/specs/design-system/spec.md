@@ -2,7 +2,7 @@
 
 ### Requirement: Menu always in view
 
-On screens 768 px wide or more, the header and the side menu SHALL stay in place while the person scrolls, and only the content SHALL move, so every menu entry and "Sair" are visible without scrolling. Opening another page SHALL show it from its top, and the browser back button SHALL return to where the person was on the previous page. On narrower screens, such as a 390 px phone, the page SHALL scroll as a whole, with the menu select at its top.
+On screens 768 px wide or more, the header and the side menu SHALL stay in place while the person scrolls, and only the content SHALL move, so every menu entry and "Sair" are visible without scrolling. Opening another page SHALL show it from its top, and the browser back button SHALL return to where the person was on the previous page. On narrower screens, such as a 390 px phone, the header SHALL scroll away with the content and only the bar with the menu select and "Sair" SHALL stay at the top, so "Sair" is always in view without taking much of the screen.
 
 #### Scenario: Long page on a laptop
 
@@ -27,7 +27,12 @@ On screens 768 px wide or more, the header and the side menu SHALL stay in place
 #### Scenario: Phone width
 
 - **WHEN** a signed-in screen is opened at 390 px width and scrolled
-- **THEN** the header and the menu select scroll away with the content and nothing needs horizontal scrolling
+- **THEN** the header scrolls away, the bar with the menu select and "Sair" stays at the top, and nothing needs horizontal scrolling
+
+#### Scenario: Keyboard focus below the bar on the phone
+
+- **WHEN** the person goes back through the client cards with Shift+Tab at 390 px
+- **THEN** each focused card shows below the bar, never under it
 
 ### Requirement: Paginated lists
 

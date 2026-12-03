@@ -332,7 +332,7 @@ test.describe("phone, 390 px", () => {
     await simulateApi(page);
   });
 
-  test("the header scrolls away and the pagination is compact", async ({
+  test("the header scrolls away, Sair stays and the pagination is compact", async ({
     page,
   }) => {
     await openList(page, "/clientes?pagina=2");
@@ -345,5 +345,43 @@ test.describe("phone, 390 px", () => {
 
     await scrollToEnd(page);
     await expect(page.getByRole("banner")).not.toBeInViewport();
+    const menu = page.getByRole("navigation", { name: "Menu" });
+    await expect(menu.getByRole("button", { name: "Sair" })).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(
+      menu.getByRole("combobox", { name: "Ir para" }),
+    ).toBeInViewport({
+      ratio: 1,
+    });
+  });
+
+  test("the focus is never hidden under the menu bar", async ({ page }) => {
+    await openList(page);
+    const cards = page
+      .getByRole("main")
+      .getByRole("link", { name: /\S/ })
+      .filter({ visible: true });
+    await cards.nth(10).focus();
+    // The previous card sits under the bar, inside the window.
+    await page.evaluate(() => {
+      const visible = [...document.querySelectorAll("main a")].filter(
+        (link) => (link as HTMLElement).offsetParent !== null,
+      );
+      const card = visible[9];
+      if (card) {
+        window.scrollBy(0, card.getBoundingClientRect().top - 20);
+      }
+    });
+
+    await page.keyboard.press("Shift+Tab");
+
+    const bar = await page
+      .getByRole("navigation", { name: "Menu" })
+      .boundingBox();
+    const top = await page.evaluate(
+      () => document.activeElement?.getBoundingClientRect().top ?? 0,
+    );
+    expect(top).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
   });
 });

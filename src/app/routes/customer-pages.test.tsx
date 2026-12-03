@@ -107,16 +107,19 @@ describe("client list page", () => {
     await waitFor(() => {
       expect(router.state.location.search).toBe("?busca=exemplo");
     });
+    // The router updates the address before React draws the filtered list.
+    await waitFor(() => {
+      expect(
+        within(screen.getByRole("table")).queryByRole("link", {
+          name: "Distribuidora Acima do Limite SA",
+        }),
+      ).not.toBeInTheDocument();
+    });
     expect(
       within(screen.getByRole("table")).getByRole("link", {
         name: "Construtora Exemplo Ltda",
       }),
     ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("table")).queryByRole("link", {
-        name: "Distribuidora Acima do Limite SA",
-      }),
-    ).not.toBeInTheDocument();
     // The portfolio was loaded once; the term never goes to the API.
     expect(searches).toEqual([null]);
   });
