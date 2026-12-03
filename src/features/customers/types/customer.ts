@@ -29,6 +29,9 @@ export const creditPositionSchema = z.object({
   limiteCreditoCentavos: z.int(),
   emAbertoCentavos: z.int(),
   vencidoCentavos: z.int(),
+  // BACK-07: orders sent and not billed yet, already deducted from
+  // limiteDisponivelCentavos.
+  pedidosNaoFaturadosCentavos: z.int(),
   limiteDisponivelCentavos: z.int(),
 });
 

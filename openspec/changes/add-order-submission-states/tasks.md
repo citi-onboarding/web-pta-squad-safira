@@ -7,9 +7,9 @@
 
 ## 2. Red
 
-- [ ] 2.1 Developer writes unit tests with MSW for every scenario of `specs/orders/spec.md` and `specs/customers/spec.md`: the nine answers of the submission (including `JA_ENVIADO`), the failure without a code, the time limit, the price dialog, the polling and the 3 minutes, the locked items (counting that no `PUT` is sent while sending or after a send error), the order page, the role access, and the unbilled orders line.
-- [ ] 2.2 Developer adds the MSW handler for `/pedidos/:id/enviar` and writes `e2e/order-submission.spec.ts`: the happy path ending on the order page with the ERP number, and the send error with "Tentar de novo"; desktop and 390 px, axe.
-- [ ] 2.3 Run the tests and confirm that they fail for the expected reason; record the result.
+- [x] 2.1 Developer writes unit tests with MSW for every scenario of `specs/orders/spec.md` and `specs/customers/spec.md`: the nine answers of the submission (including `JA_ENVIADO`), the failure without a code, the time limit, the price dialog, the polling and the 3 minutes, the locked items (counting that no `PUT` is sent while sending or after a send error), the order page, the role access, and the unbilled orders line.
+- [x] 2.2 Developer adds the MSW handler for `/pedidos/:id/enviar` and writes `e2e/order-submission.spec.ts`: the happy path ending on the order page with the ERP number, and the send error with "Tentar de novo"; desktop and 390 px, axe.
+- [x] 2.3 Run the tests and confirm that they fail for the expected reason; record the result. 2026-12-03, Node 22.23: typecheck and lint pass with `Not implemented` skeletons (`submitOrder`, `OrderDetail`) and the contract types (the submission refusals, with `JA_ENVIADO` as the squad manager decided, and `pedidosNaoFaturadosCentavos` in both credit schemas). `pnpm exec vitest run`: 58 failed, 522 passed. The failures are `Not implemented` (11), screen texts and controls not found (the sending state, each outcome, the price dialog, the order page, "Ver pedido", the unbilled orders line), the editor not going to `/pedidos/<id>`, `/pedidos/<id>` not routed, and the sales manager still denied on `/pedidos/<id>`. The new tests that pass are rules that already hold and must keep holding (finance and the administrator denied on `/pedidos/<id>`, the salesperson allowed). `playwright test e2e/order-submission.spec.ts`: 4 failed, waiting for the order page or the send error message.
 
 ## 3. Green
 

@@ -10,6 +10,8 @@ import { AuthApiClientProvider } from "@/features/auth/components/auth-api-clien
 import {
   CLIENTE_ID,
   ORDER_ID,
+  cabo,
+  line,
   order,
 } from "@/features/orders/__tests__/order-test-data";
 import { env } from "@/shared/lib/env/env";
@@ -154,5 +156,59 @@ describe("leaving the order screen", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/clientes/${CLIENTE_ID}`);
     });
+  });
+});
+
+describe("order page", () => {
+  const ORDER_PATH = `/pedidos/${ORDER_ID}`;
+
+  it.each(["VENDEDOR", "GERENTE"] as const)(
+    "opens the order page for %s",
+    async (role) => {
+      renderAt(ORDER_PATH, role);
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Pedido #12" }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it.each(["FINANCEIRO", "ADMINISTRADOR"] as const)(
+    "denies the order page to %s",
+    async (role) => {
+      renderAt(ORDER_PATH, role);
+
+      expect(
+        await screen.findByText("Você não tem acesso a esta página"),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it("lands on the order page with the ERP number after sending", async () => {
+    const draft = order({ itens: [line(cabo, 2)] });
+    const sent = { ...draft, status: "ENVIADO_AO_ERP", numeroErp: "P-1001" };
+    let reads = 0;
+    server.use(
+      http.get(`${API}/pedidos/${ORDER_ID}`, () => {
+        reads += 1;
+        return HttpResponse.json(reads === 1 ? draft : sent);
+      }),
+      http.post(`${API}/pedidos/${ORDER_ID}/enviar`, () =>
+        HttpResponse.json(sent),
+      ),
+    );
+    const { router } = renderAt(EDIT_PATH, "VENDEDOR");
+
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Enviar ao ERP" }));
+
+    expect(
+      await screen.findByText("Pedido enviado ao ERP: nº P-1001"),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(ORDER_PATH);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Pedido #12" }),
+    ).toBeInTheDocument();
   });
 });

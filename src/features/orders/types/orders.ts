@@ -35,6 +35,9 @@ export const orderCreditSchema = z.object({
   limiteCreditoCentavos: z.int(),
   emAbertoCentavos: z.int(),
   vencidoCentavos: z.int(),
+  // BACK-07: orders sent and not billed yet, already deducted from
+  // limiteDisponivelCentavos.
+  pedidosNaoFaturadosCentavos: z.int(),
   limiteDisponivelCentavos: z.int(),
 });
 
@@ -100,7 +103,66 @@ export const orderProblemSchema = z.object({
   produtoId: z.uuid().optional(),
 });
 
+// The refusals of POST /pedidos/{id}/enviar (BACK-08 part 1, PR #37 of
+// backend-pta-squad-safira, commit a02515c), with JA_ENVIADO as the squad
+// manager decided on 2026-12-03. The screen reads `codigo`, never `detail`.
+const submissionProblemBase = { status: z.number() };
+
+export const submissionProblemSchema = z.discriminatedUnion("codigo", [
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("JA_ENVIADO"),
+    numeroErp: z.string().min(1),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("JA_EM_ENVIO"),
+    statusPedido: orderStatusSchema,
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("PRECOS_MUDARAM"),
+    itens: z
+      .array(
+        z.object({
+          produto: z.string().min(1),
+          antesCentavos: z.int().min(0),
+          agoraCentavos: z.int().min(0),
+        }),
+      )
+      .min(1),
+    totalAnteriorCentavos: z.int().min(0),
+    novoTotalCentavos: z.int().min(0),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("CREDITO_INSUFICIENTE"),
+    credito: orderCreditSchema,
+    totalCentavos: z.int().min(0),
+    excedenteCentavos: z.int().positive(),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("CLIENTE_NAO_ATIVO"),
+    statusCliente: z.enum(["BLOQUEADO", "INATIVO", "NAO_ENCONTRADO"]),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("ERP_RECUSOU"),
+    motivo: z.string().min(1),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("ERRO_DE_ENVIO"),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("CREDITO_NAO_CONFERIDO"),
+  }),
+]);
+
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
+export type SubmissionProblem = z.infer<typeof submissionProblemSchema>;
 export type ProductListItem = z.infer<typeof productListItemSchema>;
 export type ProductPage = z.infer<typeof productPageSchema>;
 export type OrderItem = z.infer<typeof orderItemSchema>;

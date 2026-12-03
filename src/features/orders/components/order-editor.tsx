@@ -56,10 +56,8 @@ type OrderEditorProps = {
   client: ApiClient;
   orderId: string;
   role: OrderRole;
-  // The hand-off to the submission flow, which FRONT-05 implements. It is
-  // only enabled once the lines on screen are saved, so `order` is what the
-  // person sees.
-  onSend: (order: Order) => void;
+  // Pause between reads of an order in ENVIANDO.
+  pollIntervalMs?: number;
   // Pause after the last change before saving.
   saveDelayMs?: number;
   // Pause after the last keystroke before searching products.
@@ -75,7 +73,6 @@ export function OrderEditor({
   client,
   orderId,
   role,
-  onSend,
   saveDelayMs = 500,
   searchDelayMs = 300,
 }: OrderEditorProps) {
@@ -130,7 +127,6 @@ export function OrderEditor({
       client={client}
       order={order.data}
       role={role}
-      onSend={onSend}
       saveDelayMs={saveDelayMs}
       searchDelayMs={searchDelayMs}
       backLink={backLink}
@@ -138,7 +134,10 @@ export function OrderEditor({
   );
 }
 
-type OrderAssemblyProps = Omit<OrderEditorProps, "orderId"> & {
+type OrderAssemblyProps = Omit<
+  OrderEditorProps,
+  "orderId" | "pollIntervalMs"
+> & {
   // The order of the server's latest answer.
   order: Order;
   backLink: ReactNode;
@@ -150,11 +149,14 @@ function OrderAssembly({
   client,
   order,
   role,
-  onSend,
   saveDelayMs,
   searchDelayMs,
   backLink,
 }: OrderAssemblyProps) {
+  // Red: the submission is not implemented yet.
+  const onSend = (sent: Order) => {
+    void sent;
+  };
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const addProductTitleId = useId();
