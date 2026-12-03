@@ -120,6 +120,32 @@ describe("client search", () => {
     expect(codes("30.553.362/0001-71")).toEqual([]);
   });
 
+  it.each(["-", "/", "..", " - ", "./-"])(
+    "lists nobody for %j, a term without letters or digits",
+    (term) => {
+      expect(codes(term)).toEqual([]);
+    },
+  );
+
+  it("finds S.A. written without dots", () => {
+    expect(names("comercial serrano sa")).toContain("Comercial Serrano S.A.");
+  });
+
+  it.each(["s/a", "S.A.", "sa"])(
+    "lists every S.A. company for %j, not the whole portfolio",
+    (term) => {
+      const sa = portfolio
+        .filter((customer) => customer.razaoSocial.endsWith(" S.A."))
+        .map((customer) => customer.razaoSocial);
+
+      expect(sa.length).toBeGreaterThan(0);
+      expect(names(term)).toEqual(expect.arrayContaining(sa));
+      // Only the few other names that contain "sa", such as "Sabiá".
+      expect(names(term).length).toBeLessThan(sa.length + 10);
+      expect(names(term)).toEqual(names("sa"));
+    },
+  );
+
   it("never lists a client for a term nothing resembles", () => {
     expect(codes("xyzwq")).toEqual([]);
   });

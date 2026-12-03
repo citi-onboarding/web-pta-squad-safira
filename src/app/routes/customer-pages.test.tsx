@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -80,7 +80,7 @@ function renderAt(path: string, role: keyof typeof SESSIONS) {
     </QueryClientProvider>,
   );
 
-  return { router };
+  return { router, queryClient };
 }
 
 describe("client list page", () => {
@@ -505,6 +505,110 @@ describe("client list in pages", () => {
     expect(
       within(pagination()).getByRole("link", { name: "Página 5" }),
     ).toBeInTheDocument();
+  });
+  it("keeps the field and the list together after the browser back button", async () => {
+    servePortfolio();
+    const { router } = renderAt("/clientes", "GERENTE");
+    await onPage(1);
+    const field = screen.getByRole("searchbox", {
+      name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+    });
+    const user = userEvent.setup();
+
+    await user.type(field, "constru");
+    await waitFor(() => {
+      expect(router.state.location.search).toBe("?busca=constru");
+    });
+    await user.click(
+      within(pagination()).getByRole("link", { name: "Próxima" }),
+    );
+    await onPage(2);
+    const fieldOnPage2 = screen.getByRole("searchbox", {
+      name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+    });
+    await user.clear(fieldOnPage2);
+    await user.type(fieldOnPage2, "comercial");
+    await waitFor(() => {
+      expect(router.state.location.search).toBe("?busca=comercial");
+    });
+
+    await act(() => router.navigate(-1));
+
+    expect(router.state.location.search).toBe("?busca=constru");
+    await waitFor(() => {
+      expect(
+        screen.getByRole("searchbox", {
+          name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+        }),
+      ).toHaveValue("constru");
+    });
+    await onPage(1);
+    // The pause of the field must not bring "comercial" back.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(router.state.location.search).toBe("?busca=constru");
+  });
+
+  it("keeps a term typed just before a page change", async () => {
+    servePortfolio();
+    const { router } = renderAt("/clientes", "GERENTE");
+    await onPage(1);
+    const user = userEvent.setup();
+
+    await user.type(
+      screen.getByRole("searchbox", {
+        name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+      }),
+      "serrano",
+    );
+    await user.click(
+      within(pagination()).getByRole("link", { name: "Próxima" }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.search).toBe("?busca=serrano");
+    });
+    expect(
+      screen.getByRole("searchbox", {
+        name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+      }),
+    ).toHaveValue("serrano");
+  });
+
+  it("keeps the list on the screen when a later reload fails", async () => {
+    servePortfolio();
+    const { queryClient } = renderAt("/clientes", "GERENTE");
+    await onPage(1);
+    server.use(
+      http.get(`${API}/clientes`, () => HttpResponse.json({}, { status: 500 })),
+    );
+
+    await act(() =>
+      queryClient.refetchQueries({ queryKey: ["customers", "portfolio"] }),
+    );
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+  });
+
+  it("says when the portfolio is too large to search here, without a retry", async () => {
+    server.use(
+      http.get(`${API}/clientes`, () => {
+        return HttpResponse.json({
+          itens: byName.slice(0, 60),
+          total: 3001,
+          pagina: 1,
+          tamanhoPagina: 60,
+        });
+      }),
+    );
+    renderAt("/clientes", "GERENTE");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "A carteira tem mais clientes do que o portal consegue buscar. Avise a equipe de TI.",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Tentar de novo" }),
+    ).not.toBeInTheDocument();
   });
 });
 

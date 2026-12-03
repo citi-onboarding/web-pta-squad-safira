@@ -8,8 +8,6 @@ import { CustomerList } from "../components/customer-list";
 import type { CustomerListItem } from "../types/customer";
 import { acimaDoLimite, exemplo } from "./customer-test-data";
 
-const PAGE_SIZE = 25;
-
 // One page of the matches, as the page builds it from the search.
 function pagedOf(
   itens: CustomerListItem[] = [exemplo, acimaDoLimite],
@@ -17,15 +15,7 @@ function pagedOf(
   page = 1,
   pageCount = 1,
 ): Paged<CustomerListItem> {
-  const first = itens.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  return {
-    items: itens,
-    page,
-    pageCount,
-    first,
-    last: itens.length === 0 ? 0 : first + itens.length - 1,
-    total,
-  };
+  return { items: itens, page, pageCount, total };
 }
 
 function manyClients(count: number): CustomerListItem[] {

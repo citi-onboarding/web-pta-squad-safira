@@ -8,6 +8,7 @@ import { getCustomer } from "../api/get-customer";
 import {
   getCustomerPortfolio,
   MAX_PORTFOLIO_PAGES,
+  PortfolioChangedError,
   PortfolioTooLargeError,
 } from "../api/get-customer-portfolio";
 import {
@@ -91,6 +92,57 @@ describe("getCustomerPortfolio", () => {
       second.codigoErp,
       third.codigoErp,
     ]);
+  });
+
+  it("loads again when a client went missing between two pages", async () => {
+    // A synchronization removed a client after the first request: the pages
+    // bring 2 clients for a total of 3. The next load adds up.
+    const [first, second, third] = portfolio;
+    let round = 0;
+    server.use(
+      http.get(`${API_URL}/clientes`, ({ request }) => {
+        const pagina = new URL(request.url).searchParams.get("pagina");
+        if (pagina === "1") {
+          round += 1;
+        }
+        const pages =
+          round === 1 ? [[first, second], []] : [[first, second], [third]];
+        return HttpResponse.json({
+          itens: pages[Number(pagina) - 1],
+          total: 3,
+          pagina: Number(pagina),
+          tamanhoPagina: 2,
+        });
+      }),
+    );
+
+    const customers = await getCustomerPortfolio(createTestClient());
+
+    expect(customers.map((customer) => customer.codigoErp)).toEqual([
+      first.codigoErp,
+      second.codigoErp,
+      third.codigoErp,
+    ]);
+    expect(round).toBe(2);
+  });
+
+  it("fails when the pages never add up to the total", async () => {
+    const [first, second] = portfolio;
+    server.use(
+      http.get(`${API_URL}/clientes`, ({ request }) => {
+        const pagina = Number(new URL(request.url).searchParams.get("pagina"));
+        return HttpResponse.json({
+          itens: pagina === 1 ? [first, second] : [],
+          total: 3,
+          pagina,
+          tamanhoPagina: 2,
+        });
+      }),
+    );
+
+    await expect(
+      getCustomerPortfolio(createTestClient()),
+    ).rejects.toBeInstanceOf(PortfolioChangedError);
   });
 
   it("fails the whole load when one page fails", async () => {

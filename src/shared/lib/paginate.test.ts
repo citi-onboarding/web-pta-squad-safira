@@ -10,8 +10,6 @@ describe("paginate", () => {
       items: items.slice(0, 25),
       page: 1,
       pageCount: 5,
-      first: 1,
-      last: 25,
       total: 120,
     });
   });
@@ -20,14 +18,14 @@ describe("paginate", () => {
     const paged = paginate(items, 2, 25);
 
     expect(paged.items).toEqual(items.slice(25, 50));
-    expect([paged.page, paged.first, paged.last]).toEqual([2, 26, 50]);
+    expect(paged.page).toBe(2);
   });
 
   it("returns a shorter last page", () => {
     const paged = paginate(items, 5, 25);
 
     expect(paged.items).toEqual(items.slice(100));
-    expect([paged.first, paged.last]).toEqual([101, 120]);
+    expect(paged.page).toBe(5);
   });
 
   it("shows the last page for a number after it", () => {
@@ -42,8 +40,6 @@ describe("paginate", () => {
     expect(paginate(items.slice(0, 25), 1, 25)).toMatchObject({
       page: 1,
       pageCount: 1,
-      first: 1,
-      last: 25,
     });
   });
 
@@ -52,8 +48,6 @@ describe("paginate", () => {
       items: [],
       page: 1,
       pageCount: 1,
-      first: 0,
-      last: 0,
       total: 0,
     });
   });

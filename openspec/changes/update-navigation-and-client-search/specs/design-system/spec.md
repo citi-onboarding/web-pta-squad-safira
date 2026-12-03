@@ -19,6 +19,11 @@ On screens 768 px wide or more, the header and the side menu SHALL stay in place
 - **WHEN** the manager scrolled down the client list, opened a client, and pressed the browser back button
 - **THEN** the list is shown at the position where the manager left it
 
+#### Scenario: Keyboard focus below the header
+
+- **WHEN** the manager goes back through the client list with Shift+Tab at 1280 × 720 px
+- **THEN** each focused row shows below the header, never under it
+
 #### Scenario: Phone width
 
 - **WHEN** a signed-in screen is opened at 390 px width and scrolled
@@ -26,7 +31,7 @@ On screens 768 px wide or more, the header and the side menu SHALL stay in place
 
 ### Requirement: Paginated lists
 
-Every list that may hold more items than one page SHALL be split into pages with the same pagination: "Anterior", the page numbers with the current one marked, and "Próxima". "Anterior" SHALL not be available on the first page nor "Próxima" on the last. With more than 7 pages it SHALL show the first and last pages, the pages next to the current one, and "…" for the others. Each page SHALL have its own address, so it can be reloaded, shared and reached with the browser back button. The pagination SHALL be a navigation named "Paginação", usable with the keyboard, with the current page announced as the current one, and SHALL take the person to the top of the list after a change, where screen readers also hear the page ("Página 2 de 5"). At 390 px it SHALL show "Anterior", "Página 2 de 5" and "Próxima", without horizontal scrolling.
+Every list that may hold more items than one page SHALL be split into pages with the same pagination: "Anterior", the page numbers with the current one marked, and "Próxima". "Anterior" SHALL not be available on the first page nor "Próxima" on the last. With more than 7 pages it SHALL show the first and last pages, the pages next to the current one, and "…" for each run of two or more pages left out; a single page left out SHALL be shown instead of "…". Each page SHALL have its own address, so it can be reloaded, shared and reached with the browser back button. The pagination SHALL be a navigation named "Paginação", usable with the keyboard, with the current page announced as the current one, and SHALL take the person to the top of the list after a change, where screen readers also hear the page ("Página 2 de 5"). At 390 px it SHALL show "Anterior", "Página 2 de 5" and "Próxima", without horizontal scrolling.
 
 #### Scenario: Current page marked
 
@@ -42,6 +47,11 @@ Every list that may hold more items than one page SHALL be split into pages with
 
 - **WHEN** a list has 20 pages and is on page 10
 - **THEN** the pagination shows 1, "…", 9, 10, 11, "…" and 20
+
+#### Scenario: One page left out
+
+- **WHEN** a list has 20 pages and is on page 4
+- **THEN** the pagination shows 1, 2, 3, 4, 5, "…" and 20
 
 #### Scenario: Keyboard
 

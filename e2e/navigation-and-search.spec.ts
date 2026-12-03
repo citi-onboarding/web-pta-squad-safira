@@ -179,6 +179,56 @@ test.describe("menu always in view, at a laptop size", () => {
       .toBe(Math.round(left));
   });
 
+  test("a client profile opened from the end of the list shows from its top", async ({
+    page,
+  }) => {
+    await openList(page);
+    await scrollToEnd(page);
+
+    await page.getByRole("table").getByRole("link").last().click();
+
+    await expect(page).toHaveURL(/\/clientes\/[0-9a-f-]+$/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test("browser back between pages returns to where the person was", async ({
+    page,
+  }) => {
+    await openList(page);
+    await scrollToEnd(page);
+    const left = await page.evaluate(() => window.scrollY);
+
+    await page
+      .getByRole("navigation", { name: "Paginação" })
+      .getByRole("link", { name: "Próxima" })
+      .click();
+    await expect(page).toHaveURL(/pagina=2/);
+    await page.goBack();
+
+    await expect(page).not.toHaveURL(/pagina=/);
+    await expect
+      .poll(() => page.evaluate(() => Math.round(window.scrollY)))
+      .toBe(Math.round(left));
+  });
+
+  test("the pagination works with the keyboard", async ({ page }) => {
+    await openList(page);
+    const third = page
+      .getByRole("navigation", { name: "Paginação" })
+      .getByRole("link", { name: "Página 3" });
+
+    // Tab from the last client of the table reaches the pagination.
+    await page.getByRole("table").getByRole("link").last().focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(third).toBeFocused();
+    await page.keyboard.press("Enter");
+
+    await expect(page).toHaveURL(/pagina=3/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   test("the focus is never hidden under the header", async ({ page }) => {
     await openList(page);
     const links = page.getByRole("table").getByRole("link");

@@ -2,7 +2,7 @@
 
 ### Requirement: Whole portfolio loaded once
 
-When the client list opens, the portal SHALL load every client of the signed-in user's portfolio that the API returns, across all its pages, and SHALL announce that it is loading only while that load is in progress. After it, searching and changing pages MUST NOT ask the API again nor show the loading state. If any page of the portfolio fails, the portal MUST NOT show a partial list; it SHALL show "Não foi possível carregar os clientes. Tente de novo." with "Tentar de novo", which loads the whole portfolio again.
+When the client list opens, the portal SHALL load every client of the signed-in user's portfolio that the API returns, across all its pages, and SHALL announce that it is loading only while that load is in progress. After it, searching and changing pages MUST NOT ask the API again nor show the loading state. The same client SHALL be listed once even if the API brings it in two pages. The portal MUST NOT show a partial list: if any page fails, or if the pages do not add up to the total the API reported (the portfolio changed during the load), it SHALL load the whole portfolio again once and, if that fails too, show "Não foi possível carregar os clientes. Tente de novo." with "Tentar de novo", which loads it again. When the list is already on the screen and a later reload fails, the list SHALL stay. A portfolio of more than 3,000 clients SHALL not be loaded: the portal SHALL say "A carteira tem mais clientes do que o portal consegue buscar. Avise a equipe de TI." without "Tentar de novo".
 
 #### Scenario: Portfolio larger than one API page
 
@@ -14,6 +14,26 @@ When the client list opens, the portal SHALL load every client of the signed-in 
 - **WHEN** the portfolio has loaded and the salesperson types "jaçanã" and then "serrano"
 - **THEN** the list changes for each term without a new request to the API and without the loading state
 
+#### Scenario: A client in two pages
+
+- **WHEN** a synchronization moves a client from the first page to the second between the two requests
+- **THEN** the client is listed once
+
+#### Scenario: A client missing between two pages
+
+- **WHEN** a synchronization removes a client between the two requests, so the pages bring fewer clients than the total, and the next load adds up
+- **THEN** the portal loads the portfolio again and lists every client
+
+#### Scenario: A reload fails with the list on the screen
+
+- **WHEN** the list is shown and a later reload of the portfolio fails
+- **THEN** the list stays on the screen
+
+#### Scenario: Portfolio too large to search in the browser
+
+- **WHEN** the API reports more than 3,000 clients
+- **THEN** the portal asks for no other page and says "A carteira tem mais clientes do que o portal consegue buscar. Avise a equipe de TI." without "Tentar de novo"
+
 #### Scenario: One page of the portfolio fails
 
 - **WHEN** the API returns the first page of the portfolio and fails on the second
@@ -21,7 +41,7 @@ When the client list opens, the portal SHALL load every client of the signed-in 
 
 ### Requirement: Search tolerant to typing mistakes
 
-The portal SHALL find a client by its company name even when the term has a wrong, missing or extra letter, has no accents, uses other letter case, or has the words in another order. Every word of the term SHALL be found in the name, so each word narrows the list, and the names that contain the term as typed SHALL come first, then the others closest first. A term that is a client code SHALL list only the clients whose code contains it, ignoring letter case. A term made only of digits and CNPJ punctuation, with at least 3 digits, SHALL list only the clients whose CNPJ digits contain the term's digits. Codes and CNPJs MUST NOT match approximately. A term that matches no client SHALL show "Nenhum cliente encontrado na sua busca.".
+The portal SHALL find a client by its company name even when the term has a wrong, missing or extra letter, has no accents, uses other letter case, or has the words in another order. Every word of the term SHALL be found in the name, so each word narrows the list, and the names that contain the term as typed SHALL come first, then the others closest first. A term that is a client code SHALL list only the clients whose code contains it, ignoring letter case. A term made only of digits and CNPJ punctuation SHALL list the clients whose code contains its digits and, from 3 digits, the clients whose CNPJ digits contain them. A term without letters or digits, such as "-" or "/", SHALL match no client. "S.A.", "S/A" and "SA" SHALL be the same in the term and in the name. Codes and CNPJs MUST NOT match approximately. A term that matches no client SHALL show "Nenhum cliente encontrado na sua busca.".
 
 #### Scenario: Wrong and missing letters in the name
 
@@ -57,6 +77,21 @@ The portal SHALL find a client by its company name even when the term has a wron
 
 - **WHEN** the manager searches "30.553.362/0001-71", a CNPJ that no client has
 - **THEN** the portal shows "Nenhum cliente encontrado na sua busca." and does not list a client with a similar CNPJ
+
+#### Scenario: Digits of a code
+
+- **WHEN** the manager searches "0059"
+- **THEN** C0059, "Comercial Jaçanã Ltda", is listed
+
+#### Scenario: Punctuation only
+
+- **WHEN** the manager searches "-", "/" or ".."
+- **THEN** the portal shows "Nenhum cliente encontrado na sua busca."
+
+#### Scenario: S.A. written in another way
+
+- **WHEN** the manager searches "comercial serrano sa" and then "s/a"
+- **THEN** the first lists "Comercial Serrano S.A." and the second lists every company whose name ends in "S.A." and only the few other names that contain "sa", such as "Construtora Sabiá Ltda", not most of the portfolio
 
 #### Scenario: Nothing close
 
@@ -101,6 +136,16 @@ The client list SHALL show at most 25 clients per page: without a term in compan
 
 - **WHEN** the manager opens `/clientes?pagina=0`, `/clientes?pagina=abc` or `/clientes?pagina=99`
 - **THEN** the first two show page 1 and the last shows page 5
+
+#### Scenario: Browser back after a new term
+
+- **WHEN** the manager searched "constru", went to page 2, typed "comercial" and pressed the browser back button
+- **THEN** the field shows "constru" and the list shows the first page of "constru", and the address stays on "constru"
+
+#### Scenario: A term typed just before a page change
+
+- **WHEN** the manager types "serrano" and chooses "Próxima" before the search pause ends
+- **THEN** the field keeps "serrano" and the list shows the first page of "serrano"
 
 #### Scenario: No more "Refine a busca"
 
