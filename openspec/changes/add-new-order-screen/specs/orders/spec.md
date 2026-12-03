@@ -161,6 +161,11 @@ Every change of the items SHALL be saved to the API after a short pause, without
 - **WHEN** the person adds 2 of P9001 and the API answers with total R$ 579,80
 - **THEN** the portal sends the whole item list once and the box shows "Total do pedido" R$ 579,80 as answered
 
+#### Scenario: One save per change
+
+- **WHEN** the person changes one quantity once and the API answers
+- **THEN** the portal sends exactly one `PUT` for that change, and sends no other while the person changes nothing
+
 #### Scenario: Invalid quantity is not saved
 
 - **WHEN** a line has quantity 0

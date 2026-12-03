@@ -513,6 +513,29 @@ describe("automatic saving", () => {
     ).toBeInTheDocument();
   });
 
+  it("sends one PUT per change and none after the answer while the person does nothing", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    const puts = servePut(base);
+    const { user } = setup({ base });
+    const field = within(
+      await screen.findByRole("table", { name: "Itens do pedido" }),
+    ).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.clear(field);
+    await user.type(field, "3");
+
+    const box = screen.getByRole("region", { name: "Resumo do pedido" });
+    await waitFor(() => {
+      expect(within(box).getByText(money(86_970))).toBeInTheDocument();
+    });
+    // Twenty save delays with no input: a save that re-arms itself would
+    // send again here.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(puts).toEqual([[{ produtoId: cabo.id, quantidade: 3 }]]);
+  });
+
   it("shows the status the server returns for an order blocked by credit", async () => {
     const base = order({
       status: "BLOQUEADO_POR_CREDITO",

@@ -1,5 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -146,7 +153,12 @@ function OrderAssembly({
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const addProductTitleId = useId();
-  const queryKey = orderQueryOptions(client, order.id).queryKey;
+  // A stable key: `save` depends on it and the saving effect depends on
+  // `save`, so a new array on each render would save again after every answer.
+  const queryKey = useMemo(
+    () => orderQueryOptions(client, order.id).queryKey,
+    [client, order.id],
+  );
   const [lines, setLines] = useState<EditableLine[]>(() =>
     linesFromOrder(order),
   );

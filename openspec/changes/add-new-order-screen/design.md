@@ -52,6 +52,7 @@ See `proposal.md` for the motivation and the scope, and `specs/orders/spec.md` f
 - Only the answer to the latest request is applied, so a slow earlier answer never overwrites a newer one. The answer updates the order in the query cache (status, numbers, save time, prices, and subtotals); the quantities the person is typing stay as typed.
 - The box values, the line subtotals, and the status come from the answer; the browser never multiplies or subtracts. Until the first answer after adding a product, its price is the one the search showed and its subtotal waits for the server.
 - "Rascunho #<numero> salvo automaticamente às HH:MM" uses the order's `numero` and its `atualizadoEm`, parsed with `parseAbsolute` and shown in Recife time with the shared `formatTime`.
+- One change, one save. The save depends on the order's query key, and the saving effect depends on the save; both keep their identity across renders (the key is memoized by client and order id), so an answer that re-renders the screen does not schedule another save. Found in the developer's manual test against the real API on 2026-12-02: an unstable key made each answer trigger a new `PUT` until the API answered 429.
 - Rejected: a save button. The prototype saves automatically.
 
 ### Errors when saving
