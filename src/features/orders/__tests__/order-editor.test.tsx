@@ -155,6 +155,16 @@ describe("order screen header", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the summary below the fixed header when it stays in place", async () => {
+    setup();
+
+    const summary = await screen.findByRole("region", {
+      name: "Resumo do pedido",
+    });
+    // The header is h-16 and stays in place from tablet width up (app-shell).
+    expect(summary.parentElement).toHaveClass("md:sticky", "md:top-20");
+  });
+
   it("shows a loading state while the order loads", () => {
     setup();
 
