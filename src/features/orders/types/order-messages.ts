@@ -64,3 +64,45 @@ export function unknownProductMessage(code: string): string {
 export function savedAtMessage(numero: number, time: string): string {
   return `Rascunho #${String(numero)} salvo automaticamente às ${time}`;
 }
+
+// FRONT-05: sending the order to the ERP (BACK-08).
+export const SENDING = "Enviando ao ERP…";
+export const DO_NOT_CLOSE =
+  "Não feche nem recarregue: o envio continua e não cria pedido em dobro.";
+export const SENDING_TOO_LONG = "O envio está demorando.";
+export const RETRY = "Tentar de novo";
+export const SEND_FAILED = "Não foi possível enviar o pedido. Tente de novo.";
+export const CREDIT_BARRED = "Pedido barrado: crédito insuficiente.";
+export const CLIENT_NOT_IN_ERP =
+  "Cliente não encontrado no ERP: não pode receber pedido novo.";
+export const CREDIT_NOT_CHECKED =
+  "Não foi possível conferir o crédito agora. Tente de novo em instantes.";
+export const SEND_ERROR =
+  "Erro de envio. O ERP não confirmou o pedido. Use “Tentar de novo” em instantes.";
+export const RETRY_DOES_NOT_DUPLICATE =
+  "Tentar de novo confere no ERP antes de enviar e usa a mesma chave: não duplica.";
+export const SEND_LOCKED_AFTER_ERROR =
+  "Use “Tentar de novo” para reenviar o pedido.";
+export const PRICES_CHANGED_TITLE = "Preços mudaram no ERP";
+export const BACK_TO_ORDER = "Voltar ao pedido";
+export const CONFIRM_PRICES = "Confirmar novos preços e enviar";
+export const UNBILLED_ORDERS = "Pedidos enviados não faturados";
+export const VIEW_ORDER = "Ver pedido";
+export const KEEP_BUILDING = "Continuar montando";
+
+export function erpRefusedMessage(motivo: string): string {
+  return `O ERP recusou o pedido. Motivo: ${motivo}. Ajuste o item e envie de novo.`;
+}
+
+export function pricesChangedMessage(count: number): string {
+  const items = count === 1 ? "1 item" : `${String(count)} itens`;
+  return `Desde que o pedido foi montado, o preço de tabela de ${items} mudou. Confira antes de enviar.`;
+}
+
+export function sentNotice(numeroErp: string | null): string {
+  return `Pedido enviado ao ERP: nº ${numeroErp ?? "—"}`;
+}
+
+export function alreadySentNotice(numeroErp: string): string {
+  return `Este pedido já foi enviado ao ERP (nº ${numeroErp})`;
+}

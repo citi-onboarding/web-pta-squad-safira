@@ -14,10 +14,19 @@ export function ordersQueryOptions(client: ApiClient) {
   });
 }
 
-export function orderQueryOptions(client: ApiClient, id: string) {
+// An order in ENVIANDO is read again at this pace until it leaves it.
+export const POLL_INTERVAL_MS = 3_000;
+
+export function orderQueryOptions(
+  client: ApiClient,
+  id: string,
+  pollIntervalMs = POLL_INTERVAL_MS,
+) {
   return queryOptions({
     queryKey: ["orders", "detail", id] as const,
     queryFn: () => getOrder(client, id),
+    refetchInterval: (query) =>
+      query.state.data?.status === "ENVIANDO" ? pollIntervalMs : false,
   });
 }
 

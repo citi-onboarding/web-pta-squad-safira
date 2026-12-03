@@ -1,0 +1,161 @@
+import { Banner } from "@/shared/components/ui/banner";
+import { Button } from "@/shared/components/ui/button";
+import { formatMoney } from "@/shared/lib/format-money";
+
+import {
+  CLIENT_BLOCKED,
+  CLIENT_INACTIVE,
+  CLIENT_NOT_IN_ERP,
+  CREDIT_BARRED,
+  CREDIT_NOT_CHECKED,
+  DO_NOT_CLOSE,
+  RETRY,
+  RETRY_DOES_NOT_DUPLICATE,
+  SEND_ERROR,
+  SEND_FAILED,
+  SENDING,
+  SENDING_TOO_LONG,
+  erpRefusedMessage,
+} from "../types/order-messages";
+import type { Order, SubmissionProblem } from "../types/orders";
+import type { SubmissionOutcome } from "../queries/use-order-submission";
+
+type SubmissionBannerProps = {
+  order: Order;
+  outcome: SubmissionOutcome | null;
+  // A submission of this screen is waiting for its answer.
+  sending: boolean;
+  // The order has been in ENVIANDO for more than 3 minutes.
+  tooLong: boolean;
+  onRetry: () => void;
+};
+
+function RetryButton({ onRetry }: { onRetry: () => void }) {
+  return (
+    <Button variant="secondary" onClick={onRetry}>
+      {RETRY}
+    </Button>
+  );
+}
+
+function SendingBanner({
+  tooLong,
+  onRetry,
+}: {
+  tooLong: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <Banner tone="info">
+      <div className="flex flex-col gap-2">
+        <p>{SENDING}</p>
+        <p className="font-normal">{DO_NOT_CLOSE}</p>
+        {tooLong ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p>{SENDING_TOO_LONG}</p>
+            <RetryButton onRetry={onRetry} />
+          </div>
+        ) : null}
+      </div>
+    </Banner>
+  );
+}
+
+function SendErrorBanner({ onRetry }: { onRetry: () => void }) {
+  return (
+    <Banner tone="error">
+      <div className="flex flex-col gap-2">
+        <p>{SEND_ERROR}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <RetryButton onRetry={onRetry} />
+          <p className="font-normal text-foreground">
+            {RETRY_DOES_NOT_DUPLICATE}
+          </p>
+        </div>
+      </div>
+    </Banner>
+  );
+}
+
+// JA_EM_ENVIO is told by the order's status, PRECOS_MUDARAM by the price
+// dialog, and JA_ENVIADO by the order page.
+function hasOwnMessage(problem: SubmissionProblem): boolean {
+  return !["JA_EM_ENVIO", "PRECOS_MUDARAM", "JA_ENVIADO"].includes(
+    problem.codigo,
+  );
+}
+
+const CLIENT_MESSAGES = {
+  BLOQUEADO: CLIENT_BLOCKED,
+  INATIVO: CLIENT_INACTIVE,
+  NAO_ENCONTRADO: CLIENT_NOT_IN_ERP,
+} as const;
+
+// The message of a refusal, chosen by its code.
+function RefusalBanner({
+  problem,
+  onRetry,
+}: {
+  problem: SubmissionProblem;
+  onRetry: () => void;
+}) {
+  switch (problem.codigo) {
+    case "CREDITO_INSUFICIENTE":
+      return (
+        <Banner tone="error">
+          <div className="flex flex-col gap-2">
+            <p>{CREDIT_BARRED}</p>
+            <dl className="grid grid-cols-[auto_auto] justify-start gap-x-4 gap-y-1 font-normal text-foreground tabular-nums">
+              <dt>Limite disponível</dt>
+              <dd>{formatMoney(problem.credito.limiteDisponivelCentavos)}</dd>
+              <dt>Total do pedido</dt>
+              <dd>{formatMoney(problem.totalCentavos)}</dd>
+              <dt className="font-semibold">Passou</dt>
+              <dd className="font-semibold">
+                {formatMoney(problem.excedenteCentavos)}
+              </dd>
+            </dl>
+          </div>
+        </Banner>
+      );
+    case "CLIENTE_NAO_ATIVO":
+      return (
+        <Banner tone="error">{CLIENT_MESSAGES[problem.statusCliente]}</Banner>
+      );
+    case "ERP_RECUSOU":
+      return <Banner tone="error">{erpRefusedMessage(problem.motivo)}</Banner>;
+    case "ERRO_DE_ENVIO":
+      return <SendErrorBanner onRetry={onRetry} />;
+    case "CREDITO_NAO_CONFERIDO":
+      return <Banner tone="error">{CREDIT_NOT_CHECKED}</Banner>;
+    default:
+      return null;
+  }
+}
+
+// What the screen says about the submission: the send in progress, the
+// outcome of the latest send, or the state of the order's status.
+export function SubmissionBanner({
+  order,
+  outcome,
+  sending,
+  tooLong,
+  onRetry,
+}: SubmissionBannerProps) {
+  if (sending) {
+    return <SendingBanner tooLong={false} onRetry={onRetry} />;
+  }
+  if (outcome?.kind === "failed") {
+    return <Banner tone="error">{SEND_FAILED}</Banner>;
+  }
+  if (outcome?.kind === "refused" && hasOwnMessage(outcome.problem)) {
+    return <RefusalBanner problem={outcome.problem} onRetry={onRetry} />;
+  }
+  if (order.status === "ENVIANDO") {
+    return <SendingBanner tooLong={tooLong} onRetry={onRetry} />;
+  }
+  if (order.status === "ERRO_DE_ENVIO") {
+    return <SendErrorBanner onRetry={onRetry} />;
+  }
+  return null;
+}

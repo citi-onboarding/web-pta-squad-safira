@@ -27,14 +27,18 @@ type OrderItemsTableProps = {
   savedItems: ReadonlyMap<string, OrderItem>;
   onQuantityChange: (produtoId: string, quantity: string) => void;
   onRemove: (produtoId: string) => void;
+  // While sending and after a send error the items stay as they were sent.
+  disabled?: boolean;
 };
 
 function QuantityCell({
   line,
   onChange,
+  disabled,
 }: {
   line: EditableLine;
   onChange: (quantity: string) => void;
+  disabled: boolean;
 }) {
   const messageId = useId();
   const error = lineQuantityError(line.quantidade);
@@ -51,6 +55,7 @@ function QuantityCell({
         aria-invalid={!valid || undefined}
         aria-describedby={valid ? undefined : messageId}
         value={line.quantidade}
+        disabled={disabled}
         onChange={(event) => {
           onChange(event.target.value);
         }}
@@ -80,6 +85,7 @@ export function OrderItemsTable({
   savedItems,
   onQuantityChange,
   onRemove,
+  disabled = false,
 }: OrderItemsTableProps) {
   const titleId = useId();
   const columns: DataTableColumn<EditableLine>[] = [
@@ -103,6 +109,7 @@ export function OrderItemsTable({
       cell: (line) => (
         <QuantityCell
           line={line}
+          disabled={disabled}
           onChange={(quantity) => {
             onQuantityChange(line.produtoId, quantity);
           }}
@@ -123,6 +130,7 @@ export function OrderItemsTable({
         <Button
           variant="secondary"
           aria-label="Remover"
+          disabled={disabled}
           className="w-11 px-0"
           onClick={() => {
             onRemove(line.produtoId);

@@ -1,0 +1,89 @@
+import { DataTable } from "@/shared/components/ui/data-table";
+import type { DataTableColumn } from "@/shared/components/ui/data-table";
+import { Modal } from "@/shared/components/ui/modal";
+import { formatMoney } from "@/shared/lib/format-money";
+
+import {
+  BACK_TO_ORDER,
+  CONFIRM_PRICES,
+  PRICES_CHANGED_TITLE,
+  pricesChangedMessage,
+} from "../types/order-messages";
+import type { SubmissionProblem } from "../types/orders";
+
+type PricesChanged = Extract<SubmissionProblem, { codigo: "PRECOS_MUDARAM" }>;
+type ChangedItem = PricesChanged["itens"][number];
+
+type PriceChangeModalProps = {
+  problem: PricesChanged | null;
+  // The confirmation is being sent: the dialog cannot close (RN-07).
+  sending: boolean;
+  onConfirm: (totalConfirmadoCentavos: number) => void;
+  onBack: () => void;
+};
+
+const columns: DataTableColumn<ChangedItem>[] = [
+  { key: "produto", header: "Produto", cell: (item) => item.produto },
+  {
+    key: "antes",
+    header: "Antes",
+    align: "end",
+    cell: (item) => formatMoney(item.antesCentavos),
+  },
+  {
+    key: "agora",
+    header: "Agora",
+    align: "end",
+    cell: (item) => formatMoney(item.agoraCentavos),
+  },
+];
+
+// New prices are sent only after "Confirmar novos preços e enviar" (RN-05).
+export function PriceChangeModal({
+  problem,
+  sending,
+  onConfirm,
+  onBack,
+}: PriceChangeModalProps) {
+  return (
+    <Modal
+      open={problem !== null}
+      onOpenChange={(open) => {
+        if (!open) onBack();
+      }}
+      title={PRICES_CHANGED_TITLE}
+      description={
+        problem === null
+          ? undefined
+          : pricesChangedMessage(problem.itens.length)
+      }
+      cancelLabel={BACK_TO_ORDER}
+      actionLabel={CONFIRM_PRICES}
+      actionLoading={sending}
+      onAction={() => {
+        if (problem !== null) onConfirm(problem.novoTotalCentavos);
+      }}
+    >
+      {problem === null ? null : (
+        <div className="flex flex-col gap-3">
+          <DataTable
+            caption="Preços que mudaram"
+            columns={columns}
+            rows={problem.itens}
+            getRowKey={(item) => item.produto}
+          />
+          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-body tabular-nums">
+            <dt>Total anterior</dt>
+            <dd className="text-right">
+              {formatMoney(problem.totalAnteriorCentavos)}
+            </dd>
+            <dt className="font-bold">Novo total</dt>
+            <dd className="text-right font-bold">
+              {formatMoney(problem.novoTotalCentavos)}
+            </dd>
+          </dl>
+        </div>
+      )}
+    </Modal>
+  );
+}
