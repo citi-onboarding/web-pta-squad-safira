@@ -1,0 +1,83 @@
+---
+change_id: add-order-submission-states
+date: 2026-12-03
+status: in-progress
+owners: [Beatriz R. de Holanda Cavalcanti]
+tags: [front-end, orders, customers, front-05]
+related_adrs: []
+openspec_change: openspec/changes/add-order-submission-states/
+---
+
+# Order submission states and credit blocks (FRONT-05)
+
+## Objective
+
+Let the salesperson send an order to the ERP from the order screen and know, for every outcome, whether the order reached the ERP and what to do next (US-006, US-007; RN-03, RN-05, RN-07, RN-12).
+
+## Change made
+
+- `api/submit-order.ts` calls `POST /pedidos/{id}/enviar` (BACK-08 part 1, PR #37 of `backend-pta-squad-safira`) with a 150 s limit. A refusal with a submission code is returned as data; any other failure is thrown.
+- `queries/use-order-submission.ts` is the one submission flow shared by the order screen and the order page. It reads the order again after every refusal and failure, follows an order in `ENVIANDO` until it reaches the ERP, and works out the 3 minutes from the latest change to `ENVIANDO` in the history (listed newest first).
+- `orderQueryOptions` reads an order in `ENVIANDO` again every 3 s, and stops for every other status.
+- `submission-banner.tsx` shows the message of each outcome, chosen by `codigo`; `price-change-modal.tsx` is the price dialog on the shared `Modal`, which does not close while the confirmation runs.
+- The order screen locks the search, the quantities, "Remover", and "Salvar rascunho e sair" while sending and in `ENVIANDO` and `ERRO_DE_ENVIO`. FRONT-04's saving effect was not changed: the disabled fields keep any change from reaching it.
+- New minimal order page `/pedidos/:id` (`order-page.tsx`, `order-detail.tsx`), open to VENDEDOR and GERENTE.
+- `pedidosNaoFaturadosCentavos` (BACK-07) in both credit schemas, shown as "− Pedidos enviados não faturados" in the client profile and in the order box.
+- Every new text is in `types/order-messages.ts`.
+
+## Resulting behavior
+
+- Sending: "Enviando ao ERP…" on the button, the screen locked, and "Não feche nem recarregue: o envio continua e não cria pedido em dobro."
+- Sent: the order page with "Pedido enviado ao ERP: nº <numeroErp>". No answer in time: the order is read again and its status decides; an order still editable says "Não foi possível enviar o pedido. Tente de novo."
+- Barred by credit: "Pedido barrado: crédito insuficiente." with the available limit, the order total, and the excess; no "Encaminhar ao financeiro" (FRONT-16).
+- Client not active: the blocked, inactive, or missing-from-the-ERP message.
+- Prices changed: the dialog with each price before and now and both totals; the new total is sent only after "Confirmar novos preços e enviar". With no item listed, the dialog says the confirmed total is out of date.
+- ERP refusal: the reason, with the items editable again. Credit not checked: try again in a moment.
+- Send error: "Erro de envio. O ERP não confirmou o pedido. …" with "Tentar de novo", which never says the order was not created.
+- Already being sent: the sending state, read again every 3 s; after 3 minutes, "O envio está demorando." with "Tentar de novo".
+- Already sent: the API answers a repeated send with 200 and the order, without sending it again, so the order page shows "Pedido enviado ao ERP: nº <numeroErp>" as for any send.
+
+| Checklist item of the card                                           | Test                                                                                                                                                                       |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Durante o envio não dá para editar nem clicar de novo.               | `order-submission.test.tsx` › "locks the screen while the submission runs and sends only once"; "locks the items of an order with a send error and saves nothing"          |
+| Pedido barrado mostra limite, total e quanto passou.                 | `order-submission.test.tsx` › "shows the limit, the total, and the excess of an order barred by credit, and reads it again"                                                |
+| Preço novo só é enviado depois de "Confirmar novos preços e enviar". | `order-submission.test.tsx` › "sends the new total only after the confirmation, and stays open while it runs"; "goes back to the order without sending and reads it again" |
+| Erro de envio oferece "Tentar de novo" e explica que não duplica.    | `order-submission.test.tsx` › "explains the send error without saying the order was not created"; `e2e/order-submission.spec.ts`                                           |
+| A ficha mostra a linha de pedidos enviados não faturados.            | `customer-detail.test.tsx` › "subtracts the orders sent and not billed yet in the sum (BACK-07)"                                                                           |
+
+## Impact
+
+- Routing: new `/pedidos/:id`; the sales manager may open it, and still has no `/pedidos` (FRONT-17).
+- The credit schemas of `orders` and `customers` now require `pedidosNaoFaturadosCentavos`, which the API sends since BACK-07; the test data of both features and of the e2e tests carry it.
+- `OrderEditor` no longer takes `onSend`: it sends the order itself.
+- No API change. Until BACK-08 part 2 is merged, the submission route exists only in MSW and in the e2e simulation.
+
+## Validations executed
+
+2026-12-03, Node 22.23 (the version the project requires):
+
+- `pnpm format:check`: passed.
+- `pnpm verify`: passed; 67 test files and 581 tests, typecheck, lint, `openspec validate --all --strict` 8/8, and the skills check.
+- `pnpm test:coverage`: 581 tests passed; 98.05% statements, 94.03% branches, 97.02% functions, 98.01% lines.
+- `pnpm test:e2e`: 83 passed, including the 4 of `e2e/order-submission.spec.ts` (axe with no violations and no horizontal scroll, desktop and 390 px).
+- `pnpm build`: passed (Vite's chunk-size warning, not an error).
+- `openspec validate add-order-submission-states --strict`: valid.
+
+## Related artifacts
+
+- Proposal: `openspec/changes/add-order-submission-states/proposal.md`
+- Specifications: `openspec/changes/add-order-submission-states/specs/orders/spec.md`, `openspec/changes/add-order-submission-states/specs/customers/spec.md`
+- Design: `openspec/changes/add-order-submission-states/design.md`
+- Tasks: `openspec/changes/add-order-submission-states/tasks.md`
+- ADR: Not applicable. The flow lives inside the `orders` feature and is reversible; no cross-cutting decision.
+
+## Usage
+
+On `/pedidos/<id>/editar`, a salesperson or the sales manager presses "Enviar ao ERP" (or "Enviar" at 390 px). The order page opens at `/pedidos/<id>`.
+
+## Implementation notes
+
+- The "Pronto quando" check with the local back end (a real send ending on the order page with the ERP number) waits for BACK-08 part 2.
+- An order already sent answers 200 (PR #37, commit `393e2a2`), as the squad manager confirmed on 2026-12-03 after first asking for 409 `JA_ENVIADO`.
+- `/pedidos/:id` is minimal on purpose: FRONT-06 adds the items and the history.
+- Archive order: `add-new-order-screen` must be archived before this change, because the `orders` delta modifies requirements it adds.
