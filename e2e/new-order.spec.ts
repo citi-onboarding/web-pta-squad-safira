@@ -170,16 +170,16 @@ async function simulateApi(page: Page, initial: Line[], tight = false) {
       return;
     }
     if (url.pathname === "/produtos") {
-      const busca = (url.searchParams.get("busca") ?? "").toLowerCase();
-      const itens = PRODUCTS.filter(
-        (item) =>
-          item.descricao.toLowerCase().includes(busca) ||
-          item.codigoErp.toLowerCase().includes(busca),
+      const pagina = Number(url.searchParams.get("pagina"));
+      const tamanhoPagina = 20;
+      const itens = PRODUCTS.slice(
+        (pagina - 1) * tamanhoPagina,
+        pagina * tamanhoPagina,
       );
       await route.fulfill({
         status: 200,
         headers,
-        json: { itens, total: itens.length, pagina: 1, tamanhoPagina: 20 },
+        json: { itens, total: PRODUCTS.length, pagina, tamanhoPagina },
       });
       return;
     }
@@ -295,6 +295,46 @@ for (const viewport of VIEWPORTS) {
         await expectNoAccessibilityViolations(page);
       });
 
+      if (viewport.name === "phone") {
+        test("aligns the compact item card at 390 px", async ({ page }) => {
+          await simulateApi(page, [
+            { produtoId: PRODUCTS[0].id, quantidade: 2 },
+          ]);
+          await page.goto(`/pedidos/${ORDER_ID}/editar`);
+
+          const card = page
+            .getByRole("list", { name: "Itens do pedido" })
+            .getByRole("listitem")
+            .first();
+          await expect(card).toBeVisible();
+          for (const label of ["Código", "Produto", "Un"]) {
+            const term = card.getByText(label, { exact: true });
+            const value = term.locator("xpath=following-sibling::dd[1]");
+            const [termBox, valueBox] = await Promise.all([
+              term.boundingBox(),
+              value.boundingBox(),
+            ]);
+            expect(termBox).not.toBeNull();
+            expect(valueBox).not.toBeNull();
+            expect(valueBox!.x).toBeGreaterThan(termBox!.x);
+            expect(Math.abs(valueBox!.y - termBox!.y)).toBeLessThan(16);
+          }
+
+          await expectNoHorizontalScroll(page);
+          await expectNoAccessibilityViolations(page);
+          const subtotal = await card
+            .getByText("Subtotal", { exact: true })
+            .boundingBox();
+          const remove = await card
+            .getByRole("button", { name: "Remover" })
+            .boundingBox();
+          expect(subtotal).not.toBeNull();
+          expect(remove).not.toBeNull();
+          expect(subtotal!.y).toBeGreaterThanOrEqual(remove!.y - 2);
+          expect(subtotal!.y).toBeLessThan(remove!.y + remove!.height);
+        });
+      }
+
       test("search results are accessible and fit the width", async ({
         page,
       }) => {
@@ -340,8 +380,13 @@ test.describe("new order flow", () => {
     });
     for (const product of PRODUCTS) {
       await search.fill(product.codigoErp);
-      await page.getByRole("button", { name: "Adicionar" }).first().click();
-      await expect(search).toHaveValue("");
+      await page
+        .getByRole("button", {
+          name: `Adicionar ${product.descricao}`,
+          exact: true,
+        })
+        .click();
+      await expect(search).toHaveValue(product.codigoErp);
     }
 
     // R$ 289,90 + R$ 47,50 + 8 × R$ 10,00, as the simulated server answers.

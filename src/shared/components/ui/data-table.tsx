@@ -25,6 +25,7 @@ type DataTableProps<Row> = {
   columns: readonly DataTableColumn<Row>[];
   rows: readonly Row[];
   getRowKey: (row: Row) => string;
+  mobileAction?: { key: string; beside: string };
 };
 
 // A table on larger screens; stacked cards with the same information on the
@@ -34,7 +35,16 @@ export function DataTable<Row>({
   columns,
   rows,
   getRowKey,
+  mobileAction,
 }: DataTableProps<Row>) {
+  const action = columns.find((column) => column.key === mobileAction?.key);
+  const mobileColumns = columns
+    .filter((column) => column !== action)
+    .map((column) => ({
+      column,
+      inlineAction: column.key === mobileAction?.beside ? action : undefined,
+    }));
+
   return (
     <>
       <div className="hidden md:block">
@@ -76,21 +86,36 @@ export function DataTable<Row>({
         {rows.map((row) => (
           <li
             key={getRowKey(row)}
-            className="rounded-tile border bg-surface px-4 py-3"
+            className={cn(
+              "rounded-tile border bg-surface px-4",
+              action ? "py-2" : "py-3",
+            )}
           >
-            <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1">
-              {columns.map((column) => (
+            <dl
+              className={cn(
+                "grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4",
+                action ? "gap-y-0.5" : "gap-y-1",
+              )}
+            >
+              {mobileColumns.map(({ column, inlineAction }) => (
                 <div key={column.key} className="contents">
-                  <dt className="text-caption font-semibold text-muted">
+                  <dt
+                    className={cn(
+                      "text-caption font-semibold text-muted",
+                      inlineAction && "self-center",
+                    )}
+                  >
                     {column.header}
                   </dt>
                   <dd
                     className={cn(
-                      "text-body",
+                      "text-body break-words",
                       column.align === "end" && "text-right tabular-nums",
+                      inlineAction && "flex items-center justify-end gap-2",
                     )}
                   >
                     {column.cell(row)}
+                    {inlineAction?.cell(row)}
                   </dd>
                 </div>
               ))}

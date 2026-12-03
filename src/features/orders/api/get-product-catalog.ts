@@ -1,0 +1,59 @@
+import type { ApiClient } from "@/shared/lib/api/create-client";
+
+import { productPageSchema } from "../types/orders";
+import type { ProductListItem } from "../types/orders";
+
+const MAX_CATALOG_ITEMS = 3_000;
+
+function getPage(client: ApiClient, pagina: number) {
+  return client.request("produtos", {
+    schema: productPageSchema,
+    params: { pagina },
+  });
+}
+
+async function loadOnce(client: ApiClient): Promise<ProductListItem[] | null> {
+  const first = await getPage(client, 1);
+  if (first.total > MAX_CATALOG_ITEMS) {
+    throw new Error(
+      "The active product catalog exceeds the browser search limit.",
+    );
+  }
+
+  const pageCount = Math.ceil(first.total / first.tamanhoPagina);
+  const remainingPages = await Promise.all(
+    Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) =>
+      getPage(client, index + 2),
+    ),
+  );
+  const pages = [first, ...remainingPages];
+  const consistent = pages.every(
+    (page, index) =>
+      page.pagina === index + 1 &&
+      page.total === first.total &&
+      page.tamanhoPagina === first.tamanhoPagina,
+  );
+  if (!consistent) {
+    return null;
+  }
+
+  const byId = new Map<string, ProductListItem>();
+  for (const { itens } of pages) {
+    for (const product of itens) {
+      if (!byId.has(product.id)) {
+        byId.set(product.id, product);
+      }
+    }
+  }
+  return byId.size === first.total ? [...byId.values()] : null;
+}
+
+export async function getProductCatalog(
+  client: ApiClient,
+): Promise<ProductListItem[]> {
+  const products = (await loadOnce(client)) ?? (await loadOnce(client));
+  if (products === null) {
+    throw new Error("The active product catalog changed while it was loading.");
+  }
+  return products;
+}

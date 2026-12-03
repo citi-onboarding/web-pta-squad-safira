@@ -151,6 +151,7 @@ export function OrderItemsTable({
           columns={columns}
           rows={lines}
           getRowKey={(line) => line.produtoId}
+          mobileAction={{ key: "remover", beside: "subtotal" }}
         />
       )}
     </section>

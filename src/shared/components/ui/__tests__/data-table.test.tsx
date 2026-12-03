@@ -81,3 +81,33 @@ describe("DataTable", () => {
     expect(cards[1]).toHaveTextContent("-R$ 500,00");
   });
 });
+
+it("places a compact mobile action alongside its value while keeping the desktop column", () => {
+  render(
+    <DataTable
+      caption="Clientes"
+      columns={[
+        ...COLUMNS,
+        {
+          key: "action",
+          header: "",
+          cell: () => <button type="button">Remove</button>,
+        },
+      ]}
+      rows={ROWS.slice(0, 1)}
+      getRowKey={(row) => row.code}
+      mobileAction={{ key: "action", beside: "available" }}
+    />,
+  );
+
+  const card = screen.getByRole("list", { name: "Clientes" });
+  const value = within(card).getByText("R$ 213.000,00").closest("dd");
+  expect(value).toContainElement(
+    within(card).getByRole("button", { name: "Remove" }),
+  );
+  const table = screen.getByRole("table", { name: "Clientes" });
+  expect(within(table).getAllByRole("columnheader")).toHaveLength(4);
+  expect(
+    within(table).getByRole("button", { name: "Remove" }),
+  ).toBeInTheDocument();
+});
