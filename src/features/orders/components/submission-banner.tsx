@@ -77,12 +77,10 @@ function SendErrorBanner({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-// JA_EM_ENVIO is told by the order's status, PRECOS_MUDARAM by the price
-// dialog, and JA_ENVIADO by the order page.
+// JA_EM_ENVIO is told by the order's status, and PRECOS_MUDARAM by the price
+// dialog.
 function hasOwnMessage(problem: SubmissionProblem): boolean {
-  return !["JA_EM_ENVIO", "PRECOS_MUDARAM", "JA_ENVIADO"].includes(
-    problem.codigo,
-  );
+  return !["JA_EM_ENVIO", "PRECOS_MUDARAM"].includes(problem.codigo);
 }
 
 const CLIENT_MESSAGES = {

@@ -95,15 +95,18 @@ export function erpRefusedMessage(motivo: string): string {
   return `O ERP recusou o pedido. Motivo: ${motivo}. Ajuste o item e envie de novo.`;
 }
 
+export const CONFIRMED_TOTAL_OUT_OF_DATE =
+  "O total do pedido mudou desde a sua confirmação. Confira o novo total antes de enviar.";
+
+// No item means no price changed, only the confirmed total is out of date.
 export function pricesChangedMessage(count: number): string {
+  if (count === 0) {
+    return CONFIRMED_TOTAL_OUT_OF_DATE;
+  }
   const items = count === 1 ? "1 item" : `${String(count)} itens`;
   return `Desde que o pedido foi montado, o preço de tabela de ${items} mudou. Confira antes de enviar.`;
 }
 
 export function sentNotice(numeroErp: string | null): string {
   return `Pedido enviado ao ERP: nº ${numeroErp ?? "—"}`;
-}
-
-export function alreadySentNotice(numeroErp: string): string {
-  return `Este pedido já foi enviado ao ERP (nº ${numeroErp})`;
 }

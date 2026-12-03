@@ -66,12 +66,14 @@ export function PriceChangeModal({
     >
       {problem === null ? null : (
         <div className="flex flex-col gap-3">
-          <DataTable
-            caption="Preços que mudaram"
-            columns={columns}
-            rows={problem.itens}
-            getRowKey={(item) => item.produto}
-          />
+          {problem.itens.length === 0 ? null : (
+            <DataTable
+              caption="Preços que mudaram"
+              columns={columns}
+              rows={problem.itens}
+              getRowKey={(item) => item.produto}
+            />
+          )}
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-body tabular-nums">
             <dt>Total anterior</dt>
             <dd className="text-right">

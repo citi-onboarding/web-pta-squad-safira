@@ -7,7 +7,7 @@ import { getOrder } from "../api/get-order";
 import { submitOrder } from "../api/submit-order";
 import type { SubmitOrderBody } from "../api/submit-order";
 import { isEditable } from "../types/order-lines";
-import { alreadySentNotice, sentNotice } from "../types/order-messages";
+import { sentNotice } from "../types/order-messages";
 import type { Order, SubmissionProblem } from "../types/orders";
 import { SENDING_TOO_LONG_MS, sendingSince } from "../types/submission";
 import { orderQueryOptions } from "./orders-query";
@@ -69,15 +69,11 @@ export function useOrderSubmission({
       return;
     }
 
+    // A new send, and a repeated send of an order already sent, answer 200.
     if (result.kind === "sent") {
       queryClient.setQueryData(queryKey, result.order);
       setOutcome(null);
       onSent(sentNotice(result.order.numeroErp));
-      return;
-    }
-    if (result.problem.codigo === "JA_ENVIADO") {
-      setOutcome(null);
-      onSent(alreadySentNotice(result.problem.numeroErp));
       return;
     }
     setOutcome({ kind: "refused", problem: result.problem });

@@ -104,16 +104,13 @@ export const orderProblemSchema = z.object({
 });
 
 // The refusals of POST /pedidos/{id}/enviar (BACK-08 part 1, PR #37 of
-// backend-pta-squad-safira, commit a02515c), with JA_ENVIADO as the squad
-// manager decided on 2026-12-03. The screen reads `codigo`, never `detail`.
+// backend-pta-squad-safira, commit 393e2a2: PRECOS_MUDARAM may list no item
+// when only the confirmed total is out of date). An order already sent answers
+// 200 with the order, as the squad manager decided on 2026-12-03. The screen
+// reads `codigo`, never `detail`.
 const submissionProblemBase = { status: z.number() };
 
 export const submissionProblemSchema = z.discriminatedUnion("codigo", [
-  z.object({
-    ...submissionProblemBase,
-    codigo: z.literal("JA_ENVIADO"),
-    numeroErp: z.string().min(1),
-  }),
   z.object({
     ...submissionProblemBase,
     codigo: z.literal("JA_EM_ENVIO"),
@@ -122,15 +119,13 @@ export const submissionProblemSchema = z.discriminatedUnion("codigo", [
   z.object({
     ...submissionProblemBase,
     codigo: z.literal("PRECOS_MUDARAM"),
-    itens: z
-      .array(
-        z.object({
-          produto: z.string().min(1),
-          antesCentavos: z.int().min(0),
-          agoraCentavos: z.int().min(0),
-        }),
-      )
-      .min(1),
+    itens: z.array(
+      z.object({
+        produto: z.string().min(1),
+        antesCentavos: z.int().min(0),
+        agoraCentavos: z.int().min(0),
+      }),
+    ),
     totalAnteriorCentavos: z.int().min(0),
     novoTotalCentavos: z.int().min(0),
   }),
