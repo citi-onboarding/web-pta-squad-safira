@@ -2,12 +2,22 @@
 
 ### Requirement: Order list
 
-`/pedidos` SHALL show the title "Meus pedidos" and the text "Os pedidos dos seus clientes, do mais recente para o mais antigo." It SHALL list the orders the API returns for the signed-in user (RN-08), in the order the API returns them, which is fixed: the most recent first. Each order SHALL show the columns Pedido ("#<numero>"), Cliente (company name), Data (`dd/mm/aaaa`, Recife time), Status (status chip), Nº ERP ("—" when the order has none), and Total (in reais). Choosing an order anywhere in its row SHALL open `/pedidos/<id>`, and the order number SHALL be a link reachable with the keyboard. The list MUST NOT offer sorting and MUST NOT show the "Vendedor" column.
+`/pedidos` SHALL show the title "Meus pedidos" and the text "Os pedidos dos seus clientes, do mais recente para o mais antigo." It SHALL list the orders the API returns for the signed-in user (RN-08), in the order the API returns them, which is fixed: the most recent first. Each order SHALL show the columns Pedido ("#<numero>"), Cliente (company name), Data (`dd/mm/aaaa`, Recife time), Status (status chip), Nº ERP ("—" when the order has none), and Total (in reais). Choosing an order anywhere in its row SHALL open `/pedidos/<id>`, and the order number SHALL be a link reachable with the keyboard. Every time the list is shown it SHALL ask the API again, so an order created, saved, or sent a moment ago shows its current status. The list MUST NOT offer sorting and MUST NOT show the "Vendedor" column.
 
 #### Scenario: Orders of the portfolio
 
 - **WHEN** salesperson Patrícia opens "Meus pedidos" and the API returns order 12 of "Construtora Exemplo Ltda", created on 02/12/2026 14:10 in Recife, in `ENVIADO_AO_ERP` with ERP number P-1001 and a total of 1234560 cents
 - **THEN** the list shows "#12", "Construtora Exemplo Ltda", "02/12/2026", the chip "Enviado ao ERP", "P-1001", and "R$ 12.345,60"
+
+#### Scenario: Date with more precision
+
+- **WHEN** the API returns the creation time "2026-12-02T17:10:00.123456Z"
+- **THEN** the list shows "02/12/2026"
+
+#### Scenario: Back to the list after a send
+
+- **WHEN** the salesperson opens "Meus pedidos", opens draft 12, sends it, and comes back to the list less than a minute later
+- **THEN** the list asks the API again and shows order 12 as "Enviado ao ERP"
 
 #### Scenario: Order without ERP number
 
@@ -36,7 +46,7 @@
 
 ### Requirement: Order list filters
 
-The list SHALL have the field "Filtrar por cliente" and the select "Todos os status" with the options "Todos os status" and the eight statuses by their chip labels. The client filter SHALL be searched by the server (company name, code, or CNPJ, containing the term), 300 ms after the person stops typing. A filter that is empty or only spaces MUST NOT be sent; the portal MUST NOT send any query parameter besides `busca`, `status`, and `pagina`. The filters SHALL be kept in the address, so reloading, sharing, or coming back from an order shows the same filters. A new filter SHALL go back to the first page. A status in the address that is not one of the eight SHALL read as "Todos os status".
+The list SHALL have the field "Filtrar por cliente" and the select "Todos os status" with the options "Todos os status" and the eight statuses by their chip labels. The client filter SHALL be searched by the server (company name, code, or CNPJ, containing the term), 300 ms after the person stops typing. A filter that is empty or only spaces MUST NOT be sent; the portal MUST NOT send any query parameter besides `busca`, `status`, and `pagina`. The filters SHALL be kept in the address, without spaces at the ends of the term, so reloading, sharing, or coming back from an order shows the same filters. Typing a new term SHALL replace the address instead of adding a history entry for each pause. A new filter SHALL go back to the first page; an edit that leaves the term the same, spaces at the ends aside, MUST NOT change the page nor ask the API again. Text typed while an earlier term is being applied MUST be kept in the field and searched. A status in the address that is not one of the eight SHALL read as "Todos os status".
 
 #### Scenario: Filter by client
 
@@ -63,6 +73,16 @@ The list SHALL have the field "Filtrar por cliente" and the select "Todos os sta
 - **WHEN** the salesperson is on page 3 and chooses "Rascunho"
 - **THEN** the list shows the first page of the drafts and the address has no `pagina`
 
+#### Scenario: Same term with spaces
+
+- **WHEN** the salesperson is on page 3 of "constru" and adds a space at the end of the term
+- **THEN** the list stays on page 3, the address keeps `busca=constru`, and the API is not asked again
+
+#### Scenario: Typing while the address changes
+
+- **WHEN** the search for "ab" is being applied and the person types "c"
+- **THEN** the field keeps "abc" and the portal then asks the API with `busca=abc`
+
 #### Scenario: Coming back from an order
 
 - **WHEN** the salesperson filtered "constru" and "Enviado ao ERP", opened an order, and used "← Voltar"
@@ -75,7 +95,7 @@ The list SHALL have the field "Filtrar por cliente" and the select "Todos os sta
 
 ### Requirement: Order list in pages of 25
 
-The list SHALL show the page the API returns, of at most 25 orders. When the API reports more than 25 orders, it SHALL show the design system's pagination; with 25 or fewer it SHALL not. The page SHALL be kept in the address (`pagina`). A page number that is not a whole number of 1 or more SHALL show the first page, and a page after the last SHALL show the last page.
+The list SHALL show the page the API returns, of at most 25 orders. When the API reports more than 25 orders, it SHALL show the design system's pagination; with 25 or fewer it SHALL not. The page SHALL be kept in the address (`pagina`). A page number that is not a whole number of 1 or more SHALL show the first page; a page after the last, or above 10000 (the contract's limit), SHALL show the last page, which is page 1 when there is no order. After a page change the list SHALL stay on the screen until the new page arrives, and the focus SHALL go to the top of the new page, where screen readers hear "Página <n> de <total>.".
 
 #### Scenario: Next page
 
@@ -92,6 +112,21 @@ The list SHALL show the page the API returns, of at most 25 orders. When the API
 - **WHEN** the salesperson opens `/pedidos?pagina=9` and the API answers that page with no orders and a total of 60
 - **THEN** the list shows page 3 and the address has `pagina=3`
 
+#### Scenario: Page after the last with no order
+
+- **WHEN** the salesperson opens `/pedidos?pagina=9` and there is no order
+- **THEN** the address becomes `/pedidos` and the list shows "Nenhum pedido ainda."
+
+#### Scenario: Very large page number
+
+- **WHEN** the salesperson opens `/pedidos?pagina=99999999999999999999` and the API reports 60 orders
+- **THEN** the portal never asks for a page above 10000, and the list shows page 3
+
+#### Scenario: Focus after a page change
+
+- **WHEN** a keyboard user chooses "Próxima" on page 1 of 3
+- **THEN** the focus goes to "Página 2 de 3." at the top of the list
+
 #### Scenario: Page number out of range
 
 - **WHEN** the salesperson opens `/pedidos?pagina=0` or `/pedidos?pagina=abc`
@@ -99,7 +134,7 @@ The list SHALL show the page the API returns, of at most 25 orders. When the API
 
 ### Requirement: Order list states
 
-While the orders load, the list SHALL show "Carregando pedidos…". When the API returns no order and a filter is in use, it SHALL show "Nenhum pedido com esses filtros."; with no filter, "Nenhum pedido ainda.". On a failure, it SHALL show "Não foi possível carregar os pedidos. Tente de novo." with "Tentar de novo", keeping the filters.
+While the orders load, the list SHALL show "Carregando pedidos…". When the API returns no order and a filter is in use, it SHALL show "Nenhum pedido com esses filtros."; with no filter, "Nenhum pedido ainda.". On a failure, it SHALL show "Não foi possível carregar os pedidos. Tente de novo." with "Tentar de novo", keeping the filters; while it asks again it SHALL show "Carregando pedidos…".
 
 #### Scenario: No order with the filters
 
@@ -114,7 +149,7 @@ While the orders load, the list SHALL show "Carregando pedidos…". When the API
 #### Scenario: Load failure
 
 - **WHEN** the API answers 500 or 403
-- **THEN** the list shows "Não foi possível carregar os pedidos. Tente de novo." and "Tentar de novo", and choosing it asks the API again with the same filters
+- **THEN** the list shows "Não foi possível carregar os pedidos. Tente de novo." and "Tentar de novo", and choosing it shows "Carregando pedidos…" and asks the API again with the same filters
 
 ### Requirement: Order list at phone width
 

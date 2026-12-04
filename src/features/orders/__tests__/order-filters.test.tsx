@@ -17,7 +17,7 @@ function setup(busca = "", status: OrderStatus | null = null) {
   const onBuscaChange = vi.fn();
   const onStatusChange = vi.fn();
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-  render(
+  const view = render(
     <OrderFilters
       busca={busca}
       status={status}
@@ -26,6 +26,7 @@ function setup(busca = "", status: OrderStatus | null = null) {
     />,
   );
   return {
+    view,
     onBuscaChange,
     onStatusChange,
     user,
@@ -75,6 +76,46 @@ describe("OrderFilters", () => {
 
     expect(onBuscaChange).toHaveBeenCalledTimes(1);
     expect(onBuscaChange).toHaveBeenCalledWith("constru");
+  });
+
+  it("keeps text typed while an earlier term reaches the address", async () => {
+    const { view, onBuscaChange, onStatusChange, user, field } = setup();
+
+    await user.type(field, "ab");
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    await user.type(field, "c");
+    // The address now brings "ab", the term searched before the "c".
+    view.rerender(
+      <OrderFilters
+        busca="ab"
+        status={null}
+        onBuscaChange={onBuscaChange}
+        onStatusChange={onStatusChange}
+      />,
+    );
+
+    expect(field).toHaveValue("abc");
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(onBuscaChange).toHaveBeenLastCalledWith("abc");
+  });
+
+  it("follows a term that comes from outside the field", () => {
+    const { view, onBuscaChange, onStatusChange, field } = setup("ab");
+
+    view.rerender(
+      <OrderFilters
+        busca="constru"
+        status={null}
+        onBuscaChange={onBuscaChange}
+        onStatusChange={onStatusChange}
+      />,
+    );
+
+    expect(field).toHaveValue("constru");
   });
 
   it("filters by status at once", async () => {

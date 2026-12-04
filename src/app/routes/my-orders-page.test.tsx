@@ -50,11 +50,17 @@ beforeEach(() => {
   server.use(http.get(`${API}/auth/me`, () => HttpResponse.json(SALESPERSON)));
 });
 
-function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  // No retries, so failures show at once.
+function renderAt(
+  path: string,
+  { before = [] as string[], staleTime = 0 } = {},
+) {
+  const router = createMemoryRouter(routes, {
+    initialEntries: [...before, path],
+  });
+  // No retries, so failures show at once. `staleTime` as the app uses it
+  // (create-query-client.ts) when a test needs it.
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    defaultOptions: { queries: { retry: false, staleTime } },
   });
 
   render(
@@ -236,6 +242,67 @@ describe("my orders page", () => {
     });
   });
 
+  it("asks again when the person comes back from sending an order", async () => {
+    let sent = false;
+    answerOrders(() =>
+      orderListPage([
+        orderListItem(sent ? {} : { status: "RASCUNHO", numeroErp: null }),
+      ]),
+    );
+    const router = renderAt("/pedidos", { staleTime: 60_000 });
+    const user = userEvent.setup();
+
+    await user.click(await findOrderLink("#12"));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/pedidos/${ORDER_ID}`);
+    });
+    sent = true;
+    await act(() => router.navigate(-1));
+
+    expect(
+      await within(await screen.findByRole("table")).findByText(
+        "Enviado ao ERP",
+      ),
+    ).toBeInTheDocument();
+    expect(asked).toHaveLength(2);
+  });
+
+  it("does not add a history entry for each term typed", async () => {
+    answerOrders();
+    const router = renderAt("/pedidos", { before: ["/clientes"] });
+    const user = userEvent.setup();
+
+    await user.type(
+      await screen.findByRole("searchbox", { name: "Filtrar por cliente" }),
+      "con",
+    );
+    await waitFor(() => {
+      expect(address(router)).toBe("/pedidos?busca=con");
+    });
+    await user.type(clientField(), "stru");
+    await waitFor(() => {
+      expect(address(router)).toBe("/pedidos?busca=constru");
+    });
+    await act(() => router.navigate(-1));
+
+    expect(router.state.location.pathname).toBe("/clientes");
+  });
+
+  it("keeps the page and asks nothing for the same term with a space at the end", async () => {
+    answerOrders((query) =>
+      orderListPage([orderListItem()], 90, Number(query.get("pagina") ?? 1)),
+    );
+    const router = renderAt("/pedidos?busca=constru&pagina=3");
+    const user = userEvent.setup();
+
+    await findOrderLink("#12");
+    await user.type(clientField(), " ");
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    expect(address(router)).toBe("/pedidos?busca=constru&pagina=3");
+    expect(asked).toHaveLength(1);
+  });
+
   it("reads an unknown status in the address as every status", async () => {
     answerOrders();
     renderAt("/pedidos?status=QUALQUER");
@@ -262,6 +329,78 @@ describe("my orders page", () => {
       expect(lastAsked()).toEqual({ pagina: "2" });
     });
     expect(address(router)).toBe("/pedidos?pagina=2");
+  });
+
+  it("moves the focus to the top of the new page", async () => {
+    answerOrders((query) =>
+      orderListPage([orderListItem()], 60, Number(query.get("pagina") ?? 1)),
+    );
+    renderAt("/pedidos");
+    const user = userEvent.setup();
+
+    await user.click(
+      within(
+        await screen.findByRole("navigation", { name: "Paginação" }),
+      ).getByRole("link", { name: "Próxima" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Página 2 de 3.")).toHaveFocus();
+    });
+  });
+
+  it("shows the first page when there is no order and the address asks for another", async () => {
+    answerOrders((query) =>
+      orderListPage([], 0, Number(query.get("pagina") ?? 1)),
+    );
+    const router = renderAt("/pedidos?pagina=9");
+
+    expect(await screen.findByText("Nenhum pedido ainda.")).toBeInTheDocument();
+    expect(address(router)).toBe("/pedidos");
+  });
+
+  it("never asks for a page above the contract's limit", async () => {
+    answerOrders((query) => {
+      const pagina = Number(query.get("pagina") ?? 1);
+      return pagina > 3
+        ? orderListPage([], 60, pagina)
+        : orderListPage([listedOrder(3)], 60, pagina);
+    });
+    const router = renderAt("/pedidos?pagina=99999999999999999999");
+
+    expect(await findOrderLink("#3")).toBeInTheDocument();
+    expect(address(router)).toBe("/pedidos?pagina=3");
+    for (const query of asked) {
+      expect(Number(query.pagina ?? 1)).toBeLessThanOrEqual(10_000);
+    }
+  });
+
+  it("shows Carregando pedidos… while it asks again after a failure", async () => {
+    let failing = true;
+    server.use(
+      http.get(`${API}/pedidos`, async () => {
+        if (failing) {
+          return HttpResponse.json(null, { status: 500 });
+        }
+        await delay("infinite");
+        return HttpResponse.json(orderListPage());
+      }),
+    );
+    renderAt("/pedidos");
+    const user = userEvent.setup();
+
+    await screen.findByText(
+      "Não foi possível carregar os pedidos. Tente de novo.",
+    );
+    failing = false;
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+    expect(await screen.findByText("Carregando pedidos…")).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "Não foi possível carregar os pedidos. Tente de novo.",
+      ),
+    ).not.toBeInTheDocument();
   });
 
   it("asks for the first page when the page in the address is not valid", async () => {

@@ -26,6 +26,10 @@ describe("parseOrderListAddress", () => {
     expect(parse("status=QUALQUER").status).toBeNull();
   });
 
+  it("reads a page above the contract's limit as 10000", () => {
+    expect(parse("pagina=99999999999999999999").pagina).toBe(10_000);
+  });
+
   it("reads a page that is not a whole number of 1 or more as the first", () => {
     expect(parse("pagina=0").pagina).toBe(1);
     expect(parse("pagina=abc").pagina).toBe(1);
@@ -47,6 +51,12 @@ describe("orderListAddress", () => {
         pagina: 2,
       }),
     ).toBe("/pedidos?busca=constru&status=ENVIADO_AO_ERP&pagina=2");
+  });
+
+  it("keeps the term without spaces at the ends", () => {
+    expect(
+      orderListAddress({ busca: " constru  ", status: null, pagina: 1 }),
+    ).toBe("/pedidos?busca=constru");
   });
 
   it("reads back the address it builds", () => {

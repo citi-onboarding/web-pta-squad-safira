@@ -80,6 +80,16 @@ describe("OrderList", () => {
     expect(within(rows()[0]).getByText("02/12/2026")).toBeInTheDocument();
   });
 
+  it("shows the date of a creation time with more than milliseconds", () => {
+    renderList(
+      orderListPage([
+        orderListItem({ criadoEm: "2026-12-02T17:10:00.123456Z" }),
+      ]),
+    );
+
+    expect(within(rows()[0]).getByText("02/12/2026")).toBeInTheDocument();
+  });
+
   it("shows a dash when the order has no ERP number", () => {
     renderList(orderListPage([orderListItem({ numeroErp: null })]));
 
