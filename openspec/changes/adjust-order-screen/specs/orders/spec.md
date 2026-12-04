@@ -2,16 +2,21 @@
 
 ### Requirement: Product search
 
-The autocomplete SHALL search the complete active-product catalog in the browser. It MUST fetch the existing paged endpoint without the search term. It MUST refuse catalogs over 3,000 products after the first response and derive the page count from the reported total and page size and MUST NOT present a failed or incomplete load as complete. Match updates SHALL wait 300 ms after the last keystroke. Product descriptions SHALL use accent- and case-insensitive fuzzy matching. ERP codes SHALL use literal matching. The screen SHALL show at most eight products, each with code, description, unit, and table price (columns "Código", "Produto", "Un", "Preço"), a quantity field labelled "Quantidade de <description>" (whole number, minimum 1, starting at 1), and a button "Adicionar" labelled "Adicionar <description>" for screen readers. When more products match it SHALL say "Mostrando <shown> de <total> produtos. Refine a busca para ver mais.". When nothing matches it SHALL say "Nenhum produto ativo encontrado. Produtos inativos no ERP não aparecem.". An empty term SHALL show no results.
+The autocomplete SHALL search the complete active-product catalog in the browser. It MUST fetch the existing paged endpoint without the search term. It MUST derive the page count from the reported total and page size and MUST refuse catalogs that need more than 50 pages (1,000 products at 20 per page) after the first response, without requesting other pages and MUST NOT present a failed or incomplete load as complete. Match updates SHALL wait 300 ms after the last keystroke. Product descriptions SHALL use accent- and case-insensitive fuzzy matching. ERP codes SHALL use literal matching. The screen SHALL show at most eight products, each with code, description, unit, and table price (columns "Código", "Produto", "Un", "Preço"), a quantity field labelled "Quantidade de <description>" (whole number, minimum 1, starting at 1), and a button "Adicionar" labelled "Adicionar <description>" for screen readers. When more products match it SHALL say "Mostrando <shown> de <total> produtos. Refine a busca para ver mais.". When nothing matches it SHALL say "Nenhum produto ativo encontrado. Produtos inativos no ERP não aparecem.". An empty term SHALL show no results.
 
 #### Scenario: Typo in a description
 
 - **WHEN** the user searches "futa" in a catalog containing "Fita isolante"
 - **THEN** the product is suggested without a term-based network call
 
+#### Scenario: Catalog at the page limit
+
+- **WHEN** the first page reports 1,000 products at 20 per page
+- **THEN** the catalog loads with 50 page requests and a typed code is found
+
 #### Scenario: Bounded catalog load
 
-- **WHEN** the first page reports more than 3,000 products
+- **WHEN** the first page reports 1,001 products at 20 per page
 - **THEN** the screen reports a load error without fetching a second page
 
 #### Scenario: Local result limit
