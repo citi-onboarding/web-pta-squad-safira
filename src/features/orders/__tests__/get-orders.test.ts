@@ -60,6 +60,19 @@ describe("getOrders", () => {
     expect(asked[0].has("cliente")).toBe(false);
   });
 
+  it("cuts the trimmed term to the contract's 100 characters", async () => {
+    // The contract answers 400 to a `cliente` above 100 characters, and the
+    // term can come from the address, where the field's limit does not apply.
+    const asked = answerWith();
+
+    await getOrders(createTestClient(), {
+      ...NO_FILTER,
+      busca: `  ${"a".repeat(100)}${"b".repeat(50)}  `,
+    });
+
+    expect(asked[0].get("cliente")).toBe("a".repeat(100));
+  });
+
   it("never sends a parameter the contract does not list", async () => {
     const asked = answerWith();
 

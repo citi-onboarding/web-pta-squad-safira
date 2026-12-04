@@ -1,6 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+import { parseAbsolute } from "@/shared/lib/datetime";
 
 import { OrderList } from "../components/order-list";
 import type { OrderListPage } from "../types/orders";
@@ -10,6 +12,13 @@ import {
   orderListItem,
   orderListPage,
 } from "./order-test-data";
+
+// The real `parseAbsolute`, watched, to check that API dates go through it
+// (AGENTS.md).
+vi.mock("@/shared/lib/datetime", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/lib/datetime")>();
+  return { ...actual, parseAbsolute: vi.fn(actual.parseAbsolute) };
+});
 
 function renderList(
   page: OrderListPage = orderListPage(),
@@ -88,6 +97,18 @@ describe("OrderList", () => {
     );
 
     expect(within(rows()[0]).getByText("02/12/2026")).toBeInTheDocument();
+  });
+
+  it("reads the creation time with parseAbsolute, cut to milliseconds", () => {
+    vi.mocked(parseAbsolute).mockClear();
+
+    renderList(
+      orderListPage([
+        orderListItem({ criadoEm: "2026-12-02T17:10:00.123456Z" }),
+      ]),
+    );
+
+    expect(parseAbsolute).toHaveBeenCalledWith("2026-12-02T17:10:00.123Z");
   });
 
   it("shows a dash when the order has no ERP number", () => {

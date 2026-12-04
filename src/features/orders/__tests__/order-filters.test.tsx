@@ -118,6 +118,16 @@ describe("OrderFilters", () => {
     expect(field).toHaveValue("constru");
   });
 
+  it("keeps only the first 100 characters of a pasted text", async () => {
+    const { user, field } = setup();
+
+    await user.click(field);
+    await user.paste(`${"a".repeat(100)}${"b".repeat(50)}`);
+
+    expect(field).toHaveAttribute("maxLength", "100");
+    expect(field).toHaveValue("a".repeat(100));
+  });
+
   it("filters by status at once", async () => {
     const { onStatusChange, user, select } = setup();
 
