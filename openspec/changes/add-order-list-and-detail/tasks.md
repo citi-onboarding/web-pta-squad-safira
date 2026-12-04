@@ -32,10 +32,10 @@
 
 ## 5. Green and Refactor: order page and client profile
 
-- [ ] 5.0 Compare the order schemas with PR #41 before the pull request and record the commit.
-- [ ] 5.1 Implement `order-detail.tsx` (back link, line, banners, items), `status-history.tsx`, and `order-page.tsx`.
-- [ ] 5.2 Implement `api/get-customer-orders.ts`, its schema, and the block in `customer-detail.tsx`.
-- [ ] 5.3 Run the tests until they pass; refactor against `DESIGN.md`; run them again; record the results.
+- [x] 5.0 Compare the order schemas with PR #41 before the pull request and record the commit. 2026-12-04: `OrderListItem`, `OrderPage`, and the parameters of `GET /pedidos` (`cliente`, `clienteId`, `status`, `vendedor`, `pagina`) are the same in PR #41 at `f3a0bcd` and in PR #42 (`feat/myOrdersImpl`, `d5483aa`); `openapi.json` does not change between them. `ultimoPedidoEm` of the profile is `date-time` or null, the latest issue date of the client's titles (RN-17).
+- [x] 5.1 Implement `order-detail.tsx` (back link, line, banners, items), `status-history.tsx`, and `order-page.tsx`. The items are in `order-lines-summary.tsx` (read-only; the editor keeps its own table); `lib/api-timestamp.ts` reads the history dates with `parseAbsolute` after cutting the fraction to milliseconds. `order-page.tsx` keeps `from` in the navigation state when it drops the notice. `e2e/order-submission.spec.ts` now looks for "Nº no ERP: P-1001", the card's text with a colon.
+- [x] 5.2 Implement `api/get-customer-orders.ts`, its schema, and the block in `customer-detail.tsx`. The block is `components/customer-orders.tsx`, passed to `CustomerDetail` by the profile page (`orders`), with `customerOrdersQueryOptions` (`staleTime: 0`, like the list).
+- [ ] 5.3 Run the tests until they pass; refactor against `DESIGN.md`; run them again; record the results. Green, 2026-12-04, Node 22.23: typecheck, lint, and `prettier --check` clean; `pnpm exec vitest run` 72 files, 704 tests passed; `playwright test` 91 passed, including the 4 new of `e2e/orders.spec.ts` (axe with no violations and no horizontal scroll, desktop and 390 px); `pnpm spec:validate` 9 passed; `pnpm build` passed (Vite's chunk-size warning).
 
 ## 6. Consolidation
 

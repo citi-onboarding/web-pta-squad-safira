@@ -106,6 +106,7 @@ export function CustomerDetail({
   customer,
   canStartOrders,
   backTo,
+  orders,
 }: CustomerDetailProps) {
   const dataTime = customer.ultimaSincronizacao.clientesEm;
   const facts = [
@@ -179,14 +180,7 @@ export function CustomerDetail({
             )}
           </section>
 
-          <section className="flex flex-col gap-3">
-            <h2 className="text-title-3 font-semibold">
-              Pedidos deste cliente no portal
-            </h2>
-            <p className="text-body text-muted">
-              Nenhum pedido no portal ainda.
-            </p>
-          </section>
+          {orders}
         </div>
       </div>
     </div>

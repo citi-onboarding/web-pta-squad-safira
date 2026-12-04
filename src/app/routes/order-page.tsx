@@ -17,8 +17,23 @@ function noticeFrom(state: unknown): string | undefined {
   return undefined;
 }
 
+// The list the person came from, with its filters and page (order-list.tsx
+// sends it), so "← Voltar" returns there. Only an address of the order list.
+function fromOf(state: unknown): string | undefined {
+  if (
+    typeof state === "object" &&
+    state !== null &&
+    "from" in state &&
+    typeof state.from === "string" &&
+    /^\/pedidos(\?|$)/.test(state.from)
+  ) {
+    return state.from;
+  }
+  return undefined;
+}
+
 // /pedidos/:id: the order page. Only VENDEDOR and GERENTE reach it
-// (role-access.ts); FRONT-06 completes it.
+// (role-access.ts).
 export function OrderPage() {
   const { id = "" } = useParams();
   const client = useAuthApiClient();
@@ -28,6 +43,7 @@ export function OrderPage() {
   // the browser history does not show it again. It belongs to the order it
   // came with, and the page stays mounted when the address goes to another.
   const incoming = noticeFrom(location.state);
+  const from = fromOf(location.state);
   const [notice, setNotice] = useState(() => ({ id, text: incoming }));
   if (
     incoming !== undefined &&
@@ -45,11 +61,13 @@ export function OrderPage() {
           search: location.search,
           hash: location.hash,
         },
-        { replace: true, state: null },
+        // The way back stays, so "← Voltar" still knows the list.
+        { replace: true, state: from === undefined ? null : { from } },
       );
     }
   }, [
     carriesNotice,
+    from,
     navigate,
     location.pathname,
     location.search,
@@ -62,6 +80,7 @@ export function OrderPage() {
       client={client}
       orderId={id}
       notice={notice.id === id ? notice.text : undefined}
+      backTo={from}
     />
   );
 }

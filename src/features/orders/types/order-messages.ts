@@ -78,8 +78,6 @@ export const SEND_UNCONFIRMED =
 export const SENDING_SHORT = "Enviando…";
 export const SEND_SHORT = "Enviar";
 export const ORDER_PAGE_TITLE = "Pedido";
-export const CLIENT = "Cliente";
-export const ERP_NUMBER = "Nº no ERP";
 export const AVAILABLE_LIMIT = "Limite disponível";
 export const ORDER_TOTAL = "Total do pedido";
 export const EXCESS = "Passou";
@@ -183,3 +181,18 @@ export const ORDERS_LOAD_FAILED =
 export const NO_ORDER_WITH_FILTERS = "Nenhum pedido com esses filtros.";
 export const NO_ORDER_YET = "Nenhum pedido ainda.";
 export const NO_ERP_NUMBER = "—";
+
+// The order page (FRONT-06): the card's "Nº no ERP: <numero>" with a colon,
+// the line under the title, the banners by status, the items, and the history.
+// "Nenhum item no pedido." is not in the card (decided by the developer on
+// 2026-12-04).
+export function erpNumberLine(numeroErp: string): string {
+  return `Nº no ERP: ${numeroErp}`;
+}
+export const BUILT_IN_PORTAL = "Montado no portal";
+export const DRAFT_SAVED = "Rascunho salvo.";
+export const ITEMS = "Itens";
+export const NO_ORDER_ITEMS = "Nenhum item no pedido.";
+export const TOTAL = "Total";
+export const STATUS_HISTORY = "Histórico de status";
+export const FROM_STATUS = "de";
