@@ -286,8 +286,8 @@ describe("product search", () => {
     ]);
   });
 
-  it("accepts a catalog larger than fifty product pages", async () => {
-    const catalog = Array.from({ length: 1001 }, (_, index) => product(index));
+  it("loads a catalog of exactly fifty product pages", async () => {
+    const catalog = Array.from({ length: 1000 }, (_, index) => product(index));
     const pages: number[] = [];
     server.use(
       http.get(`${API_URL}/produtos`, ({ request }) => {
@@ -305,15 +305,15 @@ describe("product search", () => {
     const { user } = setup();
     await user.type(
       await screen.findByRole("searchbox", { name: SEARCH_LABEL }),
-      "P2000",
+      "P1999",
     );
     expect(
       await screen.findByRole("table", { name: "Produtos encontrados" }),
-    ).toHaveTextContent("P2000");
-    expect(pages).toHaveLength(51);
+    ).toHaveTextContent("P1999");
+    expect(pages).toHaveLength(50);
   });
 
-  it("rejects a catalog over 3000 products after the first page", async () => {
+  it("rejects a catalog over fifty product pages after the first page", async () => {
     const pages: number[] = [];
     server.use(
       http.get(`${API_URL}/produtos`, ({ request }) => {
@@ -324,7 +324,7 @@ describe("product search", () => {
         return HttpResponse.json({
           ...productPage([cabo]),
           pagina: page,
-          total: 3001,
+          total: 1001,
         });
       }),
     );
