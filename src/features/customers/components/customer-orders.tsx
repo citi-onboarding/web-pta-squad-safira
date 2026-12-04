@@ -53,6 +53,7 @@ export function CustomerOrders({
   client,
   customerId,
   ultimoPedidoEm,
+  linkOrders = true,
 }: CustomerOrdersProps) {
   const titleId = useId();
   const orders = useQuery(customerOrdersQueryOptions(client, customerId));
@@ -84,7 +85,7 @@ export function CustomerOrders({
         <>
           <ul className="flex flex-col">
             {orders.data.itens.slice(0, SHOWN).map((order) => (
-              <OrderRow key={order.id} order={order} />
+              <OrderRow key={order.id} order={order} link={linkOrders} />
             ))}
           </ul>
           {orders.data.total > SHOWN ? (
@@ -98,15 +99,21 @@ export function CustomerOrders({
   );
 }
 
-function OrderRow({ order }: { order: CustomerOrder }) {
+function OrderRow({ order, link }: { order: CustomerOrder; link: boolean }) {
+  const number = `#${String(order.numero)}`;
+
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-muted py-2 last:border-b-0">
-      <Link
-        to={`/pedidos/${order.id}`}
-        className={`${FIGURE} font-semibold text-primary underline-offset-4 hover:underline`}
-      >
-        {`#${String(order.numero)}`}
-      </Link>
+      {link ? (
+        <Link
+          to={`/pedidos/${order.id}`}
+          className={`${FIGURE} font-semibold text-primary underline-offset-4 hover:underline`}
+        >
+          {number}
+        </Link>
+      ) : (
+        <span className={`${FIGURE} font-semibold`}>{number}</span>
+      )}
       <span className={`${FIGURE} text-body text-muted`}>
         {formatDay(apiTimestamp(order.criadoEm))}
       </span>

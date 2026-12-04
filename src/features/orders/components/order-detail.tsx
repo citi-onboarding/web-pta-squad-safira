@@ -41,7 +41,9 @@ type OrderDetailProps = {
   // Pause between reads of an order in ENVIANDO.
   pollIntervalMs?: number;
   // Where "← Voltar" goes: the list the person came from, with its filters
-  // and page. Without it, /pedidos.
+  // and page. Without it, the order's client profile, which every role that
+  // opens the order page may open (the sales manager has no /pedidos yet,
+  // FRONT-17), or /clientes when the order is not found.
   backTo?: string;
 };
 
@@ -61,7 +63,7 @@ export function OrderDetail({
   orderId,
   notice,
   pollIntervalMs = POLL_INTERVAL_MS,
-  backTo = "/pedidos",
+  backTo,
 }: OrderDetailProps) {
   const order = useQuery(orderQueryOptions(client, orderId, pollIntervalMs));
   const [shownNotice, setShownNotice] = useState(notice);
@@ -90,7 +92,7 @@ export function OrderDetail({
     return (
       <div className="flex flex-col gap-6">
         <h1 className="sr-only">{ORDER_PAGE_TITLE}</h1>
-        <BackLink to={backTo} />
+        <BackLink to={backTo ?? "/clientes"} />
         <EmptyState message={ORDER_NOT_FOUND} />
       </div>
     );
@@ -104,7 +106,7 @@ export function OrderDetail({
       notice={shownNotice}
       onSent={showNotice}
       pollIntervalMs={pollIntervalMs}
-      backTo={backTo}
+      backTo={backTo ?? `/clientes/${order.data.cliente.id}`}
     />
   );
 }
