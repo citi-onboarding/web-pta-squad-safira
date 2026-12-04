@@ -3,7 +3,10 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { productPageSchema } from "../types/orders";
 import type { ProductListItem } from "../types/orders";
 
-const MAX_CATALOG_ITEMS = 3_000;
+// The same page limit as the client portfolio (ADR-002). The API answers 20
+// products per page and 100 requests per minute, so 50 pages are 1,000
+// products and leave room for the rest of the screen.
+const MAX_CATALOG_PAGES = 50;
 
 function getPage(client: ApiClient, pagina: number) {
   return client.request("produtos", {
@@ -14,13 +17,13 @@ function getPage(client: ApiClient, pagina: number) {
 
 async function loadOnce(client: ApiClient): Promise<ProductListItem[] | null> {
   const first = await getPage(client, 1);
-  if (first.total > MAX_CATALOG_ITEMS) {
+  const pageCount = Math.ceil(first.total / first.tamanhoPagina);
+  if (pageCount > MAX_CATALOG_PAGES) {
     throw new Error(
       "The active product catalog exceeds the browser search limit.",
     );
   }
 
-  const pageCount = Math.ceil(first.total / first.tamanhoPagina);
   const remainingPages = await Promise.all(
     Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) =>
       getPage(client, index + 2),
