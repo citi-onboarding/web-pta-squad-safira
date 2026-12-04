@@ -65,7 +65,8 @@ export const customerProfileSchema = z.object({
 
 // The client's orders in the portal: GET /pedidos?clienteId=<id> (BACK-10),
 // from openapi.json of backend-pta-squad-safira, PR #41 (branch
-// feat/myOrders), commit e244b39. Only the fields the profile shows; Zod
+// feat/myOrders), commit f3a0bcd (`clienteId` since e244b39), the same in
+// PR #42 (feat/myOrdersImpl). Only the fields the profile shows; Zod
 // drops the others. Keep in sync with it and with the order list schema of
 // features/orders (a feature does not import another).
 export const customerOrderSchema = z.object({
