@@ -7,10 +7,10 @@
 
 ## 2. Red: order list (first pull request)
 
-- [ ] 2.1 Developer copies `orderListItemSchema` and `orderListPageSchema` from PR #41 and adds the MSW handler for `GET /pedidos` (filters by `busca` and `status`, pages of 25, 400 for unknown parameters).
-- [ ] 2.2 Developer writes unit tests with MSW for every scenario of "Order list", "Order list filters", "Order list in pages of 25", and "Order list states", checking the query parameters sent.
-- [ ] 2.3 Developer writes `e2e/orders.spec.ts` for the list: filter by status, open an order; desktop and 390 px, axe.
-- [ ] 2.4 Run the tests and confirm that they fail for the expected reason; record the result.
+- [x] 2.1 Developer copies `orderListItemSchema` and `orderListPageSchema` from PR #41 and adds the MSW handler for `GET /pedidos` (filters by `busca` and `status`, pages of 25, 400 for unknown parameters).
+- [x] 2.2 Developer writes unit tests with MSW for every scenario of "Order list", "Order list filters", "Order list in pages of 25", and "Order list states", checking the query parameters sent.
+- [x] 2.3 Developer writes `e2e/orders.spec.ts` for the list: filter by status, open an order; desktop and 390 px, axe.
+- [x] 2.4 Run the tests and confirm that they fail for the expected reason; record the result. 2026-12-04, Node 22.23: typecheck and lint pass with `Not implemented` skeletons (`getOrders`, `parseOrderListAddress`, `orderListAddress`, `OrderList`, `OrderFilters`) and the contract types (`orderListItemSchema`, `orderListPageSchema`, commit `d29cc19` of PR #41). `pnpm exec vitest run`: 49 failed, 608 passed. The failures are `Not implemented` and the list, the filters, the texts, and the pagination not found on `/pedidos`, which is still the placeholder. The query key test passes: the query options only pass the filters on. `playwright test e2e/orders.spec.ts`: 4 failed, the orders and the status filter not found. The scenario "Coming back from an order" is covered here with the browser back button; "← Voltar" belongs to the order page (task 4.1).
 
 ## 3. Green: order list
 

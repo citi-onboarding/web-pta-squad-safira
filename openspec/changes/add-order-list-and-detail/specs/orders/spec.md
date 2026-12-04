@@ -140,8 +140,8 @@ The order page SHALL show "Histórico de status" with every change of the order,
 
 #### Scenario: History of a sent order
 
-- **WHEN** order 12 went from `RASCUNHO` to `ENVIANDO` on 02/12/2026 14:10 by Patrícia Lima, and from `ENVIANDO` to `ENVIADO_AO_ERP` on 02/12/2026 14:11 by Patrícia Lima with the reason "Nº ERP P-1001"
-- **THEN** the history shows first "Enviado ao ERP", "de", "Enviando", "02/12/2026 14:11 · Patrícia Lima", and "Nº ERP P-1001", and then "Enviando", "de", "Rascunho", and "02/12/2026 14:10 · Patrícia Lima"
+- **WHEN** order 12 went from `RASCUNHO` to `ENVIANDO` on 02/12/2026 14:10 by Patrícia Lins, and from `ENVIANDO` to `ENVIADO_AO_ERP` on 02/12/2026 14:11 by Patrícia Lins with the reason "Nº ERP P-1001"
+- **THEN** the history shows first "Enviado ao ERP", "de", "Enviando", "02/12/2026 14:11 · Patrícia Lins", and "Nº ERP P-1001", and then "Enviando", "de", "Rascunho", and "02/12/2026 14:10 · Patrícia Lins"
 
 #### Scenario: Most recent first whatever the API order
 
@@ -161,8 +161,8 @@ The order page SHALL show "Histórico de status" with every change of the order,
 
 #### Scenario: Sent order
 
-- **WHEN** the person opens `/pedidos/<id>` of order 12 in `ENVIADO_AO_ERP` with ERP number P-1001, client "Construtora Exemplo Ltda", and salesperson Patrícia Lima
-- **THEN** the page shows "Pedido #12", the chip "Enviado ao ERP", "Nº no ERP: P-1001", and "Construtora Exemplo Ltda · Patrícia Lima · Montado no portal"
+- **WHEN** the person opens `/pedidos/<id>` of order 12 in `ENVIADO_AO_ERP` with ERP number P-1001, client "Construtora Exemplo Ltda", and salesperson Patrícia Lins
+- **THEN** the page shows "Pedido #12", the chip "Enviado ao ERP", "Nº no ERP: P-1001", and "Construtora Exemplo Ltda · Patrícia Lins · Montado no portal"
 
 #### Scenario: Salesperson without name
 

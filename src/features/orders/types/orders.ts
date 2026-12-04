@@ -201,6 +201,41 @@ export type Order = z.infer<typeof orderSchema>;
 export type OrderProblem = z.infer<typeof orderProblemSchema>;
 export type OrderItemLine = { produtoId: string; quantidade: number };
 
-// Keep the generated names for `api/get-orders.ts`, which FRONT-06 completes.
-export const ordersSchema = orderSchema;
-export type Orders = Order;
+// The order list of GET /pedidos, copied from the BACK-10 contract:
+// openapi.json of backend-pta-squad-safira, PR #41 (branch feat/myOrders),
+// commit d29cc19. Keep in sync with it. The server sorts it, newest first.
+export const orderListItemSchema = z.object({
+  id: z.uuid(),
+  numero: z.int().min(1),
+  cliente: z.object({
+    id: z.uuid(),
+    codigoErp: z.string(),
+    razaoSocial: z.string(),
+  }),
+  vendedor: z.object({
+    codigoVendedor: z.string(),
+    nome: z.string().nullable(),
+  }),
+  criadoEm: z.iso.datetime({ offset: true }),
+  status: orderStatusSchema,
+  numeroErp: z.string().nullable(),
+  totalCentavos: z.int().min(0),
+});
+
+export const orderListPageSchema = z.object({
+  itens: z.array(orderListItemSchema),
+  total: z.int().min(0),
+  pagina: z.int().min(1),
+  tamanhoPagina: z.int().min(1),
+});
+
+export type OrderListItem = z.infer<typeof orderListItemSchema>;
+export type OrderListPage = z.infer<typeof orderListPageSchema>;
+
+// What the list asks for. An empty `busca` and a `null` status mean "no
+// filter"; the page starts at 1.
+export type OrderListFilters = {
+  busca: string;
+  status: OrderStatus | null;
+  pagina: number;
+};

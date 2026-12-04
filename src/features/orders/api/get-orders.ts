@@ -1,7 +1,13 @@
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
-import { ordersSchema } from "../types/orders";
+import type { OrderListFilters, OrderListPage } from "../types/orders";
 
-export function getOrders(client: ApiClient) {
-  return client.request("orders", { schema: ordersSchema });
+// GET /pedidos (BACK-10): one page of the orders the signed-in user can see.
+export function getOrders(
+  client: ApiClient,
+  filters: OrderListFilters,
+): Promise<OrderListPage> {
+  void client;
+  void filters;
+  return Promise.reject(new Error("Not implemented"));
 }

@@ -5,12 +5,17 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { getOrder } from "../api/get-order";
 import { getOrders } from "../api/get-orders";
 import { searchProducts } from "../api/search-products";
+import type { OrderListFilters } from "../types/orders";
 
-// Generated for the order list; FRONT-06 completes it.
-export function ordersQueryOptions(client: ApiClient) {
+// One page of the order list. Each filter and page is its own query, so
+// coming back to a page shows it at once while it is read again.
+export function ordersQueryOptions(
+  client: ApiClient,
+  filters: OrderListFilters,
+) {
   return queryOptions({
-    queryKey: ["orders"],
-    queryFn: () => getOrders(client),
+    queryKey: ["orders", "list", filters] as const,
+    queryFn: () => getOrders(client, filters),
   });
 }
 
