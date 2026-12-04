@@ -4,7 +4,7 @@ import type { Page, Route } from "@playwright/test";
 
 // FRONT-06: the order list in a real browser, at desktop and phone widths.
 // The API is simulated in the page with the shapes of the BACK-10 contract
-// (GET /pedidos, PR #41 of backend-pta-squad-safira, commit d29cc19) and of
+// (GET /pedidos, PR #41 of backend-pta-squad-safira, commit f3a0bcd) and of
 // BACK-06 for the order.
 
 const API = "http://localhost:3001";
@@ -35,6 +35,7 @@ const sent = {
   status: "ENVIADO_AO_ERP",
   numeroErp: "P-1001",
   totalCentavos: 57_980,
+  criadoPor: { id: SESSION.id, nome: SESSION.nome },
 };
 
 const failed = {

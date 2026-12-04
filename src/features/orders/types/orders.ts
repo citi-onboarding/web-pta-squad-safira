@@ -203,7 +203,7 @@ export type OrderItemLine = { produtoId: string; quantidade: number };
 
 // The order list of GET /pedidos, copied from the BACK-10 contract:
 // openapi.json of backend-pta-squad-safira, PR #41 (branch feat/myOrders),
-// commit d29cc19. Keep in sync with it. The server sorts it, newest first.
+// commit f3a0bcd. Keep in sync with it. The server sorts it, newest first.
 export const orderListItemSchema = z.object({
   id: z.uuid(),
   numero: z.int().min(1),
@@ -220,6 +220,7 @@ export const orderListItemSchema = z.object({
   status: orderStatusSchema,
   numeroErp: z.string().nullable(),
   totalCentavos: z.int().min(0),
+  criadoPor: userRefSchema,
 });
 
 export const orderListPageSchema = z.object({
@@ -232,8 +233,8 @@ export const orderListPageSchema = z.object({
 export type OrderListItem = z.infer<typeof orderListItemSchema>;
 export type OrderListPage = z.infer<typeof orderListPageSchema>;
 
-// What the list asks for. An empty `busca` and a `null` status mean "no
-// filter"; the page starts at 1.
+// What the list asks for. An empty `busca` (sent to the API as `cliente`)
+// and a `null` status mean "no filter"; the page starts at 1.
 export type OrderListFilters = {
   busca: string;
   status: OrderStatus | null;

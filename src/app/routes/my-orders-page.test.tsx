@@ -148,7 +148,7 @@ describe("my orders page", () => {
     );
 
     await waitFor(() => {
-      expect(lastAsked()).toEqual({ busca: "constru" });
+      expect(lastAsked()).toEqual({ cliente: "constru" });
     });
     expect(address(router)).toBe("/pedidos?busca=constru");
   });
@@ -181,7 +181,7 @@ describe("my orders page", () => {
 
     await waitFor(() => {
       expect(lastAsked()).toEqual({
-        busca: "constru",
+        cliente: "constru",
         status: "ENVIADO_AO_ERP",
       });
     });
@@ -237,7 +237,7 @@ describe("my orders page", () => {
     expect(clientField()).toHaveValue("constru");
     expect(statusSelect()).toHaveDisplayValue("Enviado ao ERP");
     expect(lastAsked()).toEqual({
-      busca: "constru",
+      cliente: "constru",
       status: "ENVIADO_AO_ERP",
     });
   });

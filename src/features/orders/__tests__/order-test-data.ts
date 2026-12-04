@@ -208,7 +208,7 @@ export function minutesAgo(minutes: number): string {
   return new Date(Date.now() - minutes * 60_000).toISOString();
 }
 
-// An order of the list (GET /pedidos, BACK-10 PR #41, commit d29cc19): order
+// An order of the list (GET /pedidos, BACK-10 PR #41, commit f3a0bcd): order
 // 12 of Construtora Exemplo Ltda, created on 02/12/2026 14:10 in Recife and
 // sent with ERP number P-1001.
 export function orderListItem(
@@ -227,6 +227,7 @@ export function orderListItem(
     status: "ENVIADO_AO_ERP",
     numeroErp: "P-1001",
     totalCentavos: 1_234_560,
+    criadoPor: { id: USER_ID, nome: "Patrícia Lins" },
     ...overrides,
   };
 }

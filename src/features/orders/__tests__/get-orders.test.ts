@@ -36,7 +36,7 @@ describe("getOrders", () => {
     expect([...asked[0].keys()]).toEqual([]);
   });
 
-  it("sends the client term trimmed, the status, and the page", async () => {
+  it("sends the client term trimmed as cliente, the status, and the page", async () => {
     const asked = answerWith();
 
     await getOrders(createTestClient(), {
@@ -46,7 +46,7 @@ describe("getOrders", () => {
     });
 
     expect(Object.fromEntries(asked[0])).toEqual({
-      busca: "constru",
+      cliente: "constru",
       status: "ENVIADO_AO_ERP",
       pagina: "2",
     });
@@ -57,7 +57,7 @@ describe("getOrders", () => {
 
     await getOrders(createTestClient(), { ...NO_FILTER, busca: "   " });
 
-    expect(asked[0].has("busca")).toBe(false);
+    expect(asked[0].has("cliente")).toBe(false);
   });
 
   it("never sends a parameter the contract does not list", async () => {
@@ -70,7 +70,7 @@ describe("getOrders", () => {
     });
 
     for (const key of asked[0].keys()) {
-      expect(["busca", "status", "pagina"]).toContain(key);
+      expect(["cliente", "status", "pagina"]).toContain(key);
     }
   });
 

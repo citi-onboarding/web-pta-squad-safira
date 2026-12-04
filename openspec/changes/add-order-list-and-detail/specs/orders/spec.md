@@ -46,12 +46,12 @@
 
 ### Requirement: Order list filters
 
-The list SHALL have the field "Filtrar por cliente" and the select "Todos os status" with the options "Todos os status" and the eight statuses by their chip labels. The client filter SHALL be searched by the server (company name, code, or CNPJ, containing the term), 300 ms after the person stops typing. A filter that is empty or only spaces MUST NOT be sent; the portal MUST NOT send any query parameter besides `busca`, `status`, and `pagina`. The filters SHALL be kept in the address, without spaces at the ends of the term, so reloading, sharing, or coming back from an order shows the same filters. Typing a new term SHALL replace the address instead of adding a history entry for each pause. A new filter SHALL go back to the first page; an edit that leaves the term the same, spaces at the ends aside, MUST NOT change the page nor ask the API again. Text typed while an earlier term is being applied MUST be kept in the field and searched. A status in the address that is not one of the eight SHALL read as "Todos os status".
+The list SHALL have the field "Filtrar por cliente" and the select "Todos os status" with the options "Todos os status" and the eight statuses by their chip labels. The client filter SHALL be searched by the server (company name, code, or CNPJ, containing the term), 300 ms after the person stops typing, and sent to the API as `cliente`. A filter that is empty or only spaces MUST NOT be sent; the portal MUST NOT send any query parameter besides `cliente`, `status`, and `pagina`. The filters SHALL be kept in the address (the term as `busca`, like the client list), without spaces at the ends of the term, so reloading, sharing, or coming back from an order shows the same filters. Typing a new term SHALL replace the address instead of adding a history entry for each pause. A new filter SHALL go back to the first page; an edit that leaves the term the same, spaces at the ends aside, MUST NOT change the page nor ask the API again. Text typed while an earlier term is being applied MUST be kept in the field and searched. A status in the address that is not one of the eight SHALL read as "Todos os status".
 
 #### Scenario: Filter by client
 
 - **WHEN** the salesperson types "constru" in "Filtrar por cliente"
-- **THEN** the portal asks the API with `busca=constru`, shows the orders it returns, and the address has `busca=constru`
+- **THEN** the portal asks the API with `cliente=constru`, shows the orders it returns, and the address has `busca=constru`
 
 #### Scenario: Filter by status
 
@@ -61,12 +61,12 @@ The list SHALL have the field "Filtrar por cliente" and the select "Todos os sta
 #### Scenario: Both filters
 
 - **WHEN** the salesperson types "constru" and chooses "Enviado ao ERP"
-- **THEN** the portal asks the API with `busca=constru` and `status=ENVIADO_AO_ERP`
+- **THEN** the portal asks the API with `cliente=constru` and `status=ENVIADO_AO_ERP`
 
 #### Scenario: Empty filter not sent
 
 - **WHEN** the salesperson clears "Filtrar por cliente" or leaves only spaces, and chooses "Todos os status"
-- **THEN** the portal asks the API without `busca` and without `status`
+- **THEN** the portal asks the API without `cliente` and without `status`
 
 #### Scenario: New filter goes back to the first page
 
@@ -81,7 +81,7 @@ The list SHALL have the field "Filtrar por cliente" and the select "Todos os sta
 #### Scenario: Typing while the address changes
 
 - **WHEN** the search for "ab" is being applied and the person types "c"
-- **THEN** the field keeps "abc" and the portal then asks the API with `busca=abc`
+- **THEN** the field keeps "abc" and the portal then asks the API with `cliente=abc`
 
 #### Scenario: Coming back from an order
 
