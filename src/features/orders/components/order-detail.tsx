@@ -37,6 +37,9 @@ type OrderDetailProps = {
   notice?: string;
   // Pause between reads of an order in ENVIANDO.
   pollIntervalMs?: number;
+  // Where "← Voltar" goes: the list the person came from, with its filters
+  // and page. Without it, /pedidos.
+  backTo?: string;
 };
 
 // /pedidos/:id, the minimal order page of FRONT-05: the number, the status,

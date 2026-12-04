@@ -2,10 +2,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 
-// FRONT-06: the order list in a real browser, at desktop and phone widths.
-// The API is simulated in the page with the shapes of the BACK-10 contract
-// (GET /pedidos, PR #41 of backend-pta-squad-safira, commit f3a0bcd) and of
-// BACK-06 for the order.
+// FRONT-06: the order list, the order page, and the client's orders in the
+// profile in a real browser, at desktop and phone widths. The API is
+// simulated in the page with the shapes of the BACK-10 contract (GET
+// /pedidos, PR #41 of backend-pta-squad-safira, commit e244b39, with
+// `clienteId`), of BACK-06 for the order, and of BACK-05 for the profile.
 
 const API = "http://localhost:3001";
 
@@ -70,7 +71,22 @@ const order = {
     limiteDisponivelCentavos: 1_200_000,
   },
   disponivelAposPedidoCentavos: 1_142_020,
+  // Newest first, as the API lists them: sent on 02/12/2026 14:11 in Recife.
   historico: [
+    {
+      de: "ENVIANDO",
+      para: "ENVIADO_AO_ERP",
+      usuario: { id: SESSION.id, nome: SESSION.nome },
+      motivo: "Nº ERP P-1001",
+      em: "2026-12-02T17:11:00.000Z",
+    },
+    {
+      de: "RASCUNHO",
+      para: "ENVIANDO",
+      usuario: { id: SESSION.id, nome: SESSION.nome },
+      motivo: null,
+      em: "2026-12-02T17:10:00.000Z",
+    },
     {
       de: null,
       para: "RASCUNHO",
@@ -80,6 +96,26 @@ const order = {
     },
   ],
   atualizadoEm: "2026-12-02T17:11:00.000Z",
+};
+
+// The profile of C9001 (BACK-05), with the last order day BACK-10 fills at
+// midnight UTC.
+const profile = {
+  ...cliente,
+  cnpj: "11222333000181",
+  cidade: "Recife",
+  uf: "PE",
+  segmento: "Construtora",
+  status: "ATIVO",
+  codigoVendedor: "V01",
+  vendedorNome: "Patrícia Lins",
+  credito: order.credito,
+  titulosVencidos: [],
+  ultimoPedidoEm: "2026-11-20T00:00:00.000Z",
+  ultimaSincronizacao: {
+    clientesEm: "2026-12-03T11:00:00.000Z",
+    titulosEm: null,
+  },
 };
 
 // Answers the API and keeps the query of every GET /pedidos.
@@ -126,6 +162,10 @@ async function simulateApi(page: Page) {
         headers,
         json: { itens, total: itens.length, pagina: 1, tamanhoPagina: 25 },
       });
+      return;
+    }
+    if (url.pathname === `/clientes/${CLIENTE_ID}`) {
+      await route.fulfill({ status: 200, headers, json: profile });
       return;
     }
     if (url.pathname === `/pedidos/${ORDER_ID}`) {
@@ -216,6 +256,71 @@ for (const viewport of VIEWPORTS) {
         .click({ force: true });
 
       await expect(page).toHaveURL(new RegExp(`/pedidos/${ORDER_ID}$`));
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Pedido #12" }),
+      ).toBeVisible();
+    });
+  });
+}
+
+for (const viewport of VIEWPORTS) {
+  test.describe(`order page and client orders, ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("shows the order with its ERP number, items, and history, and goes back to the filtered list", async ({
+      page,
+    }) => {
+      await simulateApi(page);
+      await page.goto("/pedidos?status=ENVIADO_AO_ERP");
+
+      await page
+        .getByRole("link", { name: "#12" })
+        .filter({ visible: true })
+        .click();
+
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Pedido #12" }),
+      ).toBeVisible();
+      await expect(page.getByText("Nº no ERP: P-1001")).toBeVisible();
+      await expect(page.getByTestId("order-line")).toHaveText(
+        "Construtora Exemplo Ltda · Patrícia Lins · Montado no portal",
+      );
+      await expect(
+        page.getByText("Cabo flexível 2,5 mm² 100 m").filter({ visible: true }),
+      ).toBeVisible();
+      const history = page
+        .getByRole("list", { name: "Histórico de status" })
+        .getByRole("listitem");
+      await expect(history).toHaveCount(3);
+      await expect(history.first()).toContainText(
+        "02/12/2026 14:11 · Patrícia Lins",
+      );
+      await expectNoHorizontalScroll(page);
+      await expectNoAccessibilityViolations(page);
+
+      await page.getByRole("link", { name: "Voltar" }).click();
+
+      await expect(page).toHaveURL(/\/pedidos\?status=ENVIADO_AO_ERP$/);
+    });
+
+    test("shows the client's orders and the day of the last one in the profile", async ({
+      page,
+    }) => {
+      await simulateApi(page);
+      await page.goto(`/clientes/${CLIENTE_ID}`);
+
+      const block = page.getByRole("region", {
+        name: "Pedidos deste cliente no portal",
+      });
+      await expect(block.getByRole("link")).toHaveText(["#15", "#12"]);
+      await expect(
+        block.getByText("Último pedido em 20/11/2026"),
+      ).toBeVisible();
+      await expectNoHorizontalScroll(page);
+      await expectNoAccessibilityViolations(page);
+
+      await block.getByRole("link", { name: "#12" }).click();
+
       await expect(
         page.getByRole("heading", { level: 1, name: "Pedido #12" }),
       ).toBeVisible();

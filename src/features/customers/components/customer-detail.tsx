@@ -1,4 +1,5 @@
 import { useId } from "react";
+import type { ReactNode } from "react";
 
 import { BackLink } from "@/shared/components/ui/back-link";
 import { Button, ButtonLink } from "@/shared/components/ui/button";
@@ -30,6 +31,8 @@ type CustomerDetailProps = {
   canStartOrders: boolean;
   // The list address to return to, with the search the person came from.
   backTo: string;
+  // The block "Pedidos deste cliente no portal" (CustomerOrders).
+  orders: ReactNode;
 };
 
 // RN-02: only an active client can receive a new order.

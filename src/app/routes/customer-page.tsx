@@ -75,6 +75,7 @@ export function CustomerPage() {
       customer={customer.data}
       canStartOrders={role === "VENDEDOR" || role === "GERENTE"}
       backTo={backTo}
+      orders={null}
     />
   );
 }

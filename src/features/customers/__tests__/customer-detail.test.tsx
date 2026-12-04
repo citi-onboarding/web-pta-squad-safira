@@ -16,6 +16,7 @@ function renderDetail(
         customer={customer}
         canStartOrders={canStartOrders}
         backTo="/clientes"
+        orders={<p>Bloco de pedidos do cliente</p>}
       />
     </MemoryRouter>,
   );
@@ -250,15 +251,13 @@ describe("CustomerDetail: actions (RN-02)", () => {
 });
 
 describe("CustomerDetail: reserved blocks", () => {
-  it("shows the client orders block without orders yet", () => {
+  it("shows the client orders block it is given, in place of the placeholder", () => {
     renderDetail();
 
+    expect(screen.getByText("Bloco de pedidos do cliente")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Pedidos deste cliente no portal" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Nenhum pedido no portal ainda."),
-    ).toBeInTheDocument();
+      screen.queryByText("Nenhum pedido no portal ainda."),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps a place for the churn risk", () => {
