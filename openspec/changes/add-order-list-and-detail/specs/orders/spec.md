@@ -167,12 +167,17 @@ At 390 px the list SHALL show each order as a card with the same information, th
 
 ### Requirement: Order items
 
-The order page SHALL show the table "Itens" with the columns Código, Produto, Qtd ("<quantidade> <unidade>"), Preço, and Subtotal, one line per item as returned by the API, and a "Total" line with the order total in reais, as returned by the API.
+The order page SHALL show the table "Itens" with the columns Código, Produto, Qtd ("<quantidade> <unidade>"), Preço, and Subtotal, one line per item as returned by the API, and a "Total" line with the order total in reais, as returned by the API. An order without items SHALL say "Nenhum item no pedido." in place of the table, with the "Total" line.
 
 #### Scenario: Items of a sent order
 
 - **WHEN** the person opens order 12 with 10 units of "CB-2.5 Cabo flexível 2,5 mm" in "RL" at 18990 cents, subtotal 189900, and a total of 189900 cents
 - **THEN** the "Itens" table shows "CB-2.5", "Cabo flexível 2,5 mm", "10 RL", "R$ 189,90", "R$ 1.899,00", and the line "Total" with "R$ 1.899,00"
+
+#### Scenario: Order without items
+
+- **WHEN** the person opens a draft without items
+- **THEN** the page shows "Nenhum item no pedido." with no "Itens" table, and the line "Total" with "R$ 0,00"
 
 ### Requirement: Order status history
 
@@ -197,7 +202,7 @@ The order page SHALL show "Histórico de status" with every change of the order,
 
 ### Requirement: Order page
 
-`/pedidos/<id>` SHALL show "← Voltar", which goes back to the list with the filters and page the person came from, or to `/pedidos` when the person did not come from the list. It SHALL show "Pedido #<numero>" with the order status as a status chip, "Nº no ERP: <numeroErp>" only when the order has one, and the line "<cliente> · <vendedor> · Montado no portal", where the client's company name links to the client's profile and the salesperson is the salesperson of the client's portfolio (the name, or the code when the name is missing). It SHALL show the success notice after a send, only once: reloading the page or coming back to it through the browser history MUST NOT show it again, and going to another order's page MUST NOT show it there. By status, it SHALL show: in `RASCUNHO`, "Rascunho salvo." with "Continuar montando" linking to `/pedidos/<id>/editar`; in `BLOQUEADO_POR_CREDITO`, "Pedido barrado: crédito insuficiente." with "Continuar montando"; in `ERRO_DE_ENVIO`, the send error message with "Tentar de novo"; in `ENVIANDO`, the sending state. After the header it SHALL show the order items and the status history. While the order loads it SHALL show "Carregando pedido…"; when the API does not find it, "Pedido não encontrado." with "← Voltar"; on any other failure, "Não foi possível carregar o pedido. Tente de novo." with "Tentar de novo".
+`/pedidos/<id>` SHALL show "← Voltar", which goes back to the list with the filters and page the person came from, or to the profile of the order's client when the person did not come from the list, because every role that opens the order page also opens the profile, while the sales manager has no list yet (FRONT-17). It SHALL show "Pedido #<numero>" with the order status as a status chip, "Nº no ERP: <numeroErp>" only when the order has one, and the line "<cliente> · <vendedor> · Montado no portal", where the client's company name links to the client's profile and the salesperson is the salesperson of the client's portfolio (the name, or the code when the name is missing). It SHALL show the success notice after a send, only once: reloading the page or coming back to it through the browser history MUST NOT show it again, and going to another order's page MUST NOT show it there. By status, it SHALL show: in `RASCUNHO`, "Rascunho salvo." with "Continuar montando" linking to `/pedidos/<id>/editar`; in `BLOQUEADO_POR_CREDITO`, "Pedido barrado: crédito insuficiente." with "Continuar montando"; in `ERRO_DE_ENVIO`, the send error message with "Tentar de novo"; in `ENVIANDO`, the sending state. After the header it SHALL show the order items and the status history. While the order loads it SHALL show "Carregando pedido…"; when the API does not find it, "Pedido não encontrado." with "← Voltar"; on any other failure, "Não foi possível carregar o pedido. Tente de novo." with "Tentar de novo".
 
 #### Scenario: Sent order
 
@@ -216,8 +221,13 @@ The order page SHALL show "Histórico de status" with every change of the order,
 
 #### Scenario: Back without a list
 
-- **WHEN** the person opened the order page directly and chooses "← Voltar"
-- **THEN** the portal opens `/pedidos`
+- **WHEN** the person opened the order page of a "Construtora Exemplo Ltda" order from the client profile, after a send, or directly, and chooses "← Voltar"
+- **THEN** the portal opens the profile of "Construtora Exemplo Ltda"
+
+#### Scenario: Back for the sales manager
+
+- **WHEN** the sales manager opens an order from the client profile and chooses "← Voltar"
+- **THEN** the portal opens the client profile, a page she may open, and not `/pedidos`
 
 #### Scenario: Notice shown once
 
@@ -257,4 +267,4 @@ The order page SHALL show "Histórico de status" with every change of the order,
 #### Scenario: Order not found
 
 - **WHEN** the API answers 404 for the order
-- **THEN** the page shows "Pedido não encontrado." and "← Voltar"
+- **THEN** the page shows "Pedido não encontrado." and "← Voltar", which goes back to the list the person came from or, without one, to `/clientes`
