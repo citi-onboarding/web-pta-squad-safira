@@ -25,6 +25,7 @@
 
 ## 4. Red: order page and client profile (second pull request)
 
+- [x] 4.0 SDD of the second pull request (branch `feat/orderDetail`, from `feat/orderList`), from the BACK-10 hand-off of PR #42: the last order date is read in UTC (scenario "Last order date"), the empty page for a client outside the portfolio, and the open question closed. Run `pnpm spec:validate` and record the result with the date. 2026-12-04: 9 passed, 0 failed.
 - [ ] 4.1 Developer writes unit tests with MSW for every scenario of "Order page", "Order items", "Order status history", and the `customers` delta, including each banner by status.
 - [ ] 4.2 Developer adds the MSW handler for `GET /pedidos?clienteId=` (published in PR #41, commit `e244b39`), and extends `e2e/orders.spec.ts`: the order page with ERP number and history, and the orders on the profile of C9001; desktop and 390 px, axe.
 - [ ] 4.3 Run the tests and confirm that they fail for the expected reason; record the result.
