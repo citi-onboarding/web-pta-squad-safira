@@ -30,8 +30,6 @@ type OrderListProps = {
   showSeller?: boolean;
 };
 
-export const ORDERS_PER_PAGE = 25;
-
 // Numbers, dates and money never break in the middle and use tabular figures
 // (DESIGN.md, "Typography"); the company name takes the line breaks instead.
 const FIGURE = "whitespace-nowrap tabular-nums";

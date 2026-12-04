@@ -16,7 +16,7 @@
 
 - [x] 3.1 Implement `api/get-orders.ts`, the list query options, `order-filters.tsx`, `order-list.tsx` (with `showSeller` hidden by default), and `/pedidos`.
 - [x] 3.2 Run the tests until they pass; record the result. 2026-12-04, Node 22.23: typecheck, lint, and `prettier --check` clean; `pnpm exec vitest run` 71 files, 657 tests passed; `playwright test` 87 passed, including the 4 of `e2e/orders.spec.ts` (axe with no violations and no horizontal scroll, desktop and 390 px). The row test clicks the client's name with `force`, because the order number's link covers the row on purpose and Playwright reports it as intercepting the click. `pnpm spec:validate` 9 passed.
-- [ ] 3.3 Refactor: names, duplication, and `DESIGN.md`; run the tests again.
+- [x] 3.3 Refactor: names, duplication, and `DESIGN.md`; run the tests again. 2026-12-04: the unused `ORDERS_PER_PAGE` left the list (the page size comes from the API, always 25). Against `DESIGN.md`: only shared components and semantic tokens, statuses only by chips or their shared labels, red only on the send error and refused chips, figures with tabular numbers, cards at 390 px. Typecheck and lint clean; `pnpm exec vitest run` 71 files, 657 tests passed.
 - [ ] 3.4 Run `pnpm format:check`, `pnpm verify`, `pnpm test:e2e`, and `pnpm build`; compare the schemas with PR #41; run `citi-review-change` and `/code-review`; open the first pull request.
 
 ## 4. Red: order page and client profile (second pull request)
