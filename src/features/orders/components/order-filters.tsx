@@ -48,12 +48,14 @@ export function OrderFilters({
 }: OrderFiltersProps) {
   const [field, setField] = useState<Field>({ value: busca, pending: false });
 
-  // The address term changed. When it is not what the field holds (blanks
-  // aside, since the address drops a blank term), it came from outside.
+  // The address term changed. When it is not what the field holds (spaces
+  // at the ends aside, since the address drops them), it came from outside
+  // the field: follow it, unless the person typed something still waiting
+  // for the pause, which is newer than the address.
   const [addressTerm, setAddressTerm] = useState(busca);
   if (busca !== addressTerm) {
     setAddressTerm(busca);
-    if (busca.trim() !== field.value.trim()) {
+    if (!field.pending && busca.trim() !== field.value.trim()) {
       setField({ value: busca, pending: false });
     }
   }

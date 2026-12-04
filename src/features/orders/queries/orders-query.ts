@@ -7,8 +7,11 @@ import { getOrders } from "../api/get-orders";
 import { searchProducts } from "../api/search-products";
 import type { OrderListFilters } from "../types/orders";
 
-// One page of the order list. Each filter and page is its own query, so
-// coming back to a page shows it at once while it is read again.
+// One page of the order list. Each filter and page is its own query. The
+// list is read again every time it is shown (`staleTime: 0`), because a send
+// or a save only updates the open order. While another page of the same
+// filters loads, the previous page stays, so the list does not leave the
+// screen; a new filter starts from the loading state.
 export function ordersQueryOptions(
   client: ApiClient,
   filters: OrderListFilters,
@@ -16,6 +19,13 @@ export function ordersQueryOptions(
   return queryOptions({
     queryKey: ["orders", "list", filters] as const,
     queryFn: () => getOrders(client, filters),
+    staleTime: 0,
+    placeholderData: (previous, previousQuery) => {
+      const shown = previousQuery?.queryKey[2];
+      return shown?.busca === filters.busca && shown.status === filters.status
+        ? previous
+        : undefined;
+    },
   });
 }
 

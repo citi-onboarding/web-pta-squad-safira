@@ -35,10 +35,16 @@ export function MyOrdersPage() {
   const orders = useQuery(ordersQueryOptions(client, filters));
   const listAddress = orderListAddress(filters);
 
-  // A new filter goes back to the first page.
+  // A new filter goes back to the first page. A typed term replaces the
+  // address, so the browser history does not keep each pause; a term that
+  // only gained or lost spaces at the ends changes nothing.
   const handleBusca = useCallback(
     (busca: string) => {
+      if (busca.trim() === filters.busca.trim()) {
+        return;
+      }
       void navigate(orderListAddress({ ...filters, busca, pagina: 1 }), {
+        replace: true,
         preventScrollReset: true,
       });
     },
@@ -54,17 +60,15 @@ export function MyOrdersPage() {
   );
 
   // A page after the last answers with no orders and the real total: show
-  // the last page instead.
-  const data = orders.data;
+  // the last page instead (page 1 when there is no order). A page kept on
+  // the screen while the next one loads does not count.
+  const data = orders.isPlaceholderData ? undefined : orders.data;
   const lastPage =
     data === undefined
       ? 1
       : Math.max(1, Math.ceil(data.total / data.tamanhoPagina));
   const pastLastPage =
-    data !== undefined &&
-    data.itens.length === 0 &&
-    data.total > 0 &&
-    filters.pagina > lastPage;
+    data !== undefined && data.itens.length === 0 && filters.pagina > lastPage;
   useEffect(() => {
     if (pastLastPage) {
       void navigate(orderListAddress({ ...filters, pagina: lastPage }), {
@@ -87,16 +91,20 @@ export function MyOrdersPage() {
         onBuscaChange={handleBusca}
         onStatusChange={handleStatus}
       />
-      {orders.isPending || pastLastPage ? (
+      {orders.data === undefined ? (
+        orders.isFetching ? (
+          <LoadingState label={LOADING_ORDERS} />
+        ) : (
+          <ErrorState
+            message={ORDERS_LOAD_FAILED}
+            onRetry={() => void orders.refetch()}
+          />
+        )
+      ) : pastLastPage ? (
         <LoadingState label={LOADING_ORDERS} />
-      ) : data === undefined ? (
-        <ErrorState
-          message={ORDERS_LOAD_FAILED}
-          onRetry={() => void orders.refetch()}
-        />
       ) : (
         <OrderList
-          page={data}
+          page={orders.data}
           filtered={filtered}
           listAddress={listAddress}
           hrefForPage={(pagina) => orderListAddress({ ...filters, pagina })}

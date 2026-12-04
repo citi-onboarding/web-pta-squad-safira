@@ -6,8 +6,7 @@ import type { DataTableColumn } from "@/shared/components/ui/data-table";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Pagination } from "@/shared/components/ui/pagination";
 import { StatusChip } from "@/shared/components/ui/status-chip";
-import { parseAbsolute } from "@/shared/lib/datetime";
-import { formatDateTime } from "@/shared/lib/format-date-time";
+import { formatDay } from "@/shared/lib/format-date-time";
 import { formatMoney } from "@/shared/lib/format-money";
 
 import {
@@ -34,9 +33,10 @@ type OrderListProps = {
 // (DESIGN.md, "Typography"); the company name takes the line breaks instead.
 const FIGURE = "whitespace-nowrap tabular-nums";
 
-// The day the order was created, in Recife time.
+// The day the order was created, in Recife time. `Date.parse` takes any
+// precision of seconds the contract accepts.
 function orderDate(criadoEm: string): string {
-  return formatDateTime(parseAbsolute(criadoEm)).slice(0, 10);
+  return formatDay(Date.parse(criadoEm));
 }
 
 // The order number is the row's link. Its clickable area covers the whole
