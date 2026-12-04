@@ -61,3 +61,23 @@ Local runtime: Node v26.13.1 with `NODE_OPTIONS=--no-webstorage` and `VITEST_MAX
 - Second `pnpm verify` exited 1. Typecheck and lint passed. Vitest reported 525 passed and two failures across 64 files. The VENDEDOR draft-opening case again timed out waiting for the heading. The salesperson's portfolio case in `src/app/routes/customer-pages.test.tsx` did not find the expected scope message in time.
 - A focused `pnpm exec vitest run` of those two route tests passed both cases. The full `verify` result remains failed.
 - `pnpm spec:validate` passed separately with eight items, and `pnpm skills:check` passed. Both commands ran separately because the failed full runs stopped at Vitest.
+
+## 6. Catalog page limit (2026-12-04)
+
+- [x] 6.1 Request count. Counted the requests of the Playwright order flow with a temporary log in the simulated API (not committed). Ten searches and ten additions fired one catalog load and one `PUT` per addition, with no repeated loads. With 60 products the catalog load was three `GET /produtos` requests. A 3,000-product catalog would fire 150 requests at 20 per page, more than the API's 100 requests per minute per address (back end `src/app/create-app.ts`).
+- [x] 6.2 Spec: refuse catalogs that need more than 50 pages (1,000 products), the ADR-002 page limit. `openspec validate adjust-order-screen --strict` passed.
+- [x] 6.3 Red, Node v22.23.5: `pnpm exec vitest run src/features/orders/__tests__/order-editor.test.tsx -t "fifty product pages"` exited 1. The 50-page case passed and the 1,001-product case failed as expected: the screen requested 102 pages instead of only page one.
+- [x] 6.4 Green: the loader compares the derived page count with 50. `order-editor.test.tsx` and `orders-api.test.ts`: 58 passed. Refactor: nothing to change.
+- [x] 6.5 ADR-002 extended to the product catalog.
+- [x] 6.6 The TDD phases ran without a pause for confirmation, while Gabriel was away. Each phase is a separate commit so it can be reviewed or reverted on its own.
+
+### Gate runs on 2026-12-04
+
+Cloud runtime: Node v22.23.5, `VITEST_MAX_WORKERS` unset.
+
+- `pnpm format:check` passed.
+- `pnpm verify` passed four times in a row: 527 tests across 64 files each time, eight OpenSpec items, and the skill checks.
+- `pnpm test:coverage` passed: 527 tests. Overall coverage: 97.84% statements, 93.41% branches, 97.07% functions, and 97.79% lines.
+- `pnpm test:e2e` passed: 81 Chromium tests (the cloud's preinstalled Chromium, through a temporary config that only set its path).
+- `pnpm build` passed. Vite warned that the 563.58 kB minified JavaScript bundle exceeds its 500 kB warning threshold.
+- Intermittent `customer-pages` failure ("finds a client typed with mistakes"): not reproduced in 17 full runs on this branch and 11 on `develop`, including runs under CPU load and on a single CPU. "Comercial Escarpa S.A." is the first row of the unfiltered list, so the failure means the 300 ms debounced search had not been applied within the default one-second `waitFor`. That is a timing limit of the test from `develop`, not an ordering change: this branch's `DataTable` and `TextField` changes only apply when `mobileAction` or `clearAction` is passed, and the client screen passes neither.
