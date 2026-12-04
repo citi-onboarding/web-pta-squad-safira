@@ -39,7 +39,7 @@
 
 ## 6. Consolidation
 
-- [ ] 6.1 Write `docs/changes/add-order-list-and-detail.md` from `docs/templates/change.md`, citing the test of each checklist item, and evaluate whether an ADR is needed.
-- [ ] 6.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:e2e`, and `pnpm build`, and record the results with the date.
+- [x] 6.1 Write `docs/changes/add-order-list-and-detail.md` from `docs/templates/change.md`, citing the test of each checklist item, and evaluate whether an ADR is needed. 2026-12-04: written for both parts and added to the index of `docs/changes/README.md`; no ADR, the decisions are local to the `orders` and `customers` features and reversible.
+- [x] 6.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:e2e`, and `pnpm build`, and record the results with the date. 2026-12-04, Node 22.23, after the refactor (`c94de1a`) and this documentation: `pnpm format:check` passed; `pnpm verify` passed (72 files, 704 tests, typecheck, lint, `openspec validate --all --strict` 9/9, skills check); `pnpm test:coverage` 98.48% statements, 94.49% branches, 98.15% functions, 98.45% lines; `pnpm test:e2e` 91 passed; `pnpm build` passed (Vite's chunk-size warning).
 - [ ] 6.3 Check "Pronto quando" with the local back end once the BACK-10 route is merged (Patrícia filters by status, opens a sent order with its ERP number and history; the profile of C9001 shows its orders), or record that it is pending. Also open the list on Safari (iPhone) and check that a click on a row opens the order.
 - [ ] 6.4 Run `citi-review-change` and `/code-review` once each, fix the confirmed findings (spec, failing test, code), and run the gates again.
