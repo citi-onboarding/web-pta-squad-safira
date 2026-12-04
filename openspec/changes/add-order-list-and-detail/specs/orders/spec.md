@@ -46,7 +46,7 @@
 
 ### Requirement: Order list filters
 
-The list SHALL have the field "Filtrar por cliente" and the select "Todos os status" with the options "Todos os status" and the eight statuses by their chip labels. The client filter SHALL be searched by the server (company name, code, or CNPJ, containing the term), 300 ms after the person stops typing, and sent to the API as `cliente`. A filter that is empty or only spaces MUST NOT be sent; the portal MUST NOT send any query parameter besides `cliente`, `status`, and `pagina`. The filters SHALL be kept in the address (the term as `busca`, like the client list), without spaces at the ends of the term, so reloading, sharing, or coming back from an order shows the same filters. Typing a new term SHALL replace the address instead of adding a history entry for each pause. A new filter SHALL go back to the first page; an edit that leaves the term the same, spaces at the ends aside, MUST NOT change the page nor ask the API again. Text typed while an earlier term is being applied MUST be kept in the field and searched. A status in the address that is not one of the eight SHALL read as "Todos os status".
+The list SHALL have the field "Filtrar por cliente" and the select "Todos os status" with the options "Todos os status" and the eight statuses by their chip labels. The client filter SHALL be searched by the server (company name, code, or CNPJ, containing the term), 300 ms after the person stops typing, and sent to the API as `cliente`. A filter that is empty or only spaces MUST NOT be sent; the portal MUST NOT send any query parameter besides `cliente`, `status`, and `pagina`. The filters SHALL be kept in the address (the term as `busca`, like the client list), without spaces at the ends of the term, so reloading, sharing, or coming back from an order shows the same filters. Typing a new term SHALL replace the address instead of adding a history entry for each pause. A new filter SHALL go back to the first page; an edit that leaves the term the same, spaces at the ends aside, MUST NOT change the page nor ask the API again. Text typed while an earlier term is being applied MUST be kept in the field and searched. A status in the address that is not one of the eight SHALL read as "Todos os status". The client field SHALL accept at most 100 characters, the contract's limit for `cliente`, and the term sent as `cliente` MUST NOT pass 100 characters, even when it comes from the address, so a long pasted text never leaves the list on the load error.
 
 #### Scenario: Filter by client
 
@@ -87,6 +87,11 @@ The list SHALL have the field "Filtrar por cliente" and the select "Todos os sta
 
 - **WHEN** the salesperson filtered "constru" and "Enviado ao ERP", opened an order, and used "← Voltar"
 - **THEN** the field shows "constru", the select shows "Enviado ao ERP", and the list shows the same orders
+
+#### Scenario: Term longer than the contract
+
+- **WHEN** the salesperson pastes a text of 150 characters in "Filtrar por cliente", or opens `/pedidos` with a `busca` of 150 characters
+- **THEN** the portal asks the API with `cliente` holding the first 100 characters and shows the orders it returns, not "Não foi possível carregar os pedidos"
 
 #### Scenario: Unknown status in the address
 
