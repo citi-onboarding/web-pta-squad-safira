@@ -1,0 +1,220 @@
+## ADDED Requirements
+
+### Requirement: Order list
+
+`/pedidos` SHALL show the title "Meus pedidos" and the text "Os pedidos dos seus clientes, do mais recente para o mais antigo." It SHALL list the orders the API returns for the signed-in user (RN-08), in the order the API returns them, which is fixed: the most recent first. Each order SHALL show the columns Pedido ("#<numero>"), Cliente (company name), Data (`dd/mm/aaaa`, Recife time), Status (status chip), Nº ERP ("—" when the order has none), and Total (in reais). Choosing an order anywhere in its row SHALL open `/pedidos/<id>`, and the order number SHALL be a link reachable with the keyboard. The list MUST NOT offer sorting and MUST NOT show the "Vendedor" column.
+
+#### Scenario: Orders of the portfolio
+
+- **WHEN** salesperson Patrícia opens "Meus pedidos" and the API returns order 12 of "Construtora Exemplo Ltda", created on 02/12/2026 14:10 in Recife, in `ENVIADO_AO_ERP` with ERP number P-1001 and a total of 1234560 cents
+- **THEN** the list shows "#12", "Construtora Exemplo Ltda", "02/12/2026", the chip "Enviado ao ERP", "P-1001", and "R$ 12.345,60"
+
+#### Scenario: Order without ERP number
+
+- **WHEN** an order of the list has no ERP number
+- **THEN** its Nº ERP column shows "—"
+
+#### Scenario: Server order kept
+
+- **WHEN** the API returns order 15 before order 12
+- **THEN** the list shows order 15 above order 12
+
+#### Scenario: Row opens the order
+
+- **WHEN** the salesperson chooses the row of order 12
+- **THEN** the portal opens `/pedidos/<id>` of order 12
+
+#### Scenario: Keyboard
+
+- **WHEN** the salesperson reaches "#12" with Tab and presses Enter
+- **THEN** the portal opens `/pedidos/<id>` of order 12
+
+#### Scenario: No salesperson column
+
+- **WHEN** the salesperson opens "Meus pedidos"
+- **THEN** the list has no "Vendedor" column and no "Todos os vendedores" filter
+
+### Requirement: Order list filters
+
+The list SHALL have the field "Filtrar por cliente" and the select "Todos os status" with the options "Todos os status" and the eight statuses by their chip labels. The client filter SHALL be searched by the server (company name, code, or CNPJ, containing the term), 300 ms after the person stops typing. A filter that is empty or only spaces MUST NOT be sent; the portal MUST NOT send any query parameter besides `busca`, `status`, and `pagina`. The filters SHALL be kept in the address, so reloading, sharing, or coming back from an order shows the same filters. A new filter SHALL go back to the first page. A status in the address that is not one of the eight SHALL read as "Todos os status".
+
+#### Scenario: Filter by client
+
+- **WHEN** the salesperson types "constru" in "Filtrar por cliente"
+- **THEN** the portal asks the API with `busca=constru`, shows the orders it returns, and the address has `busca=constru`
+
+#### Scenario: Filter by status
+
+- **WHEN** the salesperson chooses "Erro de envio"
+- **THEN** the portal asks the API with `status=ERRO_DE_ENVIO` and the address has `status=ERRO_DE_ENVIO`
+
+#### Scenario: Both filters
+
+- **WHEN** the salesperson types "constru" and chooses "Enviado ao ERP"
+- **THEN** the portal asks the API with `busca=constru` and `status=ENVIADO_AO_ERP`
+
+#### Scenario: Empty filter not sent
+
+- **WHEN** the salesperson clears "Filtrar por cliente" or leaves only spaces, and chooses "Todos os status"
+- **THEN** the portal asks the API without `busca` and without `status`
+
+#### Scenario: New filter goes back to the first page
+
+- **WHEN** the salesperson is on page 3 and chooses "Rascunho"
+- **THEN** the list shows the first page of the drafts and the address has no `pagina`
+
+#### Scenario: Coming back from an order
+
+- **WHEN** the salesperson filtered "constru" and "Enviado ao ERP", opened an order, and used "← Voltar"
+- **THEN** the field shows "constru", the select shows "Enviado ao ERP", and the list shows the same orders
+
+#### Scenario: Unknown status in the address
+
+- **WHEN** the salesperson opens `/pedidos?status=QUALQUER`
+- **THEN** the select shows "Todos os status" and the portal asks the API without `status`
+
+### Requirement: Order list in pages of 25
+
+The list SHALL show the page the API returns, of at most 25 orders. When the API reports more than 25 orders, it SHALL show the design system's pagination; with 25 or fewer it SHALL not. The page SHALL be kept in the address (`pagina`). A page number that is not a whole number of 1 or more SHALL show the first page, and a page after the last SHALL show the last page.
+
+#### Scenario: Next page
+
+- **WHEN** the API reports 60 orders and the salesperson chooses "Próxima" on page 1
+- **THEN** the portal asks the API with `pagina=2`, page 2 is marked as current, and the address has `pagina=2`
+
+#### Scenario: One page only
+
+- **WHEN** the API reports 18 orders
+- **THEN** the list shows the 18 orders and no pagination
+
+#### Scenario: Page after the last
+
+- **WHEN** the salesperson opens `/pedidos?pagina=9` and the API answers that page with no orders and a total of 60
+- **THEN** the list shows page 3 and the address has `pagina=3`
+
+#### Scenario: Page number out of range
+
+- **WHEN** the salesperson opens `/pedidos?pagina=0` or `/pedidos?pagina=abc`
+- **THEN** the portal asks the API for page 1
+
+### Requirement: Order list states
+
+While the orders load, the list SHALL show "Carregando pedidos…". When the API returns no order and a filter is in use, it SHALL show "Nenhum pedido com esses filtros."; with no filter, "Nenhum pedido ainda.". On a failure, it SHALL show "Não foi possível carregar os pedidos. Tente de novo." with "Tentar de novo", keeping the filters.
+
+#### Scenario: No order with the filters
+
+- **WHEN** the salesperson filters "Recusado" and the API returns no order
+- **THEN** the list shows "Nenhum pedido com esses filtros."
+
+#### Scenario: No order at all
+
+- **WHEN** the API returns no order and no filter is in use
+- **THEN** the list shows "Nenhum pedido ainda."
+
+#### Scenario: Load failure
+
+- **WHEN** the API answers 500 or 403
+- **THEN** the list shows "Não foi possível carregar os pedidos. Tente de novo." and "Tentar de novo", and choosing it asks the API again with the same filters
+
+### Requirement: Order list at phone width
+
+At 390 px the list SHALL show each order as a card with the same information, the filters one above the other, and nothing that needs horizontal scrolling.
+
+#### Scenario: Phone width
+
+- **WHEN** the salesperson opens "Meus pedidos" at 390 px width
+- **THEN** each order is a card with "#<numero>", the client, the date, the status chip, the ERP number, and the total, and the page has no horizontal scrolling
+
+### Requirement: Order items
+
+The order page SHALL show the table "Itens" with the columns Código, Produto, Qtd ("<quantidade> <unidade>"), Preço, and Subtotal, one line per item as returned by the API, and a "Total" line with the order total in reais, as returned by the API.
+
+#### Scenario: Items of a sent order
+
+- **WHEN** the person opens order 12 with 10 units of "CB-2.5 Cabo flexível 2,5 mm" in "RL" at 18990 cents, subtotal 189900, and a total of 189900 cents
+- **THEN** the "Itens" table shows "CB-2.5", "Cabo flexível 2,5 mm", "10 RL", "R$ 189,90", "R$ 1.899,00", and the line "Total" with "R$ 1.899,00"
+
+### Requirement: Order status history
+
+The order page SHALL show "Histórico de status" with every change of the order, from the most recent to the oldest by date. Each change SHALL show the new status as a status chip, "de" followed by the previous status as a status chip (only when there is a previous status), the date and time as "dd/mm/aaaa hh:mm" in Recife time followed by " · " and the name of the user who made the change, and the reason, when there is one. Statuses MUST be shown only by their chips.
+
+#### Scenario: History of a sent order
+
+- **WHEN** order 12 went from `RASCUNHO` to `ENVIANDO` on 02/12/2026 14:10 by Patrícia Lima, and from `ENVIANDO` to `ENVIADO_AO_ERP` on 02/12/2026 14:11 by Patrícia Lima with the reason "Nº ERP P-1001"
+- **THEN** the history shows first "Enviado ao ERP", "de", "Enviando", "02/12/2026 14:11 · Patrícia Lima", and "Nº ERP P-1001", and then "Enviando", "de", "Rascunho", and "02/12/2026 14:10 · Patrícia Lima"
+
+#### Scenario: Most recent first whatever the API order
+
+- **WHEN** the API lists the oldest change first
+- **THEN** the history still shows the most recent change first
+
+#### Scenario: First change without previous status
+
+- **WHEN** a change has no previous status
+- **THEN** it shows the new status chip without "de"
+
+## MODIFIED Requirements
+
+### Requirement: Order page
+
+`/pedidos/<id>` SHALL show "← Voltar", which goes back to the list with the filters and page the person came from, or to `/pedidos` when the person did not come from the list. It SHALL show "Pedido #<numero>" with the order status as a status chip, "Nº no ERP: <numeroErp>" only when the order has one, and the line "<cliente> · <vendedor> · Montado no portal", where the client's company name links to the client's profile and the salesperson is the salesperson of the client's portfolio (the name, or the code when the name is missing). It SHALL show the success notice after a send, only once: reloading the page or coming back to it through the browser history MUST NOT show it again, and going to another order's page MUST NOT show it there. By status, it SHALL show: in `RASCUNHO`, "Rascunho salvo." with "Continuar montando" linking to `/pedidos/<id>/editar`; in `BLOQUEADO_POR_CREDITO`, "Pedido barrado: crédito insuficiente." with "Continuar montando"; in `ERRO_DE_ENVIO`, the send error message with "Tentar de novo"; in `ENVIANDO`, the sending state. After the header it SHALL show the order items and the status history. While the order loads it SHALL show "Carregando pedido…"; when the API does not find it, "Pedido não encontrado." with "← Voltar"; on any other failure, "Não foi possível carregar o pedido. Tente de novo." with "Tentar de novo".
+
+#### Scenario: Sent order
+
+- **WHEN** the person opens `/pedidos/<id>` of order 12 in `ENVIADO_AO_ERP` with ERP number P-1001, client "Construtora Exemplo Ltda", and salesperson Patrícia Lima
+- **THEN** the page shows "Pedido #12", the chip "Enviado ao ERP", "Nº no ERP: P-1001", and "Construtora Exemplo Ltda · Patrícia Lima · Montado no portal"
+
+#### Scenario: Salesperson without name
+
+- **WHEN** the order's salesperson has code "PATRICIA" and no name
+- **THEN** the line shows "PATRICIA" in the salesperson's place
+
+#### Scenario: Back to the list
+
+- **WHEN** the person came from `/pedidos?status=ENVIADO_AO_ERP&pagina=2` and chooses "← Voltar"
+- **THEN** the portal opens `/pedidos?status=ENVIADO_AO_ERP&pagina=2`
+
+#### Scenario: Back without a list
+
+- **WHEN** the person opened the order page directly and chooses "← Voltar"
+- **THEN** the portal opens `/pedidos`
+
+#### Scenario: Notice shown once
+
+- **WHEN** the person lands on `/pedidos/<id>` after a send and reloads the page
+- **THEN** the page no longer shows "Pedido enviado ao ERP: nº <numeroErp>"
+
+#### Scenario: Notice not carried to another order
+
+- **WHEN** the person lands on `/pedidos/<id>` after a send and then opens the page of another order
+- **THEN** the other order's page does not show "Pedido enviado ao ERP: nº <numeroErp>"
+
+#### Scenario: Order without ERP number
+
+- **WHEN** the order has no ERP number
+- **THEN** the page does not show "Nº no ERP"
+
+#### Scenario: Draft order
+
+- **WHEN** the person opens `/pedidos/<id>` of an order in `RASCUNHO`
+- **THEN** the page shows "Rascunho salvo." and "Continuar montando" linking to `/pedidos/<id>/editar`
+
+#### Scenario: Order blocked by credit
+
+- **WHEN** the person opens `/pedidos/<id>` of an order in `BLOQUEADO_POR_CREDITO`
+- **THEN** the page shows "Pedido barrado: crédito insuficiente." and "Continuar montando" linking to `/pedidos/<id>/editar`
+
+#### Scenario: Order with a send error
+
+- **WHEN** the person opens `/pedidos/<id>` of an order in `ERRO_DE_ENVIO`
+- **THEN** the page shows the send error message and "Tentar de novo", and no "Continuar montando"
+
+#### Scenario: Status without banner
+
+- **WHEN** the person opens `/pedidos/<id>` of an order in `ENVIADO_AO_ERP`, `AGUARDANDO_FINANCEIRO`, `APROVADO`, or `RECUSADO`
+- **THEN** the page shows no status banner and no "Continuar montando"
+
+#### Scenario: Order not found
+
+- **WHEN** the API answers 404 for the order
+- **THEN** the page shows "Pedido não encontrado." and "← Voltar"

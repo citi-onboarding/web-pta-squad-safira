@@ -1,0 +1,57 @@
+## Context
+
+FRONT-05 (`add-order-submission-states`, pull request #21, not merged yet) created the minimal order page `/pedidos/:id` and the order query with polling while the order is in `ENVIANDO`. `GET /pedidos/{id}` (BACK-06, `develop`) already returns the items, the salesperson, who created the order, and the history (`de`, `para`, `usuario`, `motivo`, `em`). BACK-10 (`backend-pta-squad-safira` PR #41, contract only, open; the squad manager merges it on 2026-12-04) publishes `GET /pedidos`:
+
+- Optional query `busca`, `status`, `codigoVendedor`, `pagina`; any other parameter answers 400. The BACK-10 owner confirmed on 2026-12-03 that `clienteId` will be added to the same PR for the client profile.
+- `busca` is "contains" on the server, by the client's company name, code, or CNPJ, with no tolerance to typing mistakes. An empty or blank value is the same as not sending it.
+- `status` takes one value of the order status enum.
+- `codigoVendedor` is ignored for a salesperson, without error.
+- Answer `{ itens, total, pagina, tamanhoPagina }`, `tamanhoPagina` always 25, like `GET /clientes`. Fixed order: `criadoEm` descending, ties by `id` ascending. A page after the last answers 200 with no items, the real total, and the page asked.
+- Each item: `id`, `numero`, `cliente { id, codigoErp, razaoSocial }`, `vendedor { codigoVendedor, nome }` (`nome` may be null), `criadoEm`, `status`, `numeroErp` (null until the ERP answers), `totalCentavos`.
+- 400, 401, and 403 have no published body.
+
+The client profile already receives `ultimoPedidoEm` (BACK-05, always null until BACK-10 fills it) and shows a placeholder for its orders.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- The salesperson finds any order of her portfolio by client or status and sees its ERP number and full history without asking anyone (US-009, RN-12).
+- The list can receive FRONT-17's salesperson filter and column without being rewritten.
+
+**Non-Goals:**
+
+- The sales manager and finance list (FRONT-17), the finance flow (FRONT-16), and the triage origin (Sprint 3).
+- Searching or sorting orders in the browser.
+
+## Decisions
+
+- **Search on the server, not with Fuse.js.** The client list loads the whole portfolio once and searches it in the browser with Fuse.js (ADR-002), because it has about 120 clients. Orders grow without limit and come in pages of 25, so only the server can search them; the filter text goes to `busca` as typed (trimmed). Alternative: load every page and use Fuse.js like the clients; rejected because the order count grows every day and the contract already searches by name, code, and CNPJ.
+- **Filters and page in the address** (`busca`, `status`, `pagina`), like the client list, so a reload, a shared link, and "← Voltar" from an order keep them. The address is the single source of truth; the query key of TanStack Query is built from it. A new filter removes `pagina`. The client field waits 300 ms after the last key, the same pause as the client search.
+- **Only the parameters with a value are sent.** `busca` blank, "Todos os status", and page 1 are left out of the request, because the contract answers 400 to unknown parameters and treats blank as absent; the request never carries a page size.
+- **Page after the last.** The contract answers it with no items and the real total; the portal then replaces the address with the last page (`ceil(total / 25)`), as the client list does for a page out of range. With a total of 0, it stays on page 1 and shows the empty state.
+- **Schemas copied from the contract.** `orderListItemSchema` and `orderListPageSchema` in `features/orders/types/orders.ts` are copied from `openapi.json` of PR #41 and cite its commit, like the other order schemas; they are checked again against PR #41 before each pull request, because the contract is still in review. The placeholder `ordersSchema = orderSchema` left by the boilerplate is replaced.
+- **Salesperson column ready for FRONT-17.** `order-list.tsx` takes a `showSeller` prop, false by default, that adds the "Vendedor" column after "Cliente" (`vendedor.nome`, or `codigoVendedor` when the name is null). The filters component has no salesperson filter; FRONT-17 adds it with `codigoVendedor`.
+- **Whole row opens the order.** The order number is a `Link` to `/pedidos/<id>` whose clickable area covers the row (a positioned pseudo-element), so the row works with a pointer and the link with the keyboard and screen readers, without a click handler on `<tr>`. The phone card does the same.
+- **"← Voltar" returns to where the person came from.** The list passes its address (path and query) in the navigation state; the order page uses it and falls back to `/pedidos`. A link to the previous address keeps the filters even after a reload of the order page, which `navigate(-1)` would not.
+- **Banners by status** use the existing `Banner`: `RASCUNHO` and `BLOQUEADO_POR_CREDITO` as information/warning with "Continuar montando" (the button FRONT-05 shows for every editable status moves into the banner), and `ERRO_DE_ENVIO` and `ENVIANDO` keep FRONT-05's submission panel. `RECUSADO` gets its banner in FRONT-16.
+- **History sorted by date in the portal.** The API lists the newest change first (FRONT-04 hand-off), but the page sorts by `em` descending so it does not depend on it, the same reason FRONT-05 counts the 3 minutes by date.
+- **"Nº no ERP: <numero>"** with a colon, as the card asks, instead of FRONT-05's definition list without it.
+- **Client profile orders in `features/customers`.** `api/get-customer-orders.ts` calls `GET /pedidos?clienteId=<id>` with its own schema in `types/customer.ts`, because a feature does not import another. It shows the first five of the first page (the contract has no page size) and the total. Waiting for `clienteId` in PR #41; the MSW handler follows it.
+- **Texts the card does not give**, decided without the squad manager because of the deadline and open to review: "Nenhum pedido ainda." for an empty list with no filter (the card's "Nenhum pedido com esses filtros." would be wrong there); "Carregando pedidos…" and "Não foi possível carregar os pedidos. Tente de novo.", following the order page; "Mostrando os 5 mais recentes de <total>." and "Último pedido em dd/mm/aaaa" in the profile.
+- **New texts in `types/order-messages.ts`**, as FRONT-04 and FRONT-05 did.
+
+## Risks / Trade-offs
+
+- [PR #41 may change in review, and `clienteId` is not published yet] → The schemas cite the commit they copy and task 5.0 compares them before each pull request; the profile block is the last part built.
+- [The route of BACK-10 is not merged (`feat/myOrdersImpl`)] → The list works with MSW; the "Pronto quando" check with the local back end is recorded as pending until the route is in `develop`.
+- [FRONT-05 is not merged] → This change starts from its branch, as the squad agreed for dependent tasks, and the pull requests target `develop`.
+- [Two pull requests for one change] → The card asks for the list first so FRONT-17 can start: the first pull request carries the whole SDD and the list (tasks 2 and 3 of the list); the second carries the order page and the profile, and the consolidation.
+
+## Migration Plan
+
+No data migration. The placeholder of `/pedidos` and of the profile block are replaced.
+
+## Open Questions
+
+- Does `ultimoPedidoEm` stay in BACK-10? The BACK-10 owner is checking the card; the portal only shows it when the API returns a date.
