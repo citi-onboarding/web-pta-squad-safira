@@ -233,6 +233,10 @@ export const orderListPageSchema = z.object({
 export type OrderListItem = z.infer<typeof orderListItemSchema>;
 export type OrderListPage = z.infer<typeof orderListPageSchema>;
 
+// The longest client term the contract accepts in `cliente` (BACK-10, PR #41);
+// a longer one answers 400.
+export const CLIENT_TERM_MAX_LENGTH = 100;
+
 // What the list asks for. An empty `busca` (sent to the API as `cliente`)
 // and a `null` status mean "no filter"; the page starts at 1.
 export type OrderListFilters = {

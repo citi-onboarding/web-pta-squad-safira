@@ -9,7 +9,7 @@ import {
   FILTER_BY_CLIENT,
   FILTER_BY_STATUS,
 } from "../types/order-messages";
-import { orderStatusSchema } from "../types/orders";
+import { CLIENT_TERM_MAX_LENGTH, orderStatusSchema } from "../types/orders";
 import type { OrderStatus } from "../types/orders";
 
 type OrderFiltersProps = {
@@ -88,6 +88,7 @@ export function OrderFilters({
           placeholder="Nome, código ou CNPJ"
           value={field.value}
           autoComplete="off"
+          maxLength={CLIENT_TERM_MAX_LENGTH}
           onChange={(event) => {
             setField({ value: event.target.value, pending: true });
           }}
