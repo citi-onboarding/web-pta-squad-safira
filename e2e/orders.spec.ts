@@ -207,8 +207,12 @@ for (const viewport of VIEWPORTS) {
       expect(listQueries.at(-1)).toEqual({ status: "ENVIADO_AO_ERP" });
       await expect(page).toHaveURL(/\/pedidos\?status=ENVIADO_AO_ERP$/);
 
-      // Anywhere in the row opens the order, not only its number.
-      await list(page).getByText("Construtora Exemplo Ltda").click();
+      // Anywhere in the row opens the order, not only its number: the
+      // number's link covers the row, so a click on the client's name lands
+      // on it. `force` clicks that spot even though the link is on top.
+      await list(page)
+        .getByText("Construtora Exemplo Ltda")
+        .click({ force: true });
 
       await expect(page).toHaveURL(new RegExp(`/pedidos/${ORDER_ID}$`));
       await expect(

@@ -14,8 +14,8 @@
 
 ## 3. Green: order list
 
-- [ ] 3.1 Implement `api/get-orders.ts`, the list query options, `order-filters.tsx`, `order-list.tsx` (with `showSeller` hidden by default), and `/pedidos`.
-- [ ] 3.2 Run the tests until they pass; record the result.
+- [x] 3.1 Implement `api/get-orders.ts`, the list query options, `order-filters.tsx`, `order-list.tsx` (with `showSeller` hidden by default), and `/pedidos`.
+- [x] 3.2 Run the tests until they pass; record the result. 2026-12-04, Node 22.23: typecheck, lint, and `prettier --check` clean; `pnpm exec vitest run` 71 files, 657 tests passed; `playwright test` 87 passed, including the 4 of `e2e/orders.spec.ts` (axe with no violations and no horizontal scroll, desktop and 390 px). The row test clicks the client's name with `force`, because the order number's link covers the row on purpose and Playwright reports it as intercepting the click. `pnpm spec:validate` 9 passed.
 - [ ] 3.3 Refactor: names, duplication, and `DESIGN.md`; run the tests again.
 - [ ] 3.4 Run `pnpm format:check`, `pnpm verify`, `pnpm test:e2e`, and `pnpm build`; compare the schemas with PR #41; run `citi-review-change` and `/code-review`; open the first pull request.
 
