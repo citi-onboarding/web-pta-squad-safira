@@ -314,7 +314,7 @@ for (const viewport of VIEWPORTS) {
       });
       await expect(block.getByRole("link")).toHaveText(["#15", "#12"]);
       await expect(
-        block.getByText("Último pedido em 20/11/2026"),
+        block.getByText("Última compra em 20/11/2026"),
       ).toBeVisible();
       await expectNoHorizontalScroll(page);
       await expectNoAccessibilityViolations(page);

@@ -861,7 +861,7 @@ describe("client orders in the profile page", () => {
     renderAt(`/clientes/${exemplo.id}`, "VENDEDOR");
 
     expect(await screen.findByRole("link", { name: "#12" })).toBeVisible();
-    expect(screen.getByText("Último pedido em 20/11/2026")).toBeVisible();
+    expect(screen.getByText("Última compra em 20/11/2026")).toBeVisible();
     expect(asked).toEqual([`?clienteId=${exemplo.id}`]);
   });
 

@@ -143,7 +143,7 @@ describe("client orders in the profile", () => {
     renderOrders("2026-11-20T00:00:00.000Z");
 
     expect(
-      await screen.findByText("Último pedido em 20/11/2026"),
+      await screen.findByText("Última compra em 20/11/2026"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/19\/11\/2026/)).not.toBeInTheDocument();
   });
@@ -153,7 +153,7 @@ describe("client orders in the profile", () => {
     renderOrders(null);
 
     await screen.findByText("Nenhum pedido no portal ainda.");
-    expect(screen.queryByText(/Último pedido em/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Última compra em/)).not.toBeInTheDocument();
   });
 
   it("says the orders are loading", () => {

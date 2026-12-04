@@ -6,6 +6,7 @@ import type { DataTableColumn } from "@/shared/components/ui/data-table";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Pagination } from "@/shared/components/ui/pagination";
 import { StatusChip } from "@/shared/components/ui/status-chip";
+import { apiTimestamp } from "@/shared/lib/datetime";
 import { formatDay } from "@/shared/lib/format-date-time";
 import { formatMoney } from "@/shared/lib/format-money";
 
@@ -15,7 +16,6 @@ import {
   NO_ORDER_YET,
   ORDERS_CAPTION,
 } from "../types/order-messages";
-import { apiTimestamp } from "../lib/api-timestamp";
 import type { OrderListItem, OrderListPage } from "../types/orders";
 
 type OrderListProps = {

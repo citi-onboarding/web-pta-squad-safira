@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
-import { parseAbsolute } from "@/shared/lib/datetime";
+import { apiTimestamp } from "@/shared/lib/datetime";
 
 import { OrderList } from "../components/order-list";
 import type { OrderListPage } from "../types/orders";
@@ -13,11 +13,12 @@ import {
   orderListPage,
 } from "./order-test-data";
 
-// The real `parseAbsolute`, watched, to check that API dates go through it
-// (AGENTS.md).
+// The real `apiTimestamp`, watched, to check that API dates go through the
+// shared reader, which cuts the fraction and calls `parseAbsolute` (AGENTS.md;
+// tested in shared/lib/datetime.test.ts).
 vi.mock("@/shared/lib/datetime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/lib/datetime")>();
-  return { ...actual, parseAbsolute: vi.fn(actual.parseAbsolute) };
+  return { ...actual, apiTimestamp: vi.fn(actual.apiTimestamp) };
 });
 
 function renderList(
@@ -99,8 +100,8 @@ describe("OrderList", () => {
     expect(within(rows()[0]).getByText("02/12/2026")).toBeInTheDocument();
   });
 
-  it("reads the creation time with parseAbsolute, cut to milliseconds", () => {
-    vi.mocked(parseAbsolute).mockClear();
+  it("reads the creation time with the shared apiTimestamp", () => {
+    vi.mocked(apiTimestamp).mockClear();
 
     renderList(
       orderListPage([
@@ -108,7 +109,7 @@ describe("OrderList", () => {
       ]),
     );
 
-    expect(parseAbsolute).toHaveBeenCalledWith("2026-12-02T17:10:00.123Z");
+    expect(apiTimestamp).toHaveBeenCalledWith("2026-12-02T17:10:00.123456Z");
   });
 
   it("shows a dash when the order has no ERP number", () => {

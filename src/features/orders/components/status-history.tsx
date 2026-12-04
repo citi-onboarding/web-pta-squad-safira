@@ -1,9 +1,9 @@
 import { useId } from "react";
 
 import { StatusChip } from "@/shared/components/ui/status-chip";
+import { apiTimestamp } from "@/shared/lib/datetime";
 import { formatDateTime } from "@/shared/lib/format-date-time";
 
-import { apiTimestamp } from "../lib/api-timestamp";
 import { FROM_STATUS, STATUS_HISTORY } from "../types/order-messages";
 import type { OrderStatusChange } from "../types/orders";
 

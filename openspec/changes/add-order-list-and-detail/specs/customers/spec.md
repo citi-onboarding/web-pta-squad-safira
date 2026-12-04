@@ -2,7 +2,7 @@
 
 ### Requirement: Client orders in the portal
 
-The profile SHALL show the block "Pedidos deste cliente no portal" with the client's five most recent orders in the portal, as the API returns them for the signed-in user (RN-08): "#<numero>" linking to the order page for the roles that may open it (salesperson and sales manager), and as plain text for finance, which has no order page yet (FRONT-16), the date (`dd/mm/aaaa`, Recife time), the status chip, and the total in reais. When the client has more than five orders, it SHALL say "Mostrando os 5 mais recentes de <total>." When the client has none, it SHALL say "Nenhum pedido no portal ainda.". The block SHALL show "Último pedido em dd/mm/aaaa" from the profile's last order date when the API returns one, read as a calendar day in UTC, because the API sends that date as the day at midnight UTC (the latest issue date of the client's titles, BACK-10 PR #42); reading it in Recife time would show the day before. While the orders load it SHALL show "Carregando pedidos…", and on a failure "Não foi possível carregar os pedidos. Tente de novo." with "Tentar de novo", without hiding the rest of the profile.
+The profile SHALL show the block "Pedidos deste cliente no portal" with the client's five most recent orders in the portal, as the API returns them for the signed-in user (RN-08): "#<numero>" linking to the order page for the roles that may open it (salesperson and sales manager), and as plain text for finance, which has no order page yet (FRONT-16), the date (`dd/mm/aaaa`, Recife time), the status chip, and the total in reais. When the client has more than five orders, it SHALL say "Mostrando os 5 mais recentes de <total>." When the client has none, it SHALL say "Nenhum pedido no portal ainda.". The block SHALL show "Última compra em dd/mm/aaaa" from the profile's last order date when the API returns one (the client's latest billed purchase from any origin, ERP or spreadsheet, RN-17, so it may predate any portal order), read as a calendar day in UTC, because the API sends that date as the day at midnight UTC (the latest issue date of the client's titles, BACK-10 PR #42); reading it in Recife time would show the day before. While the orders load it SHALL show "Carregando pedidos…", and on a failure "Não foi possível carregar os pedidos. Tente de novo." with "Tentar de novo", without hiding the rest of the profile.
 
 #### Scenario: Client with orders
 
@@ -22,7 +22,7 @@ The profile SHALL show the block "Pedidos deste cliente no portal" with the clie
 #### Scenario: Last order date
 
 - **WHEN** the profile returns `ultimoPedidoEm` "2026-11-20T00:00:00.000Z"
-- **THEN** the block shows "Último pedido em 20/11/2026", not 19/11/2026
+- **THEN** the block shows "Última compra em 20/11/2026", not 19/11/2026
 
 #### Scenario: Orders fail to load
 

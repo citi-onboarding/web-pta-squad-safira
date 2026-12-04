@@ -6,7 +6,7 @@ import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
 import { StatusChip } from "@/shared/components/ui/status-chip";
 import type { ApiClient } from "@/shared/lib/api/create-client";
-import { parseAbsolute } from "@/shared/lib/datetime";
+import { apiTimestamp } from "@/shared/lib/datetime";
 import { formatDate } from "@/shared/lib/format-date";
 import { formatDay } from "@/shared/lib/format-date-time";
 import { formatMoney } from "@/shared/lib/format-money";
@@ -18,13 +18,6 @@ import type { CustomerOrder } from "../types/customer";
 const SHOWN = 5;
 
 const FIGURE = "whitespace-nowrap tabular-nums";
-
-// A moment of the API as a timestamp. The contract accepts any precision of
-// seconds and `parseAbsolute` (AGENTS.md) at most milliseconds, so the
-// fraction is cut to three digits first, as the order list does.
-function apiTimestamp(text: string): number {
-  return parseAbsolute(text.replace(/(\.\d{3})\d+/, "$1"));
-}
 
 // `ultimoPedidoEm` is a day, not a moment: BACK-10 (PR #42) sends the latest
 // issue date of the client's titles at midnight UTC. Its day is read in UTC;
@@ -39,7 +32,8 @@ function lastOrderDay(ultimoPedidoEm: string): string {
 type CustomerOrdersProps = {
   client: ApiClient;
   customerId: string;
-  // The profile's last order date (BACK-10), a day sent at midnight UTC.
+  // The client's last billed purchase from any origin (ERP or spreadsheet,
+  // RN-17), not only portal orders (BACK-10), a day sent at midnight UTC.
   ultimoPedidoEm: string | null;
   // Whether "#<numero>" links to the order page: false for finance, which
   // cannot open it yet (FRONT-16). True when left out.
@@ -66,7 +60,7 @@ export function CustomerOrders({
         </h2>
         {ultimoPedidoEm === null ? null : (
           <p className="text-caption text-muted tabular-nums">
-            {`Último pedido em ${lastOrderDay(ultimoPedidoEm)}`}
+            {`Última compra em ${lastOrderDay(ultimoPedidoEm)}`}
           </p>
         )}
       </div>
