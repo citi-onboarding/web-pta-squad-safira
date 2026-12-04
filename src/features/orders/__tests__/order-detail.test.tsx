@@ -157,7 +157,7 @@ describe("order page", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Voltar" })).toHaveAttribute(
       "href",
-      "/pedidos",
+      "/clientes",
     );
   });
 
@@ -324,13 +324,13 @@ describe("order page header", () => {
     );
   });
 
-  it("goes back to Meus pedidos when the person did not come from the list", async () => {
+  it("goes back to the client's profile when the person did not come from the list", async () => {
     serveOrders(sentWithHistory);
     renderDetail();
 
     expect(await screen.findByRole("link", { name: "Voltar" })).toHaveAttribute(
       "href",
-      "/pedidos",
+      `/clientes/${CLIENTE_ID}`,
     );
   });
 });
@@ -414,6 +414,23 @@ describe("order items", () => {
     }
     expect(screen.getByTestId("order-total")).toHaveTextContent(
       /^Total\s*R\$\s1\.899,00$/,
+    );
+  });
+});
+
+describe("order without items", () => {
+  it("says the order has no items and still shows the total", async () => {
+    serveOrders(order({ status: "RASCUNHO" }));
+    renderDetail();
+
+    expect(
+      await screen.findByText("Nenhum item no pedido."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("table", { name: "Itens" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("order-total")).toHaveTextContent(
+      /^Total\s*R\$\s0,00$/,
     );
   });
 });

@@ -886,4 +886,16 @@ describe("client orders in the profile page", () => {
       screen.getByRole("heading", { name: "Títulos vencidos" }),
     ).toBeVisible();
   });
+
+  it("shows finance the orders without links to the order page", async () => {
+    server.use(
+      http.get(`${API}/pedidos`, () =>
+        HttpResponse.json(customerOrderPage([customerOrder(12)])),
+      ),
+    );
+    renderAt(`/clientes/${exemplo.id}`, "FINANCEIRO");
+
+    expect(await screen.findByText("#12")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "#12" })).not.toBeInTheDocument();
+  });
 });

@@ -277,13 +277,28 @@ describe("way back from the order page", () => {
     );
   });
 
-  it("goes back to Meus pedidos when the order was opened directly", async () => {
+  it("goes back to the client's profile when the order was opened directly", async () => {
     renderAt(ORDER_PATH, "VENDEDOR");
 
     expect(await screen.findByRole("link", { name: "Voltar" })).toHaveAttribute(
       "href",
-      "/pedidos",
+      `/clientes/${CLIENTE_ID}`,
     );
+  });
+
+  it("takes the sales manager back to a page she may open", async () => {
+    const { router } = renderAt(ORDER_PATH, "GERENTE");
+
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("link", { name: "Voltar" }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/clientes/${CLIENTE_ID}`);
+    });
+    expect(
+      screen.queryByText("Você não tem acesso a esta página"),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps the way back when it drops the notice from the address", async () => {

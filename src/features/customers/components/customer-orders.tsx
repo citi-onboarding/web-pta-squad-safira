@@ -41,6 +41,9 @@ type CustomerOrdersProps = {
   customerId: string;
   // The profile's last order date (BACK-10), a day sent at midnight UTC.
   ultimoPedidoEm: string | null;
+  // Whether "#<numero>" links to the order page: false for finance, which
+  // cannot open it yet (FRONT-16). True when left out.
+  linkOrders?: boolean;
 };
 
 // "Pedidos deste cliente no portal": the client's five most recent orders,

@@ -32,7 +32,7 @@ function serveOrders(...answers: (CustomerOrderPage | Response)[]) {
   return asked;
 }
 
-function renderOrders(ultimoPedidoEm: string | null = null) {
+function renderOrders(ultimoPedidoEm: string | null = null, linkOrders = true) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -43,6 +43,7 @@ function renderOrders(ultimoPedidoEm: string | null = null) {
           client={createTestClient()}
           customerId={exemplo.id}
           ultimoPedidoEm={ultimoPedidoEm}
+          linkOrders={linkOrders}
         />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -177,5 +178,18 @@ describe("client orders in the profile", () => {
     await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
 
     expect(await screen.findByRole("link", { name: "#12" })).toBeVisible();
+  });
+
+  it("shows the numbers without links to a role that cannot open the order", async () => {
+    serveOrders(customerOrderPage([customerOrder(12)]));
+    renderOrders(null, false);
+
+    expect(await screen.findByText("#12")).toBeInTheDocument();
+    const [row] = within(block()).getAllByRole("listitem");
+    if (row === undefined) {
+      throw new Error("The block lists no order.");
+    }
+    expect(within(row).getByText("Enviado ao ERP")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "#12" })).not.toBeInTheDocument();
   });
 });
