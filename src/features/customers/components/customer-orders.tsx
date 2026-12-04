@@ -117,7 +117,11 @@ function OrderRow({ order, link }: { order: CustomerOrder; link: boolean }) {
       <span className={`${FIGURE} text-body text-muted`}>
         {formatDay(apiTimestamp(order.criadoEm))}
       </span>
-      <StatusChip status={order.status} />
+      {/* On the phone the chip takes its own line, so the number, the date,
+          and the total stay together on the first one. */}
+      <span className="order-last basis-full sm:order-none sm:basis-auto">
+        <StatusChip status={order.status} />
+      </span>
       <span className={`${FIGURE} ms-auto text-body font-semibold`}>
         {formatMoney(order.totalCentavos)}
       </span>
