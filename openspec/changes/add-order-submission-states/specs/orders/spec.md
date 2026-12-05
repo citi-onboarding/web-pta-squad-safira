@@ -354,7 +354,7 @@ The screen SHALL offer "Enviar ao ERP" and "Salvar rascunho e sair". "Enviar ao 
 - **WHEN** the order is in `ERRO_DE_ENVIO`
 - **THEN** "Enviar ao ERP" is disabled and "Use “Tentar de novo” para reenviar o pedido." is shown next to it
 
-#### Scenario: Send
+#### Scenario: Send hands over
 
 - **WHEN** the order has valid saved items and the person presses "Enviar ao ERP"
 - **THEN** the portal sends the order to `POST /pedidos/<id>/enviar` once, with `totalConfirmadoCentavos` equal to the order total shown
