@@ -13,6 +13,7 @@ export function renderOrder(ui: ReactNode, path = "/pedidos/editar") {
     [
       { path, element: ui },
       { path: "/pedidos", element: <p>Página Meus pedidos</p> },
+      { path: "/pedidos/:id", element: <p>Página do pedido</p> },
       { path: "/clientes/:id", element: <p>Página do cliente</p> },
     ],
     { initialEntries: [path] },

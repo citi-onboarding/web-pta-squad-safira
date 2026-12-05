@@ -55,6 +55,7 @@ function profileOf(client: (typeof CLIENTS)[number]) {
       limiteCreditoCentavos: 2_000_000,
       emAbertoCentavos: overLimit ? 1_950_000 : 500_000,
       vencidoCentavos: 300_000,
+      pedidosNaoFaturadosCentavos: 0,
       limiteDisponivelCentavos: client.limiteDisponivelCentavos,
     },
     titulosVencidos: [

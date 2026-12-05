@@ -16,8 +16,6 @@ export function EditOrderPage() {
       client={client}
       orderId={id}
       role={session.data?.papel === "GERENTE" ? "GERENTE" : "VENDEDOR"}
-      // FRONT-05 implements the submission flow behind this hand-off.
-      onSend={() => undefined}
     />
   );
 }
