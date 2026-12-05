@@ -16,6 +16,7 @@ describe("role access table", () => {
       [
         { path: "/painel", label: "Painel do comercial" },
         { path: "/clientes", label: "Clientes" },
+        { path: "/pedidos", label: "Pedidos" },
       ],
     ],
     [
@@ -23,6 +24,7 @@ describe("role access table", () => {
       [
         { path: "/fila", label: "Fila do financeiro" },
         { path: "/clientes", label: "Clientes" },
+        { path: "/pedidos", label: "Pedidos" },
       ],
     ],
     ["ADMINISTRADOR", [{ path: "/usuarios", label: "Usuários" }]],
@@ -66,7 +68,6 @@ describe("role access table", () => {
     ["GERENTE", "/pedidos/novo", true],
     ["FINANCEIRO", "/pedidos/novo", false],
     // The order assembly screen (FRONT-04), for the roles that create orders.
-    // The sales manager gets no order list (FRONT-17).
     ["VENDEDOR", "/pedidos/5c3d2e1f-0a9b-4c8d-8e7f-6a5b4c3d0012/editar", true],
     ["GERENTE", "/pedidos/5c3d2e1f-0a9b-4c8d-8e7f-6a5b4c3d0012/editar", true],
     [
@@ -79,11 +80,17 @@ describe("role access table", () => {
       "/pedidos/5c3d2e1f-0a9b-4c8d-8e7f-6a5b4c3d0012/editar",
       false,
     ],
-    ["GERENTE", "/pedidos", false],
-    // The order page (FRONT-05), for the roles that create orders.
+    ["GERENTE", "/pedidos", true],
+    ["FINANCEIRO", "/pedidos", true],
+    ["FINANCEIRO", "/pedidos/x", true],
+    ["FINANCEIRO", "/PEDIDOS/NOVO/", false],
+    ["FINANCEIRO", "/pedidos/%6eovo", false],
+    ["FINANCEIRO", "/PEDIDOS/x/EDITAR/", false],
+    ["FINANCEIRO", "/pedidos/x/%65ditar", false],
+    // The order page, including read-only access for finance.
     ["VENDEDOR", "/pedidos/5c3d2e1f-0a9b-4c8d-8e7f-6a5b4c3d0012", true],
     ["GERENTE", "/pedidos/5c3d2e1f-0a9b-4c8d-8e7f-6a5b4c3d0012", true],
-    ["FINANCEIRO", "/pedidos/5c3d2e1f-0a9b-4c8d-8e7f-6a5b4c3d0012", false],
+    ["FINANCEIRO", "/pedidos/5c3d2e1f-0a9b-4c8d-8e7f-6a5b4c3d0012", true],
     ["ADMINISTRADOR", "/pedidos/5c3d2e1f-0a9b-4c8d-8e7f-6a5b4c3d0012", false],
     ["VENDEDOR", "/triagem", true],
     ["GERENTE", "/triagem", true],

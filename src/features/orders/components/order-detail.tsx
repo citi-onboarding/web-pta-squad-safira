@@ -41,10 +41,10 @@ type OrderDetailProps = {
   // Pause between reads of an order in ENVIANDO.
   pollIntervalMs?: number;
   // Where "← Voltar" goes: the list the person came from, with its filters
-  // and page. Without it, the order's client profile, which every role that
-  // opens the order page may open (the sales manager has no /pedidos yet,
-  // FRONT-17), or /clientes when the order is not found.
+  // and page. Without it, return to the client's profile or /clientes when
+  // the order is not found.
   backTo?: string;
+  readOnly?: boolean;
 };
 
 // The banners by status that lead back to the editor. ERRO_DE_ENVIO and
@@ -64,6 +64,7 @@ export function OrderDetail({
   notice,
   pollIntervalMs = POLL_INTERVAL_MS,
   backTo,
+  readOnly = false,
 }: OrderDetailProps) {
   const order = useQuery(orderQueryOptions(client, orderId, pollIntervalMs));
   const [shownNotice, setShownNotice] = useState(notice);
@@ -107,6 +108,7 @@ export function OrderDetail({
       onSent={showNotice}
       pollIntervalMs={pollIntervalMs}
       backTo={backTo ?? `/clientes/${order.data.cliente.id}`}
+      readOnly={readOnly}
     />
   );
 }
@@ -118,6 +120,7 @@ type OrderDetailContentProps = {
   onSent: (notice: string) => void;
   pollIntervalMs: number;
   backTo: string;
+  readOnly: boolean;
 };
 
 function OrderDetailContent({
@@ -127,6 +130,7 @@ function OrderDetailContent({
   onSent,
   pollIntervalMs,
   backTo,
+  readOnly,
 }: OrderDetailContentProps) {
   const submission = useOrderSubmission({ client, order, onSent });
 
@@ -167,13 +171,15 @@ function OrderDetailContent({
         <Banner tone="info">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span>{banner}</span>
-            <ButtonLink
-              variant="secondary"
-              className="self-start sm:self-auto"
-              to={`/pedidos/${order.id}/editar`}
-            >
-              {KEEP_BUILDING}
-            </ButtonLink>
+            {!readOnly && (
+              <ButtonLink
+                variant="secondary"
+                className="self-start sm:self-auto"
+                to={`/pedidos/${order.id}/editar`}
+              >
+                {KEEP_BUILDING}
+              </ButtonLink>
+            )}
           </div>
         </Banner>
       )}
@@ -183,6 +189,7 @@ function OrderDetailContent({
         order={order}
         submission={submission}
         pollIntervalMs={pollIntervalMs}
+        readOnly={readOnly}
       />
 
       <OrderLinesSummary order={order} />

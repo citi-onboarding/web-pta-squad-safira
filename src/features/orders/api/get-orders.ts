@@ -21,6 +21,7 @@ export function getOrders(
     params: {
       cliente: busca === "" ? undefined : busca,
       status: filters.status ?? undefined,
+      vendedor: filters.vendedor || undefined,
       pagina: filters.pagina > 1 ? filters.pagina : undefined,
     },
   });

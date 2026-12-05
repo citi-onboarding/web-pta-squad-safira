@@ -191,8 +191,16 @@ describe("menu by role", () => {
   it.each([
     ["patricia@distrilux.test", "/clientes", ["Clientes", "Meus pedidos"]],
     // FRONT-03: manager and finance also see "Clientes" (prototype menus).
-    ["fernanda@distrilux.test", "/painel", ["Painel do comercial", "Clientes"]],
-    ["sergio@distrilux.test", "/fila", ["Fila do financeiro", "Clientes"]],
+    [
+      "fernanda@distrilux.test",
+      "/painel",
+      ["Painel do comercial", "Clientes", "Pedidos"],
+    ],
+    [
+      "sergio@distrilux.test",
+      "/fila",
+      ["Fila do financeiro", "Clientes", "Pedidos"],
+    ],
     ["lucas@distrilux.test", "/usuarios", ["Usuários"]],
   ])("shows %s only the entries of their role", async (email, path, items) => {
     signInAs(email);

@@ -202,6 +202,15 @@ export type Order = z.infer<typeof orderSchema>;
 export type OrderProblem = z.infer<typeof orderProblemSchema>;
 export type OrderItemLine = { produtoId: string; quantidade: number };
 
+export const orderSellerSchema = z.object({
+  codigoVendedor: z.string(),
+  nome: z.string().nullable(),
+});
+
+export const orderSellersSchema = z.array(orderSellerSchema);
+
+export type OrderSeller = z.infer<typeof orderSellerSchema>;
+
 // The order list of GET /pedidos, copied from the BACK-10 contract:
 // openapi.json of backend-pta-squad-safira, PR #41 (branch feat/myOrders),
 // commit f3a0bcd. Keep in sync with it. The server sorts it, newest first.
@@ -213,10 +222,7 @@ export const orderListItemSchema = z.object({
     codigoErp: z.string(),
     razaoSocial: z.string(),
   }),
-  vendedor: z.object({
-    codigoVendedor: z.string(),
-    nome: z.string().nullable(),
-  }),
+  vendedor: orderSellerSchema,
   criadoEm: z.iso.datetime({ offset: true }),
   status: orderStatusSchema,
   numeroErp: z.string().nullable(),
@@ -237,11 +243,13 @@ export type OrderListPage = z.infer<typeof orderListPageSchema>;
 // The longest client term the contract accepts in `cliente` (BACK-10, PR #41);
 // a longer one answers 400.
 export const CLIENT_TERM_MAX_LENGTH = 100;
+export const SELLER_CODE_MAX_LENGTH = 100;
 
 // What the list asks for. An empty `busca` (sent to the API as `cliente`)
 // and a `null` status mean "no filter"; the page starts at 1.
 export type OrderListFilters = {
   busca: string;
   status: OrderStatus | null;
+  vendedor?: string;
   pagina: number;
 };

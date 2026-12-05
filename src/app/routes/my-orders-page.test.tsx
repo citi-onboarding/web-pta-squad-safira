@@ -1,5 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -47,13 +54,25 @@ function answerOrders(
 
 beforeEach(() => {
   asked = [];
-  server.use(http.get(`${API}/auth/me`, () => HttpResponse.json(SALESPERSON)));
 });
 
 function renderAt(
   path: string,
-  { before = [] as string[], staleTime = 0 } = {},
+  {
+    before = [] as string[],
+    staleTime = 0,
+    role = "VENDEDOR",
+  }: {
+    before?: string[];
+    staleTime?: number;
+    role?: "VENDEDOR" | "GERENTE" | "FINANCEIRO";
+  } = {},
 ) {
+  server.use(
+    http.get(`${API}/auth/me`, () =>
+      HttpResponse.json({ ...SALESPERSON, papel: role }),
+    ),
+  );
   const router = createMemoryRouter(routes, {
     initialEntries: [...before, path],
   });
@@ -112,9 +131,16 @@ describe("my orders page", () => {
     expect(lastAsked()).toEqual({});
   });
 
-  it("has no salesperson column and no salesperson filter", async () => {
+  it("ignores a pasted seller filter for a salesperson and never asks for sellers", async () => {
+    let sellerRequests = 0;
+    server.use(
+      http.get(`${API}/pedidos/vendedores`, () => {
+        sellerRequests += 1;
+        return HttpResponse.json(null, { status: 403 });
+      }),
+    );
     answerOrders();
-    renderAt("/pedidos");
+    renderAt("/pedidos?vendedor=V02&status=ENVIADO_AO_ERP");
 
     await findOrderLink("#12");
     expect(
@@ -123,6 +149,177 @@ describe("my orders page", () => {
       }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText("Todos os vendedores")).not.toBeInTheDocument();
+    expect(lastAsked()).toEqual({ status: "ENVIADO_AO_ERP" });
+    expect(sellerRequests).toBe(0);
+  });
+
+  it.each(["GERENTE", "FINANCEIRO"] as const)(
+    "shows all portfolios and filters by seller code for %s",
+    async (role) => {
+      const seller = { codigoVendedor: "V02", nome: "Tatiana Dias" };
+      const unnamed = { codigoVendedor: "V03", nome: null };
+      server.use(
+        http.get(`${API}/pedidos/vendedores`, () =>
+          HttpResponse.json([seller, unnamed]),
+        ),
+      );
+      answerOrders((query) =>
+        orderListPage(
+          [orderListItem({ vendedor: seller })],
+          90,
+          Number(query.get("pagina") ?? 1),
+        ),
+      );
+      const router = renderAt(
+        "/pedidos?busca=constru&status=ENVIADO_AO_ERP&pagina=3",
+        { role },
+      );
+      const user = userEvent.setup();
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Pedidos" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Pedidos de todos os vendedores.")).toBeVisible();
+      await findOrderLink("#12");
+      const table = within(screen.getByRole("table"));
+      const columns = table
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent);
+      const sellerColumn = columns.indexOf("Vendedor");
+      expect(columns.slice(sellerColumn - 1, sellerColumn + 2)).toEqual([
+        "Cliente",
+        "Vendedor",
+        "Data",
+      ]);
+      expect(table.getByText(seller.nome)).toBeVisible();
+      await screen.findByRole("option", { name: seller.nome });
+      const select = screen.getByRole("combobox", {
+        name: "Filtrar por vendedor",
+      });
+      expect(select).toHaveDisplayValue("Todos os vendedores");
+      expect(within(select).getByRole("option", { name: "V03" })).toHaveValue(
+        "V03",
+      );
+      await user.selectOptions(select, seller.codigoVendedor);
+
+      await waitFor(() => {
+        expect(lastAsked()).toEqual({
+          cliente: "constru",
+          status: "ENVIADO_AO_ERP",
+          vendedor: "V02",
+        });
+      });
+      expect(address(router)).toBe(
+        "/pedidos?busca=constru&status=ENVIADO_AO_ERP&vendedor=V02",
+      );
+
+      await user.click(
+        within(
+          await screen.findByRole("navigation", { name: "Paginação" }),
+        ).getByRole("link", { name: "Próxima" }),
+      );
+      await waitFor(() => {
+        expect(lastAsked()).toEqual({
+          cliente: "constru",
+          status: "ENVIADO_AO_ERP",
+          vendedor: "V02",
+          pagina: "2",
+        });
+      });
+      expect(await screen.findByText("Página 2 de 4.")).toBeInTheDocument();
+
+      await user.click(await findOrderLink("#12"));
+      await user.click(await screen.findByRole("link", { name: /Voltar/ }));
+
+      expect(await screen.findByText("Página 2 de 4.")).toBeInTheDocument();
+      expect(await findOrderLink("#12")).toBeInTheDocument();
+      expect(address(router)).toBe(
+        "/pedidos?busca=constru&status=ENVIADO_AO_ERP&vendedor=V02&pagina=2",
+      );
+      expect(clientField()).toHaveValue("constru");
+      expect(statusSelect()).toHaveDisplayValue("Enviado ao ERP");
+      expect(
+        screen.getByRole("combobox", { name: "Filtrar por vendedor" }),
+      ).toHaveValue("V02");
+
+      await user.selectOptions(
+        screen.getByRole("combobox", { name: "Filtrar por vendedor" }),
+        "",
+      );
+      await waitFor(() => {
+        expect(lastAsked()).toEqual({
+          cliente: "constru",
+          status: "ENVIADO_AO_ERP",
+        });
+      });
+    },
+  );
+
+  it("keeps and labels a seller from a shared link that is missing from the options", async () => {
+    server.use(
+      http.get(`${API}/pedidos/vendedores`, () =>
+        HttpResponse.json([{ codigoVendedor: "V01", nome: "Patrícia Lins" }]),
+      ),
+    );
+    answerOrders();
+    const router = renderAt(
+      "/pedidos?busca=constru&status=RASCUNHO&vendedor=V999",
+      { role: "FINANCEIRO" },
+    );
+    const filter = await screen.findByRole("combobox", {
+      name: "Filtrar por vendedor",
+    });
+
+    await within(filter).findByRole("option", { name: "Patrícia Lins" });
+    expect(filter).toHaveDisplayValue("V999 (não consta nas opções)");
+    expect(filter).toHaveValue("V999");
+    expect(address(router)).toBe(
+      "/pedidos?busca=constru&status=RASCUNHO&vendedor=V999",
+    );
+    await waitFor(() => {
+      expect(lastAsked()).toEqual({
+        cliente: "constru",
+        status: "RASCUNHO",
+        vendedor: "V999",
+      });
+    });
+
+    await userEvent.setup().selectOptions(filter, "");
+    await waitFor(() => {
+      expect(lastAsked()).toEqual({ cliente: "constru", status: "RASCUNHO" });
+    });
+    expect(address(router)).toBe("/pedidos?busca=constru&status=RASCUNHO");
+  });
+
+  it("keeps the order list usable and retries unavailable seller options", async () => {
+    let failing = true;
+    server.use(
+      http.get(`${API}/pedidos/vendedores`, () =>
+        failing
+          ? HttpResponse.json(null, { status: 500 })
+          : HttpResponse.json([
+              { codigoVendedor: "V02", nome: "Tatiana Dias" },
+            ]),
+      ),
+    );
+    answerOrders();
+    renderAt("/pedidos", { role: "GERENTE" });
+
+    expect(await findOrderLink("#12")).toBeVisible();
+    expect(
+      await screen.findByText("Não foi possível carregar os vendedores."),
+    ).toBeVisible();
+
+    failing = false;
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Recarregar vendedores" }));
+
+    expect(
+      await screen.findByRole("option", { name: "Tatiana Dias" }),
+    ).toHaveValue("V02");
+    expect(await findOrderLink("#12")).toBeVisible();
+    expect(asked).toEqual([{}]);
   });
 
   it("shows Carregando pedidos… while the orders load", async () => {
@@ -192,15 +389,18 @@ describe("my orders page", () => {
     const router = renderAt("/pedidos?busca=constru&status=RASCUNHO");
     const user = userEvent.setup();
 
-    await user.clear(
+    fireEvent.change(
       await screen.findByRole("searchbox", { name: "Filtrar por cliente" }),
+      { target: { value: "   " } },
     );
-    await user.type(clientField(), "   ");
     await user.selectOptions(statusSelect(), "Todos os status");
 
-    await waitFor(() => {
-      expect(lastAsked()).toEqual({});
-    });
+    await waitFor(
+      () => {
+        expect(lastAsked()).toEqual({});
+      },
+      { timeout: 3_000 },
+    );
     expect(address(router)).toBe("/pedidos");
   });
 

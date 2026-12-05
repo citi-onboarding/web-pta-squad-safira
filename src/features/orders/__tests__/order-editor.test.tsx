@@ -7,7 +7,6 @@ import { formatMoney } from "@/shared/lib/format-money";
 import { server } from "@/shared/testing/msw/server";
 
 import { OrderEditor } from "../components/order-editor";
-import type { OrderRole } from "../components/order-editor";
 import type { Order, OrderItemLine, ProductListItem } from "../types/orders";
 import {
   API_URL,
@@ -87,15 +86,13 @@ function serveProducts(itens: ProductListItem[]) {
 
 function setup({
   base = order(),
-  role = "VENDEDOR" as OrderRole,
   saveDelayMs = 10,
-}: { base?: Order; role?: OrderRole; saveDelayMs?: number } = {}) {
+}: { base?: Order; saveDelayMs?: number } = {}) {
   serveOrder(base);
   const rendered = renderOrder(
     <OrderEditor
       client={createTestClient()}
       orderId={ORDER_ID}
-      role={role}
       saveDelayMs={saveDelayMs}
       searchDelayMs={10}
     />,
@@ -170,13 +167,7 @@ describe("order screen header", () => {
   });
 
   it("says the order was not found", async () => {
-    renderOrder(
-      <OrderEditor
-        client={createTestClient()}
-        orderId={ORDER_ID}
-        role="VENDEDOR"
-      />,
-    );
+    renderOrder(<OrderEditor client={createTestClient()} orderId={ORDER_ID} />);
     serveOrder(HttpResponse.json({}, { status: 404 }));
 
     expect(
@@ -194,13 +185,7 @@ describe("order screen header", () => {
           : HttpResponse.json(order());
       }),
     );
-    renderOrder(
-      <OrderEditor
-        client={createTestClient()}
-        orderId={ORDER_ID}
-        role="VENDEDOR"
-      />,
-    );
+    renderOrder(<OrderEditor client={createTestClient()} orderId={ORDER_ID} />);
 
     expect(
       await screen.findByText(
@@ -905,18 +890,6 @@ describe("order actions", () => {
       expect(router.state.location.pathname).toBe("/pedidos");
     });
     expect(puts.at(-1)).toEqual([{ produtoId: cabo.id, quantidade: 7 }]);
-  });
-
-  it("takes the sales manager back to the client's profile", async () => {
-    const { user, router } = setup({ role: "GERENTE" });
-
-    await user.click(
-      await screen.findByRole("button", { name: "Salvar rascunho e sair" }),
-    );
-
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe(`/clientes/${CLIENTE_ID}`);
-    });
   });
 
   it("does not leave with an invalid quantity: says why and focuses the line", async () => {

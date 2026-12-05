@@ -3,11 +3,12 @@ import { queryOptions } from "@tanstack/react-query";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { getOrder } from "../api/get-order";
+import { getOrderSellers } from "../api/get-order-sellers";
 import { getOrders } from "../api/get-orders";
 import { searchProducts } from "../api/search-products";
 import type { OrderListFilters } from "../types/orders";
 
-// One page of the order list. Each filter and page is its own query. The
+// One page of the order list. Scope, filters and page identify the query. The
 // list is read again every time it is shown (`staleTime: 0`), because a send
 // or a save only updates the open order. While another page of the same
 // filters loads, the previous page stays, so the list does not leave the
@@ -15,17 +16,31 @@ import type { OrderListFilters } from "../types/orders";
 export function ordersQueryOptions(
   client: ApiClient,
   filters: OrderListFilters,
+  scope: "assigned" | "all",
 ) {
   return queryOptions({
-    queryKey: ["orders", "list", filters] as const,
+    queryKey: ["orders", "list", scope, filters] as const,
     queryFn: () => getOrders(client, filters),
     staleTime: 0,
     placeholderData: (previous, previousQuery) => {
-      const shown = previousQuery?.queryKey[2];
-      return shown?.busca === filters.busca && shown.status === filters.status
+      if (previousQuery?.queryKey[2] !== scope) {
+        return undefined;
+      }
+      const shown = previousQuery.queryKey[3];
+      return shown.busca === filters.busca &&
+        shown.status === filters.status &&
+        shown.vendedor === filters.vendedor
         ? previous
         : undefined;
     },
+  });
+}
+
+export function orderSellersQueryOptions(client: ApiClient, enabled: boolean) {
+  return queryOptions({
+    queryKey: ["orders", "sellers"] as const,
+    queryFn: () => getOrderSellers(client),
+    enabled,
   });
 }
 

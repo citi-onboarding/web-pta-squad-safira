@@ -111,7 +111,6 @@ function renderEditor() {
     <OrderEditor
       client={createTestClient()}
       orderId={ORDER_ID}
-      role="VENDEDOR"
       saveDelayMs={10}
       searchDelayMs={10}
       pollIntervalMs={20}
@@ -205,17 +204,29 @@ describe("sending an order to the ERP", () => {
       await answer.closed;
       return HttpResponse.json(sent);
     });
-    const { user, router } = renderEditor();
+    const { user, router, queryClient } = renderEditor();
+    const customerPath = `/clientes/${draft.cliente.id}`;
 
-    await pressSend(user);
-    await router.navigate(`/clientes/${draft.cliente.id}`);
-    expect(await screen.findByText("Página do cliente")).toBeInTheDocument();
-    answer.open();
+    try {
+      await pressSend(user);
+      expect(
+        await screen.findByRole("button", { name: SENDING }),
+      ).toBeDisabled();
+      await router.navigate(customerPath);
+      expect(await screen.findByText("Página do cliente")).toBeInTheDocument();
+    } finally {
+      answer.open();
+    }
 
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(router.state.location.pathname).toBe(
-      `/clientes/${draft.cliente.id}`,
+    await waitFor(
+      () => {
+        expect(
+          queryClient.getQueryData<Order>(["orders", "detail", ORDER_ID]),
+        ).toMatchObject({ status: "ENVIADO_AO_ERP" });
+      },
+      { timeout: 3_000 },
     );
+    expect(router.state.location.pathname).toBe(customerPath);
   });
 
   it("sends one request on a double click", async () => {

@@ -25,7 +25,8 @@ const cliente = {
   razaoSocial: "Construtora Exemplo Ltda",
 };
 
-const vendedor = { codigoVendedor: "Patrícia Lins", nome: "Patrícia Lins" };
+const vendedor = { codigoVendedor: "V01", nome: "Patrícia Lins" };
+const otherSeller = { codigoVendedor: "V02", nome: "Tatiana Dias" };
 
 const sent = {
   id: ORDER_ID,
@@ -119,7 +120,10 @@ const profile = {
 };
 
 // Answers the API and keeps the query of every GET /pedidos.
-async function simulateApi(page: Page) {
+async function simulateApi(
+  page: Page,
+  role: "VENDEDOR" | "GERENTE" | "FINANCEIRO" = "VENDEDOR",
+) {
   const listQueries: Record<string, string>[] = [];
 
   await page.route(`${API}/**`, async (route: Route) => {
@@ -137,7 +141,11 @@ async function simulateApi(page: Page) {
       return;
     }
     if (url.pathname === "/auth/me") {
-      await route.fulfill({ status: 200, headers, json: SESSION });
+      await route.fulfill({
+        status: 200,
+        headers,
+        json: { ...SESSION, papel: role },
+      });
       return;
     }
     if (url.pathname === "/sync/status") {
@@ -151,11 +159,28 @@ async function simulateApi(page: Page) {
       });
       return;
     }
+    if (url.pathname === "/pedidos/vendedores") {
+      await route.fulfill(
+        role === "VENDEDOR"
+          ? { status: 403, headers }
+          : { status: 200, headers, json: [vendedor, otherSeller] },
+      );
+      return;
+    }
     if (url.pathname === "/pedidos") {
       const query = Object.fromEntries(url.searchParams);
       listQueries.push(query);
-      const itens = [failed, sent].filter(
-        (item) => query.status === undefined || item.status === query.status,
+      if (role === "VENDEDOR" && query.vendedor !== undefined) {
+        await route.fulfill({ status: 403, headers });
+        return;
+      }
+      const failedOrder =
+        role === "VENDEDOR" ? failed : { ...failed, vendedor: otherSeller };
+      const itens = [failedOrder, sent].filter(
+        (item) =>
+          (query.status === undefined || item.status === query.status) &&
+          (query.vendedor === undefined ||
+            item.vendedor.codigoVendedor === query.vendedor),
       );
       await route.fulfill({
         status: 200,
@@ -166,6 +191,20 @@ async function simulateApi(page: Page) {
     }
     if (url.pathname === `/clientes/${CLIENTE_ID}`) {
       await route.fulfill({ status: 200, headers, json: profile });
+      return;
+    }
+    if (url.pathname === `/pedidos/${failed.id}`) {
+      await route.fulfill({
+        status: 200,
+        headers,
+        json: {
+          ...order,
+          ...failed,
+          cliente: order.cliente,
+          vendedor: otherSeller,
+          historico: [],
+        },
+      });
       return;
     }
     if (url.pathname === `/pedidos/${ORDER_ID}`) {
@@ -232,6 +271,25 @@ for (const viewport of VIEWPORTS) {
       await expect(list(page).getByText("—")).toBeVisible();
       await expectNoHorizontalScroll(page);
       await expectNoAccessibilityViolations(page);
+    });
+
+    test("ignores a seller filter in a shared address", async ({ page }) => {
+      const listQueries = await simulateApi(page);
+      const sellerRequests: string[] = [];
+      page.on("request", (request) => {
+        if (request.url() === `${API}/pedidos/vendedores`) {
+          sellerRequests.push(request.url());
+        }
+      });
+
+      await page.goto("/pedidos?vendedor=V02");
+
+      await expect(list(page).getByRole("link")).toHaveText(["#15", "#12"]);
+      await expect(
+        page.getByRole("combobox", { name: "Filtrar por vendedor" }),
+      ).toHaveCount(0);
+      expect(listQueries).toEqual([{}]);
+      expect(sellerRequests).toEqual([]);
     });
 
     test("filters by status and opens an order from its row", async ({
@@ -326,4 +384,131 @@ for (const viewport of VIEWPORTS) {
       ).toBeVisible();
     });
   });
+}
+
+test.describe("seller options on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("can retry unavailable options by keyboard with a mobile touch target", async ({
+    page,
+  }) => {
+    await simulateApi(page, "GERENTE");
+    const reload = Promise.withResolvers<void>();
+    let retryRequested = false;
+    await page.route(`${API}/pedidos/vendedores`, async (route) => {
+      if (!retryRequested) {
+        await route.abort("failed");
+        return;
+      }
+
+      await reload.promise;
+      await route.fallback();
+    });
+    await page.goto("/pedidos");
+
+    const retry = page.getByRole("button", { name: "Recarregar vendedores" });
+    await expect(retry).toBeVisible();
+    expect(
+      await retry.evaluate((button) => button.getBoundingClientRect().height),
+    ).toBeGreaterThanOrEqual(40);
+    await expectNoHorizontalScroll(page);
+    await expectNoAccessibilityViolations(page);
+
+    const filter = page.getByRole("combobox", {
+      name: "Filtrar por vendedor",
+    });
+    await retry.focus();
+    retryRequested = true;
+    await page.keyboard.press("Enter");
+    try {
+      await expect(page.getByText("Carregando vendedores…")).toBeVisible();
+      await expect(filter).toBeFocused();
+    } finally {
+      reload.resolve();
+    }
+
+    await expect(
+      filter.getByRole("option", { name: vendedor.nome }),
+    ).toBeAttached();
+    await expect(filter).toBeFocused();
+  });
+});
+
+for (const viewport of VIEWPORTS) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test.describe(`portfolio orders, ${viewport.name}, ${colorScheme}`, () => {
+      test.use({
+        viewport: { width: viewport.width, height: viewport.height },
+        colorScheme,
+      });
+
+      for (const role of ["GERENTE", "FINANCEIRO"] as const) {
+        test(`filters by seller and preserves the list on return for ${role}`, async ({
+          page,
+        }) => {
+          const listQueries = await simulateApi(page, role);
+          await page.goto("/pedidos");
+
+          await expect(
+            page.getByRole("heading", { level: 1, name: "Pedidos" }),
+          ).toBeVisible();
+          const list =
+            viewport.name === "phone"
+              ? page.getByRole("list", { name: "Pedidos", exact: true })
+              : page.getByRole("table");
+          const filter = page.getByRole("combobox", {
+            name: "Filtrar por vendedor",
+          });
+          await expect(
+            filter.getByRole("option", { name: "Todos os vendedores" }),
+          ).toBeAttached();
+          await expect(
+            filter.getByRole("option", { name: otherSeller.nome }),
+          ).toBeAttached();
+          await expect(list.getByRole("link")).toHaveText(["#15", "#12"]);
+          await filter.selectOption(vendedor.codigoVendedor);
+          await expect(list.getByRole("link")).toHaveText(["#12"]);
+          expect(listQueries.at(-1)).toEqual({ vendedor: "V01" });
+
+          await filter.selectOption(otherSeller.codigoVendedor);
+          await page
+            .getByRole("combobox", { name: "Filtrar por status" })
+            .selectOption("ERRO_DE_ENVIO");
+
+          await expect
+            .poll(() => listQueries.at(-1))
+            .toEqual({
+              status: "ERRO_DE_ENVIO",
+              vendedor: "V02",
+            });
+          await expect(list.getByText(otherSeller.nome)).toBeVisible();
+          await expect(list.getByRole("link")).toHaveText(["#15"]);
+          await expectNoHorizontalScroll(page);
+          await expectNoAccessibilityViolations(page);
+
+          await list.getByRole("link", { name: "#15" }).click();
+          await expect(
+            page.getByRole("heading", { level: 1, name: "Pedido #15" }),
+          ).toBeVisible();
+          if (role === "FINANCEIRO") {
+            await expect(
+              page.getByRole("button", { name: "Tentar de novo" }),
+            ).toHaveCount(0);
+            await expectNoAccessibilityViolations(page);
+          } else {
+            await expect(
+              page.getByRole("button", { name: "Tentar de novo" }),
+            ).toBeVisible();
+          }
+
+          await page.getByRole("link", { name: "Voltar" }).click();
+          await expect(page).toHaveURL(
+            /\/pedidos\?status=ERRO_DE_ENVIO&vendedor=V02$/,
+          );
+          await expect(filter).toHaveValue("V02");
+          await expect(list.getByText(otherSeller.nome)).toBeVisible();
+        });
+      }
+    });
+  }
 }
