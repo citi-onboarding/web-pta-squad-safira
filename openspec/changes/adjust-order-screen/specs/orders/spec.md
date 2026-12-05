@@ -62,7 +62,9 @@ The autocomplete SHALL search the complete active-product catalog in the browser
 
 At 390 px wide the screen SHALL fit without horizontal scrolling, and a bar at the bottom SHALL show "Total <value>", "Disponível <value>" (the available limit), and the button "Enviar", disabled under the same rules as "Enviar ao ERP".
 
-The item cards SHALL align Código, Produto and Un with their values, group price and quantity compactly, and place the remove control alongside the subtotal.
+The item cards SHALL align Código, Produto and Un with their values, group price and quantity compactly, and place the remove control alongside the subtotal. A divider SHALL separate the product data from "Preço de tabela", and another SHALL separate the quantity from "Subtotal".
+
+Each item's quantity field SHALL offer a control to increase it by one, labelled "Aumentar quantidade de <description>", and one to decrease it by one, labelled "Diminuir quantidade de <description>", on the phone and on larger screens. Decreasing MUST be unavailable at 1 and increasing MUST be unavailable at 9999. A change through these controls SHALL be saved like a typed quantity.
 
 #### Scenario: Bottom bar
 
@@ -73,6 +75,21 @@ The item cards SHALL align Código, Produto and Un with their values, group pric
 
 - **WHEN** the order has no items
 - **THEN** "Enviar" in the bottom bar is disabled
+
+#### Scenario: Quantity controls
+
+- **WHEN** an item has quantity 2 and the person uses "Aumentar quantidade de <description>"
+- **THEN** the quantity becomes 3 and the order is saved with 3
+
+#### Scenario: Quantity controls at the limits
+
+- **WHEN** an item has quantity 1
+- **THEN** "Diminuir quantidade de <description>" is unavailable, and at 9999 "Aumentar quantidade de <description>" is unavailable
+
+#### Scenario: Card dividers
+
+- **WHEN** an order with an item is viewed at 390 px
+- **THEN** a divider sits above "Preço de tabela" and another above "Subtotal"
 
 #### Scenario: Compact card in both themes
 
