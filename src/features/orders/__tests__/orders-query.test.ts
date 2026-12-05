@@ -14,16 +14,24 @@ const FILTERS: OrderListFilters = {
 };
 
 it("keeps each filter and page in its own query", () => {
-  const options = ordersQueryOptions(createTestClient(), FILTERS);
+  const options = ordersQueryOptions(createTestClient(), FILTERS, "assigned");
 
-  expect(options.queryKey).toEqual(["orders", "list", FILTERS]);
+  expect(options.queryKey).toEqual(["orders", "list", "assigned", FILTERS]);
+});
+
+it("keeps assigned and all-portfolio orders in separate caches", () => {
+  const client = createTestClient();
+
+  expect(ordersQueryOptions(client, FILTERS, "assigned").queryKey).not.toEqual(
+    ordersQueryOptions(client, FILTERS, "all").queryKey,
+  );
 });
 
 it("reads the page of the list", async () => {
   server.use(
     http.get(`${API_URL}/pedidos`, () => HttpResponse.json(orderListPage())),
   );
-  const options = ordersQueryOptions(createTestClient(), FILTERS);
+  const options = ordersQueryOptions(createTestClient(), FILTERS, "assigned");
 
   await expect(options.queryFn?.({} as never)).resolves.toEqual(
     orderListPage(),

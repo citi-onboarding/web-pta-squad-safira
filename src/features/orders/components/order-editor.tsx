@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -59,12 +60,9 @@ import { OrderSummary } from "./order-summary";
 import { ProductSearch } from "./product-search";
 import { SubmissionPanel } from "./submission-panel";
 
-export type OrderRole = "VENDEDOR" | "GERENTE";
-
 type OrderEditorProps = {
   client: ApiClient;
   orderId: string;
-  role: OrderRole;
   // Pause between reads of an order in ENVIANDO.
   pollIntervalMs?: number;
   // Pause after the last change before saving.
@@ -81,7 +79,6 @@ function PageTitle({ children }: { children: string }) {
 export function OrderEditor({
   client,
   orderId,
-  role,
   pollIntervalMs = POLL_INTERVAL_MS,
   saveDelayMs = 500,
   searchDelayMs = 300,
@@ -92,7 +89,7 @@ export function OrderEditor({
   // polled status change may both report it; the screen leaves once, and
   // not at all once the person has gone elsewhere while the send ran.
   const left = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     left.current = false;
     return () => {
       left.current = true;
@@ -168,7 +165,6 @@ export function OrderEditor({
       key={order.data.id}
       client={client}
       order={order.data}
-      role={role}
       pollIntervalMs={pollIntervalMs}
       onSent={goToOrder}
       saveDelayMs={saveDelayMs}
@@ -191,7 +187,6 @@ type OrderAssemblyProps = Omit<OrderEditorProps, "orderId"> & {
 function OrderAssembly({
   client,
   order,
-  role,
   pollIntervalMs,
   onSent,
   saveDelayMs,
@@ -345,10 +340,7 @@ function OrderAssembly({
       setExiting(false);
       return;
     }
-    // The sales manager has no order list until FRONT-17.
-    void navigate(
-      role === "GERENTE" ? `/clientes/${order.cliente.id}` : "/pedidos",
-    );
+    void navigate("/pedidos");
   }
 
   // FRONT-05 sends the saved order: sending waits while the lines on screen

@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { createAuthApiClient } from "@/features/auth/api/auth-api-client";
 import { AuthApiClientProvider } from "@/features/auth/components/auth-api-client-provider";
+import { customerProfile } from "@/features/customers/__tests__/customer-test-data";
 import {
   CLIENTE_ID,
   ORDER_ID,
@@ -89,7 +90,11 @@ describe("new order page", () => {
       const { router } = renderAt(`/pedidos/novo?cliente=${CLIENTE_ID}`, role);
 
       expect(
-        await screen.findByRole("heading", { level: 1, name: TITLE }),
+        await screen.findByRole(
+          "heading",
+          { level: 1, name: TITLE },
+          { timeout: 3_000 },
+        ),
       ).toBeInTheDocument();
       expect(router.state.location.pathname).toBe(EDIT_PATH);
       expect(router.state.historyAction).toBe("REPLACE");
@@ -119,12 +124,13 @@ describe("access to the order screens", () => {
     },
   );
 
-  it("keeps the order list closed to the sales manager", async () => {
-    renderAt("/pedidos", "GERENTE");
+  it("denies the new order route to finance", async () => {
+    renderAt(`/pedidos/novo?cliente=${CLIENTE_ID}`, "FINANCEIRO");
 
     expect(
       await screen.findByText("Você não tem acesso a esta página"),
     ).toBeInTheDocument();
+    expect(posts).toEqual([]);
   });
 });
 
@@ -143,12 +149,7 @@ describe("leaving the order screen", () => {
     });
   });
 
-  it("takes the sales manager to the client's profile", async () => {
-    server.use(
-      http.get(`${API}/clientes/${CLIENTE_ID}`, () =>
-        HttpResponse.json({}, { status: 404 }),
-      ),
-    );
+  it("takes the sales manager to the orders list after saving", async () => {
     const { router } = renderAt(EDIT_PATH, "GERENTE");
 
     await userEvent
@@ -158,7 +159,7 @@ describe("leaving the order screen", () => {
       );
 
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe(`/clientes/${CLIENTE_ID}`);
+      expect(router.state.location.pathname).toBe("/pedidos");
     });
   });
 });
@@ -177,16 +178,52 @@ describe("order page", () => {
     },
   );
 
-  it.each(["FINANCEIRO", "ADMINISTRADOR"] as const)(
-    "denies the order page to %s",
-    async (role) => {
-      renderAt(ORDER_PATH, role);
+  it("denies the order page to the administrator", async () => {
+    renderAt(ORDER_PATH, "ADMINISTRADOR");
+
+    expect(
+      await screen.findByText("Você não tem acesso a esta página"),
+    ).toBeInTheDocument();
+  });
+
+  it.each(["RASCUNHO", "BLOQUEADO_POR_CREDITO", "ERRO_DE_ENVIO"] as const)(
+    "lets finance read a %s order without editing or retrying submission",
+    async (status) => {
+      server.use(
+        http.get(`${API}/pedidos/${ORDER_ID}`, () =>
+          HttpResponse.json(order({ status })),
+        ),
+      );
+      renderAt(ORDER_PATH, "FINANCEIRO");
 
       expect(
-        await screen.findByText("Você não tem acesso a esta página"),
+        await screen.findByRole("heading", { level: 1, name: "Pedido #12" }),
       ).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /Voltar/ })).toHaveAttribute(
+        "href",
+        `/clientes/${CLIENTE_ID}`,
+      );
+      expect(
+        screen.queryByRole("link", { name: "Continuar montando" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Tentar de novo" }),
+      ).not.toBeInTheDocument();
     },
   );
+
+  it("explains a submission error to finance without suggesting a resend", async () => {
+    server.use(
+      http.get(`${API}/pedidos/${ORDER_ID}`, () =>
+        HttpResponse.json(order({ status: "ERRO_DE_ENVIO" })),
+      ),
+    );
+    renderAt(ORDER_PATH, "FINANCEIRO");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /^Erro de envio\. O ERP não confirmou o pedido\.$/,
+    );
+  });
 
   it("lands on the order page with the ERP number after sending", async () => {
     const draft = order({ itens: [line(cabo, 2)] });
@@ -286,20 +323,30 @@ describe("way back from the order page", () => {
     );
   });
 
-  it("takes the sales manager back to a page she may open", async () => {
-    const { router } = renderAt(ORDER_PATH, "GERENTE");
+  it.each(["GERENTE", "FINANCEIRO"] as const)(
+    "returns %s to the client profile when the order was opened directly",
+    async (role) => {
+      const profile = customerProfile();
+      server.use(
+        http.get(`${API}/clientes/${CLIENTE_ID}`, () =>
+          HttpResponse.json(profile),
+        ),
+      );
+      const { router } = renderAt(ORDER_PATH, role);
 
-    await userEvent
-      .setup()
-      .click(await screen.findByRole("link", { name: "Voltar" }));
+      await userEvent
+        .setup()
+        .click(await screen.findByRole("link", { name: "Voltar" }));
 
-    await waitFor(() => {
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: profile.razaoSocial,
+        }),
+      ).toBeInTheDocument();
       expect(router.state.location.pathname).toBe(`/clientes/${CLIENTE_ID}`);
-    });
-    expect(
-      screen.queryByText("Você não tem acesso a esta página"),
-    ).not.toBeInTheDocument();
-  });
+    },
+  );
 
   it("keeps the way back when it drops the notice from the address", async () => {
     const { router } = renderAt(

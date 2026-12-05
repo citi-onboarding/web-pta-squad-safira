@@ -20,6 +20,7 @@ import {
   RETRY,
   RETRY_DOES_NOT_DUPLICATE,
   SEND_ERROR,
+  SEND_ERROR_SUMMARY,
   SEND_FAILED,
   SEND_UNCONFIRMED,
   SENDING,
@@ -40,7 +41,7 @@ type SubmissionBannerProps = {
   sending: boolean;
   // The order has been in ENVIANDO for more than 3 minutes.
   tooLong: boolean;
-  onRetry: () => void;
+  onRetry?: () => void;
   // Removes an item by its ERP code; without it, unavailable products are
   // listed with no button (the order page).
   onRemove?: (codigoErp: string) => void;
@@ -105,17 +106,17 @@ function SendingBanner({
   onRetry,
 }: {
   tooLong: boolean;
-  onRetry: () => void;
+  onRetry?: () => void;
 }) {
   return (
     <Banner tone="info">
       <div className="flex flex-col gap-2">
         <p>{SENDING}</p>
-        <p className="font-normal">{DO_NOT_CLOSE}</p>
+        {onRetry && <p className="font-normal">{DO_NOT_CLOSE}</p>}
         {tooLong ? (
           <div className="flex flex-wrap items-center gap-3">
             <p>{SENDING_TOO_LONG}</p>
-            <RetryButton onRetry={onRetry} />
+            {onRetry && <RetryButton onRetry={onRetry} />}
           </div>
         ) : null}
       </div>
@@ -123,17 +124,19 @@ function SendingBanner({
   );
 }
 
-function SendErrorBanner({ onRetry }: { onRetry: () => void }) {
+function SendErrorBanner({ onRetry }: { onRetry?: () => void }) {
   return (
     <Banner tone="error">
       <div className="flex flex-col gap-2">
-        <p>{SEND_ERROR}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <RetryButton onRetry={onRetry} />
-          <p className="font-normal text-foreground">
-            {RETRY_DOES_NOT_DUPLICATE}
-          </p>
-        </div>
+        <p>{onRetry ? SEND_ERROR : SEND_ERROR_SUMMARY}</p>
+        {onRetry && (
+          <div className="flex flex-wrap items-center gap-3">
+            <RetryButton onRetry={onRetry} />
+            <p className="font-normal text-foreground">
+              {RETRY_DOES_NOT_DUPLICATE}
+            </p>
+          </div>
+        )}
       </div>
     </Banner>
   );
@@ -161,7 +164,7 @@ function RefusalBanner({
 }: {
   order: Order;
   problem: SubmissionProblem;
-  onRetry: () => void;
+  onRetry?: () => void;
 } & RemoveProps) {
   switch (problem.codigo) {
     case "CREDITO_INSUFICIENTE":
@@ -237,7 +240,7 @@ export function SubmissionBanner({
       <Banner tone="error">
         <div className="flex flex-wrap items-center gap-3">
           <p>{SEND_UNCONFIRMED}</p>
-          <RetryButton onRetry={onRetry} />
+          {onRetry && <RetryButton onRetry={onRetry} />}
         </div>
       </Banner>
     );

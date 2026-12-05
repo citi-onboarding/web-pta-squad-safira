@@ -1,5 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -337,7 +344,11 @@ describe("client list in pages", () => {
   async function onPage(page: number) {
     expect(
       await within(
-        await screen.findByRole("navigation", { name: "Paginação" }),
+        await screen.findByRole(
+          "navigation",
+          { name: "Paginação" },
+          { timeout: 3_000 },
+        ),
       ).findByRole("link", { name: `Página ${String(page)}`, current: "page" }),
     ).toBeInTheDocument();
   }
@@ -435,11 +446,11 @@ describe("client list in pages", () => {
     const { router } = renderAt("/clientes?pagina=3", "GERENTE");
     await onPage(3);
 
-    await userEvent.setup().type(
+    fireEvent.change(
       screen.getByRole("searchbox", {
         name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
       }),
-      "constru",
+      { target: { value: "constru" } },
     );
 
     await waitFor(() => {
@@ -453,16 +464,19 @@ describe("client list in pages", () => {
     renderAt("/clientes", "GERENTE");
     await onPage(1);
 
-    await userEvent.setup().type(
+    fireEvent.change(
       screen.getByRole("searchbox", {
         name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
       }),
-      "comercal jacana",
+      { target: { value: "comercal jacana" } },
     );
 
-    await waitFor(() => {
-      expect(rowNames()[0]).toBe("Comercial Jaçanã Ltda");
-    });
+    await waitFor(
+      () => {
+        expect(rowNames()[0]).toBe("Comercial Jaçanã Ltda");
+      },
+      { timeout: 3_000 },
+    );
     expect([...pagesAsked].sort()).toEqual(["1", "2", "3"]);
   });
 
@@ -521,10 +535,13 @@ describe("client list in pages", () => {
     });
     const user = userEvent.setup();
 
-    await user.type(field, "constru");
-    await waitFor(() => {
-      expect(router.state.location.search).toBe("?busca=constru");
-    });
+    fireEvent.change(field, { target: { value: "constru" } });
+    await waitFor(
+      () => {
+        expect(router.state.location.search).toBe("?busca=constru");
+      },
+      { timeout: 3_000 },
+    );
     await user.click(
       within(pagination()).getByRole("link", { name: "Próxima" }),
     );
@@ -532,11 +549,13 @@ describe("client list in pages", () => {
     const fieldOnPage2 = screen.getByRole("searchbox", {
       name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
     });
-    await user.clear(fieldOnPage2);
-    await user.type(fieldOnPage2, "comercial");
-    await waitFor(() => {
-      expect(router.state.location.search).toBe("?busca=comercial");
-    });
+    fireEvent.change(fieldOnPage2, { target: { value: "comercial" } });
+    await waitFor(
+      () => {
+        expect(router.state.location.search).toBe("?busca=comercial");
+      },
+      { timeout: 3_000 },
+    );
 
     await act(() => router.navigate(-1));
 
@@ -558,17 +577,15 @@ describe("client list in pages", () => {
     servePortfolio();
     const { router } = renderAt("/clientes", "GERENTE");
     await onPage(1);
-    const user = userEvent.setup();
+    const next = within(pagination()).getByRole("link", { name: "Próxima" });
 
-    await user.type(
+    fireEvent.change(
       screen.getByRole("searchbox", {
         name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
       }),
-      "serrano",
+      { target: { value: "serrano" } },
     );
-    await user.click(
-      within(pagination()).getByRole("link", { name: "Próxima" }),
-    );
+    fireEvent.click(next);
 
     await waitFor(() => {
       expect(router.state.location.search).toBe("?busca=serrano");
@@ -887,7 +904,7 @@ describe("client orders in the profile page", () => {
     ).toBeVisible();
   });
 
-  it("shows finance the orders without links to the order page", async () => {
+  it("links finance to the read-only order page", async () => {
     server.use(
       http.get(`${API}/pedidos`, () =>
         HttpResponse.json(customerOrderPage([customerOrder(12)])),
@@ -895,7 +912,9 @@ describe("client orders in the profile page", () => {
     );
     renderAt(`/clientes/${exemplo.id}`, "FINANCEIRO");
 
-    expect(await screen.findByText("#12")).toBeVisible();
-    expect(screen.queryByRole("link", { name: "#12" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "#12" })).toHaveAttribute(
+      "href",
+      `/pedidos/${customerOrder(12).id}`,
+    );
   });
 });

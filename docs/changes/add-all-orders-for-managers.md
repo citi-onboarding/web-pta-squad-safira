@@ -1,0 +1,70 @@
+---
+change_id: add-all-orders-for-managers
+date: 2026-12-04
+status: in-progress
+owners: [Luana Allatta Guerra]
+tags: [front-end, orders, permissions]
+related_adrs: []
+openspec_change: openspec/changes/add-all-orders-for-managers/
+---
+
+# Orders for sales managers and finance (FRONT-17)
+
+## Objective
+
+Let sales managers and finance track orders across seller portfolios under US-010 and RN-08.
+
+## Change made
+
+The route reuses the FRONT-06 order list, seller column and responsive cards. It validates the seller options returned by `GET /pedidos/vendedores` and sends the selected `codigoVendedor` as `vendedor` to `GET /pedidos`. The list address carries the filters and page, and the cache separates assigned portfolios from all portfolios.
+
+Finance write routes are denied before the menu grants access to order pages. Read-only order details keep the order status and history. Customer profiles give finance access to the same detail.
+
+## Resulting behavior
+
+- GERENTE and FINANCEIRO see **Pedidos** and can combine seller, client and status filters. The portfolio seller appears between **Cliente** and **Data** and on 390 px cards. The seller code is shown when the name is unavailable.
+- A selected code missing from a successful seller options response remains active and is labeled **(não consta nas opções)** until the user changes or clears it.
+- VENDEDOR sees **Meus pedidos** for their own portfolio. A seller parameter in a pasted address is ignored and the seller options endpoint is never called for that role.
+- FINANCEIRO can read orders from the list and the customer profile. Creation and edit routes show access denied, and the detail hides edit and resend actions. The submission error explains that the ERP did not confirm the order.
+- **Voltar** restores the originating list filters and page. An order opened directly returns to the customer profile.
+- **Salvar rascunho e sair** returns GERENTE and VENDEDOR to their orders list. A send that completes after they leave the editor updates the order and keeps them on the current page.
+
+## Impact
+
+The backend remains responsible for deciding which orders each role can access. The portal uses the existing BACK-10 contract and queries seller options only for the two roles that can filter by portfolio. If that options request fails, the list stays usable and the filter offers a retry with a 44 px touch target. Activating the retry moves focus to the seller selector before loading starts.
+
+## Validations executed
+
+The focused regressions reproduced the misleading finance alert, the undersized retry target, focus loss, and the missing seller label. The full suites also exposed a timing-sensitive product search test and a late redirect after leaving the order editor. The final runs include the corrections and passed.
+
+| Command or check                                                                             | Result                                                                                                                                                               |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`                                                                          | All matched files use Prettier code style.                                                                                                                           |
+| `pnpm verify` with `VITEST_MAX_WORKERS=3`                                                    | 724 tests passed in 72 files. TypeScript, ESLint, all 10 strict OpenSpec checks, and the agent skills check passed.                                                  |
+| `pnpm exec openspec validate add-all-orders-for-managers --strict`                           | Change is valid.                                                                                                                                                     |
+| OpenSpec consolidation in a temporary copy                                                   | FRONT-04, FRONT-05, FRONT-06, and FRONT-17 applied in order. Checked finance access, profile links, seller queries, and the manager's draft exit.                    |
+| `pnpm build`                                                                                 | The Vite production build completed. Vite emitted the existing advisory for a minified chunk over 500 kB.                                                            |
+| `pnpm test:coverage --pool=threads --maxWorkers=3 --reporter=dot --coverage.reportOnFailure` | 724 tests passed in 72 files with 98.49% line and 94.93% branch coverage. The configured thresholds passed.                                                          |
+| `pnpm test:e2e`                                                                              | 102 Chromium tests passed. The suite checks the role flows with axe on desktop and at 390 px in both themes, including keyboard focus during seller option recovery. |
+
+## Related artifacts
+
+- [OpenSpec proposal](../../openspec/changes/add-all-orders-for-managers/proposal.md)
+- [Design](../../openspec/changes/add-all-orders-for-managers/design.md)
+- [Role access specification](../../openspec/changes/add-all-orders-for-managers/specs/auth/spec.md)
+- [Orders specification](../../openspec/changes/add-all-orders-for-managers/specs/orders/spec.md)
+- [Customer profile specification](../../openspec/changes/add-all-orders-for-managers/specs/customers/spec.md)
+- [Task checklist](../../openspec/changes/add-all-orders-for-managers/tasks.md)
+- ADR assessment is not applicable. The change uses the existing role guard and BACK-10 contract. The review fixes adjust the order alert, the retry control, and test timing within the existing frontend boundaries.
+
+## Usage
+
+Sign in as a sales manager or finance user, open **Pedidos**, and choose a seller. Open an order and use **Voltar** to return to the same filters. Sign in as a salesperson to verify the assigned portfolio in **Meus pedidos**.
+
+## Implementation notes
+
+The affected route tests synchronize input changes and wait for the mocked HTTP and router updates. The editor regression waits for the completed submission after navigating away. The browser tests exercise typing, focus, and navigation.
+
+The spec chain uses the original FRONT-04 submission scenario name in FRONT-05 and a separate title for the read-only items table in FRONT-06. The FRONT-17 delta replaces the former access and profile rules and updates the other affected requirements by name.
+
+The local branch is based on FRONT-06 detail commit `e133078`, which includes the list from PR #22. The browser tests simulate the backend contract. Acceptance with the deployed backend remains pending until FRONT-06 (frontend PRs #22 and #23) and BACK-10 (backend PRs #41 and #42) reach the integrated environment.

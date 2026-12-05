@@ -1,7 +1,6 @@
 import { useParams } from "react-router-dom";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
-import { useSession } from "@/features/auth/queries/session-query";
 import { OrderEditor } from "@/features/orders/components/order-editor";
 
 // /pedidos/:id/editar: the order assembly screen. Only VENDEDOR and GERENTE
@@ -9,13 +8,5 @@ import { OrderEditor } from "@/features/orders/components/order-editor";
 export function EditOrderPage() {
   const { id = "" } = useParams();
   const client = useAuthApiClient();
-  const session = useSession();
-
-  return (
-    <OrderEditor
-      client={client}
-      orderId={id}
-      role={session.data?.papel === "GERENTE" ? "GERENTE" : "VENDEDOR"}
-    />
-  );
+  return <OrderEditor client={client} orderId={id} />;
 }

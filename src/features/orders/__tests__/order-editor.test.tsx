@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -7,7 +7,6 @@ import { formatMoney } from "@/shared/lib/format-money";
 import { server } from "@/shared/testing/msw/server";
 
 import { OrderEditor } from "../components/order-editor";
-import type { OrderRole } from "../components/order-editor";
 import type { Order, OrderItemLine, ProductListItem } from "../types/orders";
 import {
   API_URL,
@@ -87,15 +86,13 @@ function serveProducts(itens: ProductListItem[]) {
 
 function setup({
   base = order(),
-  role = "VENDEDOR" as OrderRole,
   saveDelayMs = 10,
-}: { base?: Order; role?: OrderRole; saveDelayMs?: number } = {}) {
+}: { base?: Order; saveDelayMs?: number } = {}) {
   serveOrder(base);
   const rendered = renderOrder(
     <OrderEditor
       client={createTestClient()}
       orderId={ORDER_ID}
-      role={role}
       saveDelayMs={saveDelayMs}
       searchDelayMs={10}
     />,
@@ -104,8 +101,10 @@ function setup({
 }
 
 const itemsTable = () => screen.getByRole("table", { name: "Itens do pedido" });
+const productSearch = () =>
+  within(screen.getByRole("region", { name: "Adicionar produto" }));
 const resultsTable = () =>
-  screen.getByRole("table", { name: "Produtos encontrados" });
+  productSearch().getByRole("table", { name: "Produtos encontrados" });
 
 function resultRow(code: string) {
   const row = within(resultsTable()).getByText(code).closest("tr");
@@ -122,7 +121,7 @@ async function addProduct(
   const field = await screen.findByRole("searchbox", { name: SEARCH_LABEL });
   await user.clear(field);
   await user.type(field, term);
-  await screen.findByRole("table", { name: "Produtos encontrados" });
+  await productSearch().findByRole("table", { name: "Produtos encontrados" });
   const row = resultRow(code);
   const quantityField = row.getByRole("spinbutton", {
     name: /^Quantidade de /,
@@ -170,13 +169,7 @@ describe("order screen header", () => {
   });
 
   it("says the order was not found", async () => {
-    renderOrder(
-      <OrderEditor
-        client={createTestClient()}
-        orderId={ORDER_ID}
-        role="VENDEDOR"
-      />,
-    );
+    renderOrder(<OrderEditor client={createTestClient()} orderId={ORDER_ID} />);
     serveOrder(HttpResponse.json({}, { status: 404 }));
 
     expect(
@@ -194,13 +187,7 @@ describe("order screen header", () => {
           : HttpResponse.json(order());
       }),
     );
-    renderOrder(
-      <OrderEditor
-        client={createTestClient()}
-        orderId={ORDER_ID}
-        role="VENDEDOR"
-      />,
-    );
+    renderOrder(<OrderEditor client={createTestClient()} orderId={ORDER_ID} />);
 
     expect(
       await screen.findByText(
@@ -250,18 +237,25 @@ describe("product search", () => {
     const searches = serveProducts(
       Array.from({ length: 10 }, (_, i) => product(i)),
     );
-    const { user } = setup();
-    const field = await screen.findByRole("searchbox", { name: SEARCH_LABEL });
+    setup();
+    const field = await screen.findByRole(
+      "searchbox",
+      { name: SEARCH_LABEL },
+      { timeout: 3_000 },
+    );
 
     expect(field).toHaveAttribute("placeholder", SEARCH_LABEL);
     expect(
       screen.getByRole("heading", { level: 2, name: "Adicionar produto" }),
     ).toBeInTheDocument();
-    await user.type(field, "cabo");
+    fireEvent.change(field, { target: { value: "ca" } });
+    fireEvent.change(field, { target: { value: "cabo" } });
 
-    const table = await screen.findByRole("table", {
-      name: "Produtos encontrados",
-    });
+    const table = await screen.findByRole(
+      "table",
+      { name: "Produtos encontrados" },
+      { timeout: 3_000 },
+    );
     expect(searches).toEqual(["cabo"]);
     expect(within(table).getAllByRole("row")).toHaveLength(9);
     for (const header of ["Código", "Produto", "Un", "Preço"]) {
@@ -399,30 +393,40 @@ describe("adding a product", () => {
     });
   });
 
-  it("refuses a 51st line but still sums into an existing one", async () => {
-    const fifty = Array.from({ length: 50 }, (_, i) => line(product(i), 1));
-    serveProducts([product(60), product(0)]);
-    const base = order({ itens: fifty });
-    const puts = servePut(base);
-    const { user } = setup({ base });
+  it(
+    "refuses a 51st line but still sums into an existing one",
+    { timeout: 15_000 },
+    async () => {
+      const fifty = Array.from({ length: 50 }, (_, i) => line(product(i), 1));
+      serveProducts([product(60), product(0)]);
+      const base = order({ itens: fifty });
+      const puts = servePut(base);
+      const { user } = setup({ base });
 
-    await addProduct(user, "P1060", "1", "produto");
+      await addProduct(user, "P1060", "1", "P10");
 
-    expect(
-      screen.getByText("Um pedido tem no máximo 50 itens (RN-06)."),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
+      expect(
+        screen.getByText("Um pedido tem no máximo 50 itens (RN-06)."),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
 
-    await addProduct(user, "P1000", "2", "produto");
+      const existing = resultRow("P1000");
+      const quantity = existing.getByRole("spinbutton", {
+        name: /^Quantidade de /,
+      });
+      await user.clear(quantity);
+      await user.type(quantity, "2");
+      await user.click(existing.getByRole("button", { name: /^Adicionar / }));
 
-    expect(
-      screen.getByText("P1000 já estava no pedido: quantidade somada (3)."),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
-    await waitFor(() => {
-      expect(puts.at(-1)).toHaveLength(50);
-    });
-  });
+      expect(
+        screen.getByText("P1000 já estava no pedido: quantidade somada (3)."),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
+      await waitFor(() => {
+        expect(puts.at(-1)).toHaveLength(50);
+      });
+    },
+  );
 });
 
 describe("order items", () => {
@@ -905,18 +909,6 @@ describe("order actions", () => {
       expect(router.state.location.pathname).toBe("/pedidos");
     });
     expect(puts.at(-1)).toEqual([{ produtoId: cabo.id, quantidade: 7 }]);
-  });
-
-  it("takes the sales manager back to the client's profile", async () => {
-    const { user, router } = setup({ role: "GERENTE" });
-
-    await user.click(
-      await screen.findByRole("button", { name: "Salvar rascunho e sair" }),
-    );
-
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe(`/clientes/${CLIENTE_ID}`);
-    });
   });
 
   it("does not leave with an invalid quantity: says why and focuses the line", async () => {

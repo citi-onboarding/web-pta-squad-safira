@@ -1,6 +1,6 @@
 import { parsePage } from "@/shared/lib/paginate";
 
-import { orderStatusSchema } from "../types/orders";
+import { SELLER_CODE_MAX_LENGTH, orderStatusSchema } from "../types/orders";
 import type { OrderListFilters } from "../types/orders";
 
 // The highest page GET /pedidos accepts (BACK-10).
@@ -11,12 +11,17 @@ export const MAX_ORDER_PAGE = 10_000;
 // contract's limit reads as the limit.
 export function parseOrderListAddress(
   params: URLSearchParams,
+  showSeller = false,
 ): OrderListFilters {
   const status = orderStatusSchema.safeParse(params.get("status"));
+  const vendedor = showSeller ? params.get("vendedor")?.trim() : undefined;
 
   return {
     busca: params.get("busca") ?? "",
     status: status.success ? status.data : null,
+    ...(vendedor && vendedor.length <= SELLER_CODE_MAX_LENGTH
+      ? { vendedor }
+      : {}),
     pagina: Math.min(parsePage(params.get("pagina")), MAX_ORDER_PAGE),
   };
 }
@@ -31,6 +36,9 @@ export function orderListAddress(filters: OrderListFilters): string {
   }
   if (filters.status !== null) {
     params.set("status", filters.status);
+  }
+  if (filters.vendedor) {
+    params.set("vendedor", filters.vendedor);
   }
   if (filters.pagina > 1) {
     params.set("pagina", String(filters.pagina));

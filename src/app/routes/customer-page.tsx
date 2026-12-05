@@ -71,8 +71,7 @@ export function CustomerPage() {
     );
   }
 
-  // Salespeople and managers create orders and open the order page; finance
-  // does neither yet (PRD 4.2, role-access.ts).
+  // Finance can open order details from the profile with read-only access.
   const worksWithOrders = role === "VENDEDOR" || role === "GERENTE";
 
   return (
@@ -85,7 +84,7 @@ export function CustomerPage() {
           client={client}
           customerId={customer.data.id}
           ultimoPedidoEm={customer.data.ultimoPedidoEm}
-          linkOrders={worksWithOrders}
+          linkOrders={worksWithOrders || role === "FINANCEIRO"}
         />
       }
     />
