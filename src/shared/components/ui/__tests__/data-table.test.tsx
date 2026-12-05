@@ -111,3 +111,26 @@ it("places a compact mobile action alongside its value while keeping the desktop
     within(table).getByRole("button", { name: "Remove" }),
   ).toBeInTheDocument();
 });
+
+it("draws a divider above the columns marked for it, only in the phone card", () => {
+  render(
+    <DataTable
+      caption="Clientes"
+      columns={COLUMNS.map((column) =>
+        column.key === "available"
+          ? { ...column, mobileDividerBefore: true }
+          : column,
+      )}
+      rows={ROWS.slice(0, 1)}
+      getRowKey={(row) => row.code}
+    />,
+  );
+
+  const card = screen.getByRole("list", { name: "Clientes" });
+  const pairOf = (label: string) =>
+    within(card).getByText(label).closest("[data-divider]");
+  expect(pairOf("Limite disponível")).toHaveAttribute("data-divider", "true");
+  expect(pairOf("Código")).toHaveAttribute("data-divider", "false");
+  const table = screen.getByRole("table", { name: "Clientes" });
+  expect(table.querySelector("[data-divider]")).toBeNull();
+});

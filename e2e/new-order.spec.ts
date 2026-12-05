@@ -320,6 +320,23 @@ for (const viewport of VIEWPORTS) {
             expect(Math.abs(valueBox!.y - termBox!.y)).toBeLessThan(16);
           }
 
+          for (const label of ["Preço de tabela", "Subtotal"]) {
+            const pair = card
+              .getByText(label, { exact: true })
+              .locator("xpath=..");
+            await expect(pair).not.toHaveCSS("border-top-width", "0px");
+          }
+          await expect(
+            card.getByRole("button", {
+              name: `Aumentar quantidade de ${PRODUCTS[0].descricao}`,
+            }),
+          ).toBeVisible();
+          await expect(
+            card.getByRole("button", {
+              name: `Diminuir quantidade de ${PRODUCTS[0].descricao}`,
+            }),
+          ).toBeVisible();
+
           await expectNoHorizontalScroll(page);
           await expectNoAccessibilityViolations(page);
           const subtotal = await card

@@ -551,6 +551,56 @@ describe("order items", () => {
     expect(screen.getByText("Itens do pedido (2/50)")).toBeInTheDocument();
   });
 
+  it("changes a quantity by one with the arrows and saves it", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    const puts = servePut(base);
+    const { user } = setup({ base });
+    const table = await screen.findByRole("table", { name: "Itens do pedido" });
+    const field = within(table).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.click(
+      within(table).getByRole("button", {
+        name: "Aumentar quantidade de Cabo flexível 2,5 mm² 100 m",
+      }),
+    );
+    expect(field).toHaveValue(3);
+    await waitFor(() => {
+      expect(puts.at(-1)).toEqual([{ produtoId: cabo.id, quantidade: 3 }]);
+    });
+
+    await user.click(
+      within(table).getByRole("button", {
+        name: "Diminuir quantidade de Cabo flexível 2,5 mm² 100 m",
+      }),
+    );
+    expect(field).toHaveValue(2);
+  });
+
+  it("disables the arrows at 1 and at 9999", async () => {
+    const base = order({ itens: [line(cabo, 1)] });
+    servePut(base);
+    const { user } = setup({ base });
+    const table = await screen.findByRole("table", { name: "Itens do pedido" });
+    const decrease = within(table).getByRole("button", {
+      name: "Diminuir quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+    const increase = within(table).getByRole("button", {
+      name: "Aumentar quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+    expect(decrease).toBeDisabled();
+    expect(increase).toBeEnabled();
+
+    const field = within(table).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+    await user.clear(field);
+    await user.type(field, "9999");
+    expect(increase).toBeDisabled();
+    expect(decrease).toBeEnabled();
+  });
+
   it("marks an invalid quantity, shows no subtotal, and does not save", async () => {
     const base = order({ itens: [line(cabo, 2)] });
     const puts = servePut(base);
