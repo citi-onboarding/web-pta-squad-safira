@@ -33,7 +33,7 @@
 - [x] 5.2 Review the diff against the task and write the change summary.
 - [ ] 5.3 Verify the three role flows in the integrated environment after FRONT-06 and BACK-10 reach `develop`.
 - [x] 5.4 Verify finance permissions, client profile links, seller filtering, and manager draft exit by applying the deltas with heading adjustments in a temporary copy.
-- [ ] 5.5 Verify consolidation from the branch specs after the owners of FRONT-05 and FRONT-06 reconcile the overlapping headings documented in the [design](design.md).
+- [x] 5.5 Verify consolidation from the updated FRONT-06 branch specs at `53a9f1b` through FRONT-17. All four changes applied in order in a temporary copy with the existing FRONT-17 delta.
 - [ ] 5.6 Confirm a clean full suite after resolving the failures reproduced on the FRONT-06 base in customer pagination and the editor's 50-item limit.
 
 ## 6. Verification evidence
