@@ -81,3 +81,21 @@ Cloud runtime: Node v22.23.5, `VITEST_MAX_WORKERS` unset.
 - `pnpm test:e2e` passed: 81 Chromium tests (the cloud's preinstalled Chromium, through a temporary config that only set its path).
 - `pnpm build` passed. Vite warned that the 563.58 kB minified JavaScript bundle exceeds its 500 kB warning threshold.
 - Intermittent `customer-pages` failure ("finds a client typed with mistakes"): not reproduced in 17 full runs on this branch and 11 on `develop`, including runs under CPU load and on a single CPU. "Comercial Escarpa S.A." is the first row of the unfiltered list, so the failure means the 300 ms debounced search had not been applied within the default one-second `waitFor`. That is a timing limit of the test from `develop`, not an ordering change: this branch's `DataTable` and `TextField` changes only apply when `mobileAction` or `clearAction` is passed, and the client screen passes neither.
+
+## 7. Card dividers and quantity arrows (2026-12-04, PM request after PR #24)
+
+- [x] 7.1 Spec: dividers above "Preço de tabela" and "Subtotal" in the phone card, and arrows that change an item's quantity by one (unavailable at 1 and at 9999). `openspec validate adjust-order-screen --strict` passed.
+- [x] 7.2 Red, Node v22.23.5: `pnpm exec vitest run src/features/orders/__tests__/order-editor.test.tsx src/shared/components/ui/__tests__/data-table.test.tsx -t "arrows|divider"` exited 1 with 3 expected failures: no "Aumentar quantidade de …" button, no "Diminuir quantidade de …" button, and no divider marker in the card. `pnpm exec playwright test -g "aligns the compact item card"` failed in both themes: the pair above "Preço de tabela" had a 0 px top border.
+- [x] 7.3 Green: `DataTable` takes `mobileDividerBefore` on a column, and each card pair is a subgrid row so the line spans the card. The quantity field draws its own arrows and hides the native ones. `src/features/orders` and `data-table.test.tsx`: 73 passed. `e2e/new-order.spec.ts`: 17 passed. Refactor: nothing to change.
+- [x] 7.4 Visual check at 390 px in both themes, with Playwright screenshots of the card before and after pressing the up arrow.
+- [x] 7.5 The TDD phases ran without a pause for confirmation; each phase is a separate commit.
+
+### Gate runs on 2026-12-04 (night)
+
+Cloud runtime: Node v22.23.5.
+
+- `pnpm format:check` passed.
+- `pnpm verify` passed three times in a row: 530 tests across 64 files, eight OpenSpec items, and the skill checks.
+- `pnpm test:coverage` passed: 530 tests. Overall coverage: 97.85% statements, 93.23% branches, 97.09% functions, and 97.8% lines.
+- `pnpm test:e2e` passed: 81 Chromium tests.
+- `pnpm build` passed. Vite warned that the 564.88 kB minified JavaScript bundle exceeds its 500 kB warning threshold.

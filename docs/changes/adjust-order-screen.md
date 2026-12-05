@@ -24,7 +24,8 @@ Apply the PM's review of FRONT-04 after PR #20. Make products easier to find, ke
 
 - Typing `futa` finds `Fita isolante`. The autocomplete shows up to eight products and asks the user to refine the term when more match. If the catalog needs more than 50 pages (1,000 products), the screen shows a load error after requesting only page one.
 - Adding or summing a product keeps the term and results on screen. The × clears the search, and the quantity-summed notice appears alongside the results. The prototype clears the search on add. The PM approved keeping it on December 3, 2026.
-- At 390 px, Código, Produto, and Un align with their values. Table price, quantity, and subtotal sit closer together, and Remover sits beside the subtotal.
+- At 390 px, Código, Produto, and Un align with their values. Table price, quantity, and subtotal sit closer together, and Remover sits beside the subtotal. Lines separate the product data from the table price and the quantity from the subtotal.
+- Each item's quantity has up and down arrows that change it by one, on the phone too, where the browser shows none. The down arrow is unavailable at 1 and the up arrow at 9999. The arrows are half the field's height, below the 40 px touch target of `DESIGN.md`, so typing stays the main way to set a quantity.
 
 ## Impact
 
@@ -36,6 +37,8 @@ Apply the PM's review of FRONT-04 after PR #20. Make products easier to find, ke
 The full gate results below are from the Refactor run on December 3, 2026.
 
 After the 50-page catalog limit on December 4, 2026 (Node 22.23.5): `pnpm format:check` passed, `pnpm verify` passed four times in a row with 527 tests, `pnpm test:coverage` passed with 97.79% line coverage, `pnpm test:e2e` passed 81 Chromium tests, and `pnpm build` passed with the same 563.58 kB bundle warning. The details are in [tasks.md](../../openspec/changes/adjust-order-screen/tasks.md), section 6.
+
+After the card dividers and quantity arrows on the night of December 4, 2026: `pnpm format:check` passed, `pnpm verify` passed three times in a row with 530 tests, `pnpm test:coverage` passed with 97.8% line coverage, `pnpm test:e2e` passed 81 Chromium tests, and `pnpm build` passed with a 564.88 kB bundle warning. See section 7 of the tasks.
 
 - `pnpm format:check` passed. `pnpm verify` passed typecheck, lint, 527 tests across 64 files, strict validation of eight OpenSpec items, and the skills checks.
 - `pnpm exec openspec validate adjust-order-screen --strict` passed. `pnpm test:coverage` passed with 97.79% line coverage.
