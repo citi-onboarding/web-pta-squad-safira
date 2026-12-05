@@ -165,7 +165,7 @@ At 390 px the list SHALL show each order as a card with the same information, th
 - **WHEN** the salesperson opens "Meus pedidos" at 390 px width
 - **THEN** each order is a card with "#<numero>", the client, the date, the status chip, the ERP number, and the total, and the page has no horizontal scrolling
 
-### Requirement: Order items
+### Requirement: Order detail items
 
 The order page SHALL show the table "Itens" with the columns Código, Produto, Qtd ("<quantidade> <unidade>"), Preço, and Subtotal, one line per item as returned by the API, and a "Total" line with the order total in reais, as returned by the API. An order without items SHALL say "Nenhum item no pedido." in place of the table, with the "Total" line.
 
