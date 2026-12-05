@@ -71,20 +71,21 @@ export function CustomerPage() {
     );
   }
 
+  const canStartOrders = role === "VENDEDOR" || role === "GERENTE";
   // Finance can open order details from the profile with read-only access.
-  const worksWithOrders = role === "VENDEDOR" || role === "GERENTE";
+  const canOpenOrderDetails = canStartOrders || role === "FINANCEIRO";
 
   return (
     <CustomerDetail
       customer={customer.data}
-      canStartOrders={worksWithOrders}
+      canStartOrders={canStartOrders}
       backTo={backTo}
       orders={
         <CustomerOrders
           client={client}
           customerId={customer.data.id}
           ultimoPedidoEm={customer.data.ultimoPedidoEm}
-          linkOrders={worksWithOrders || role === "FINANCEIRO"}
+          linkOrders={canOpenOrderDetails}
         />
       }
     />

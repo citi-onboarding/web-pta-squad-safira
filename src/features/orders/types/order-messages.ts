@@ -96,12 +96,22 @@ export const CLIENT_NOT_IN_ERP =
   "Cliente não encontrado no ERP: não pode receber pedido novo.";
 export const PRICES_NOT_CHECKED =
   "Não foi possível conferir os preços no ERP agora. Tente de novo em instantes.";
-export const PRODUCT_UNAVAILABLE =
-  "Produto indisponível no ERP. Remova o item para enviar o pedido.";
-export const PRODUCTS_UNAVAILABLE =
-  "Produtos indisponíveis no ERP. Remova os itens para enviar o pedido.";
 export const ORDER_WITHOUT_ITEMS =
   "O pedido está sem itens. Adicione pelo menos um item para enviar.";
+
+export function unavailableProductsMessage(
+  count: number,
+  canSubmit: boolean,
+): string {
+  const singleProduct = count === 1;
+  const summary = singleProduct
+    ? "Produto indisponível no ERP."
+    : "Produtos indisponíveis no ERP.";
+  if (!canSubmit) return summary;
+
+  const removeAction = singleProduct ? "Remova o item" : "Remova os itens";
+  return `${summary} ${removeAction} para enviar o pedido.`;
+}
 
 export function unavailableProductLabel(
   descricao: string,

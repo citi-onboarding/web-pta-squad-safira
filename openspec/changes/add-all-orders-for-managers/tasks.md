@@ -4,6 +4,7 @@
 - [x] 1.2 Validate the role, order, and customer deltas in strict mode.
 - [x] 1.3 Specify the finance submission error message and the mobile target size for reloading seller options.
 - [x] 1.4 Reconcile the overlapping requirements and specify the keyboard focus and missing-seller behavior.
+- [x] 1.5 Specify the unavailable-product warning for the read-only order detail.
 
 ## 2. Red
 
@@ -12,6 +13,7 @@
 - [x] 2.3 Reproduce the finance resend instruction and the 28 px seller-options retry target in focused tests.
 - [x] 2.4 Reproduce the missing-seller label and the keyboard focus loss in Vitest and Playwright.
 - [x] 2.5 Reproduce the late editor redirect during the coverage run.
+- [x] 2.6 Reproduce removal instructions for single and multiple unavailable products in the read-only warning.
 
 ## 3. Green
 
@@ -21,11 +23,13 @@
 - [x] 3.4 Show the ERP failure explanation to finance and enlarge the seller-options retry target to 44 px. Rerun the focused tests.
 - [x] 3.5 Keep and label an unavailable seller filter and transfer focus to the seller selector before retrying.
 - [x] 3.6 Guard the editor navigation when it unmounts and await the completed submission in the regression test.
+- [x] 3.7 Show the unavailable-product warning without removal instructions in read-only mode and verify the writer flow.
 
 ## 4. Refactor
 
 - [x] 4.1 Review route boundaries, query keys and responsive states, then rerun the affected tests.
 - [x] 4.2 Verify that returning from the order page restores page 2 and the seller filter.
+- [x] 4.3 Align the customer order permissions comment and record why the editor uses a layout effect.
 
 ## 5. Consolidation
 
@@ -47,5 +51,7 @@ The runs below were recorded on 2026-12-04. Counts for the initial feature runs 
 | Keyboard focus during seller-options retry (2.4, 3.5)            | Chromium found that the seller selector did not receive focus. 1 failed.                      | Chromium confirmed that focus moved to the seller selector and stayed there during reload. 1 passed. |
 | Seller code missing from the options (2.4, 3.5)                  | Vitest found that the active seller code lacked the missing-option label. 1 failed, 2 passed. | Vitest verified the label, active filter and role behavior. 3 passed.                                |
 | Navigation after leaving the editor during submission (2.5, 3.6) | Vitest coverage reproduced the late redirect. 1 failed, 723 passed.                           | Focused Vitest verified both leaving the editor and staying through submission. 2 passed.            |
+
+On 2026-12-05, the unavailable-product warning Red run failed both tests. The read-only banner displayed the removal instruction for one product and for multiple products. The Green run passed both cases and four existing editor tests that cover removal of unavailable products. After Refactor, 9 focused tests and the 19 Playwright order scenarios passed. The change record lists the failures that remain in untouched tests.
 
 After Refactor and before the review cleanup, all 3 focused seller-filter tests, 724 Vitest tests and 102 Chromium tests passed. See the [change record](../../../docs/changes/add-all-orders-for-managers.md) for the full-suite commands and the baseline comparison.

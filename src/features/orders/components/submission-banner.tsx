@@ -13,8 +13,6 @@ import {
   CREDIT_NOT_CHECKED,
   ORDER_WITHOUT_ITEMS,
   PRICES_NOT_CHECKED,
-  PRODUCT_UNAVAILABLE,
-  PRODUCTS_UNAVAILABLE,
   REMOVE,
   DO_NOT_CLOSE,
   RETRY,
@@ -29,6 +27,7 @@ import {
   removeProductLabel,
   submissionNotAllowedMessage,
   unavailableProductLabel,
+  unavailableProductsMessage,
 } from "../types/order-messages";
 import type { Order, SubmissionProblem } from "../types/orders";
 import { unavailableInOrder } from "../types/submission";
@@ -51,18 +50,19 @@ type SubmissionBannerProps = {
 
 type RemoveProps = Pick<SubmissionBannerProps, "onRemove" | "removeDisabled">;
 
-// The products the ERP no longer sells, each with a button to remove it.
 function UnavailableProductsBanner({
   products,
+  canSubmit,
   onRemove,
   removeDisabled = false,
-}: { products: { produto: string; descricao: string }[] } & RemoveProps) {
+}: {
+  products: { produto: string; descricao: string }[];
+  canSubmit: boolean;
+} & RemoveProps) {
   return (
     <Banner tone="error">
       <div className="flex flex-col gap-2">
-        <p>
-          {products.length === 1 ? PRODUCT_UNAVAILABLE : PRODUCTS_UNAVAILABLE}
-        </p>
+        <p>{unavailableProductsMessage(products.length, canSubmit)}</p>
         <ul className="flex flex-col gap-2 font-normal text-foreground">
           {products.map((product) => (
             <li
@@ -201,6 +201,7 @@ function RefusalBanner({
       return (
         <UnavailableProductsBanner
           products={unavailableInOrder(problem, order)}
+          canSubmit={onRetry !== undefined}
           onRemove={onRemove}
           removeDisabled={removeDisabled}
         />

@@ -173,7 +173,7 @@ GERENTE and FINANCEIRO SHALL have a "Todos os vendedores" option and SHALL use c
 
 ### Requirement: Order page
 
-`/pedidos/<id>` SHALL show "← Voltar", which goes back to the list with the filters and page the person came from, or to the profile of the order's client when the person did not come from the list. It SHALL show "Pedido #<numero>" with the order status as a status chip, "Nº no ERP: <numeroErp>" only when the order has one, and the line "<cliente> · <vendedor> · Montado no portal", where the client's company name links to the client's profile and the salesperson is the salesperson of the client's portfolio (the name, or the code when the name is missing). It SHALL show the success notice after a send, only once: reloading the page or coming back to it through the browser history MUST NOT show it again, and going to another order's page MUST NOT show it there. In `RASCUNHO` it SHALL show "Rascunho salvo.", and in `BLOQUEADO_POR_CREDITO` it SHALL show "Pedido barrado: crédito insuficiente.". VENDEDOR and GERENTE SHALL also see "Continuar montando" linking to `/pedidos/<id>/editar` in those two states. In `ERRO_DE_ENVIO` and `ENVIANDO`, the page SHALL follow the role-specific submission status requirements. FINANCEIRO SHALL see order details and history. The portal MUST omit order editing, sending, and resend actions for FINANCEIRO. After the header it SHALL show the order items and the status history. While the order loads it SHALL show "Carregando pedido…"; when the API does not find it, "Pedido não encontrado." with "← Voltar"; on any other failure, "Não foi possível carregar o pedido. Tente de novo." with "Tentar de novo".
+`/pedidos/<id>` SHALL show "← Voltar", which goes back to the list with the filters and page the person came from, or to the profile of the order's client when the person did not come from the list. It SHALL show "Pedido #<numero>" with the order status as a status chip, "Nº no ERP: <numeroErp>" only when the order has one, and the line "<cliente> · <vendedor> · Montado no portal", where the client's company name links to the client's profile and the salesperson is the salesperson of the client's portfolio (the name, or the code when the name is missing). It SHALL show the success notice after a send, only once: reloading the page or coming back to it through the browser history MUST NOT show it again, and going to another order's page MUST NOT show it there. In `RASCUNHO` it SHALL show "Rascunho salvo.", and in `BLOQUEADO_POR_CREDITO` it SHALL show "Pedido barrado: crédito insuficiente.". VENDEDOR and GERENTE SHALL also see "Continuar montando" linking to `/pedidos/<id>/editar` in those two states. In `ERRO_DE_ENVIO` and `ENVIANDO`, the page SHALL follow the role-specific submission status requirements. FINANCEIRO SHALL see order details and history. The portal MUST omit order editing, sending, and resend actions for FINANCEIRO. Any unavailable-product warning shown in read-only mode SHALL identify the affected products without removal or submission instructions. After the header it SHALL show the order items and the status history. While the order loads it SHALL show "Carregando pedido…"; when the API does not find it, "Pedido não encontrado." with "← Voltar"; on any other failure, "Não foi possível carregar o pedido. Tente de novo." with "Tentar de novo".
 
 #### Scenario: Sent order
 
@@ -244,6 +244,11 @@ GERENTE and FINANCEIRO SHALL have a "Todos os vendedores" option and SHALL use c
 
 - **WHEN** a finance user opens an order in RASCUNHO, BLOQUEADO_POR_CREDITO, or ERRO_DE_ENVIO
 - **THEN** the detail displays the order without an edit or submission action
+
+#### Scenario: Finance reads an unavailable-product warning
+
+- **WHEN** the read-only order detail displays a `PRODUTO_INDISPONIVEL` warning for one or more products still in the order
+- **THEN** it says "Produto indisponível no ERP." for one product or "Produtos indisponíveis no ERP." for multiple products and lists each product with its ERP code, without instructions or controls to remove products or send the order again
 
 ### Requirement: Order being sent
 

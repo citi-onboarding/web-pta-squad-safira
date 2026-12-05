@@ -895,7 +895,12 @@ describe("client orders in the profile page", () => {
     );
     renderAt(`/clientes/${exemplo.id}`, "FINANCEIRO");
 
-    expect(await screen.findByRole("link", { name: "#12" })).toHaveAttribute(
+    const orderLink = await screen.findByRole(
+      "link",
+      { name: "#12" },
+      { timeout: 3_000 },
+    );
+    expect(orderLink).toHaveAttribute(
       "href",
       `/pedidos/${customerOrder(12).id}`,
     );

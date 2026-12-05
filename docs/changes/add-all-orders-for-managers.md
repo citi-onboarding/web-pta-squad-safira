@@ -26,6 +26,7 @@ Finance write routes are denied before the menu grants access to order pages. Re
 - A selected code missing from a successful seller options response remains active and is labeled **(não consta nas opções)** until the user changes or clears it.
 - VENDEDOR sees **Meus pedidos** for their own portfolio. A seller parameter in a pasted address is ignored and the seller options endpoint is never called for that role.
 - FINANCEIRO can read orders from the list and the customer profile. Creation and edit routes show access denied, and the detail hides edit and resend actions. The submission error explains that the ERP did not confirm the order.
+- In read-only mode, an unavailable-product warning lists the affected products and their ERP codes without removal or resend instructions.
 - **Voltar** restores the originating list filters and page. An order opened directly returns to the customer profile.
 - **Salvar rascunho e sair** returns GERENTE and VENDEDOR to their orders list. A send that completes after they leave the editor updates the order and keeps them on the current page.
 
@@ -52,6 +53,19 @@ The full Vitest, coverage and Playwright counts below reflect the runs before th
 
 The baseline comparison used `pnpm exec vitest run src/app/routes/customer-pages.test.tsx src/features/orders/__tests__/order-editor.test.tsx -t 'keeps the field and the list together|refuses a 51st line' --pool=threads --maxWorkers=1` on 2026-12-04. Both revisions failed the customer list browser-back pagination case and the editor's 51st-line case.
 
+### Review follow-up on 2026-12-05
+
+The nine focused tests passed. They cover the read-only product warning in singular and plural, the editor's removal flow, navigation after submission, and the finance link on the customer profile. The full OpenSpec chain applied in a temporary copy using FRONT-06 commit `53a9f1b`.
+
+| Command                                                                                      | Result                                                                                                                                                                                               |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`                                                                          | Passed.                                                                                                                                                                                              |
+| `pnpm verify` with `VITEST_MAX_WORKERS=2`                                                    | TypeScript and ESLint passed. Vitest reported 724 passed and 2 failed. The customer typo-search and editor 51st-line cases failed.                                                                   |
+| `pnpm spec:validate` and `pnpm skills:check`                                                 | All 10 strict OpenSpec checks and the agent skills check passed when run separately.                                                                                                                 |
+| `pnpm build`                                                                                 | The Vite production build passed.                                                                                                                                                                    |
+| `pnpm test:coverage --pool=threads --maxWorkers=2 --reporter=dot --coverage.reportOnFailure` | 723 passed and 3 failed, with 98.50% line coverage and 94.85% branch coverage. The unchanged cases for typing before pagination, zero quantity in product search, and the editor's 51st line failed. |
+| `pnpm test:e2e e2e/orders.spec.ts`                                                           | All 19 Chromium order scenarios passed.                                                                                                                                                              |
+
 ## Related artifacts
 
 - [OpenSpec proposal](../../openspec/changes/add-all-orders-for-managers/proposal.md)
@@ -68,7 +82,7 @@ Sign in as a sales manager or finance user, open **Pedidos**, and choose a selle
 
 ## Implementation notes
 
-The affected route tests synchronize input changes and wait for the mocked HTTP and router updates. The editor regression waits for the completed submission after navigating away. The browser tests exercise typing, focus, and navigation.
+The affected route tests synchronize input changes and wait for the mocked HTTP and router updates. The editor marks itself as left in the layout-effect cleanup so the completed submission can update the cache without redirecting the user. The regression test waits for that cache update after navigating away. The browser tests exercise typing, focus, and navigation.
 
 The FRONT-17 delta replaces the former access and profile rules and updates the other affected requirements by name. The FRONT-05 and FRONT-06 docs stay as provided by the base branch. The FRONT-06 owner resolved both upstream heading conflicts and confirmed the read-only links for finance in the customer profile. The consolidated result uses the existing FRONT-17 delta.
 

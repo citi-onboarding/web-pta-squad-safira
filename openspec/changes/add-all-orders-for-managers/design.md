@@ -17,6 +17,8 @@ The active FRONT-04, FRONT-05 and FRONT-06 changes describe the behavior before 
 - Keep the seller code in the address and query key for the two all-portfolio roles. Separate assigned and all-portfolio list caches so a change in scope cannot reuse the other scope's list data. Ignore a manually supplied seller code for VENDEDOR because BACK-10 returns 403 when that role sends it. Reset pagination when the selection changes. After a successful options response, label a selected code missing from that response without clearing it. Preserving the code keeps shared links scoped to their original filter.
 - Preserve the existing navigation state and the customer profile fallback. FRONT-06 displayed order numbers as plain text for finance (`ab44db5`). The FRONT-17 customer delta links those numbers to the read-only order detail now that finance can open it. The existing writer roles retain creation, editing and submission. The FRONT-06 owner confirmed this navigation change during review.
 - The protected route waits for session data before rendering its children. The role guard and the order page share the session query, so the list starts with the resolved role.
+- Keep the unavailable-product list in the read-only detail and show removal instructions only when the user can submit the order.
+- Mark the editor as left in the `useLayoutEffect` cleanup as it unmounts. An in-flight send can then update the cached order without navigating away from the page the user opened. Saving a draft and exiting uses a separate navigation path.
 
 ## Risks / Trade-offs
 
