@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                     | Title                                                                          | Status      | Related ADRs |
 | ----------------------------- | ------------------------------------------------------------------------------ | ----------- | ------------ |
+| adjust-order-screen           | New order screen adjustments (FRONT-04)                                        | in-progress | ADR-002      |
 | add-new-order-screen          | New order screen (FRONT-04)                                                    | in-progress | —            |
 | update-design-tokens          | Visual proposal, charts and manager app in DESIGN.md, and the Home Screen icon | in-progress | —            |
 | add-customer-list-and-profile | Client list and client profile (FRONT-03)                                      | shipped     | —            |

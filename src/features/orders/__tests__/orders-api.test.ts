@@ -7,10 +7,10 @@ import { server } from "@/shared/testing/msw/server";
 import { getOrder } from "../api/get-order";
 import { openOrderDraft } from "../api/open-order-draft";
 import { saveOrderItems } from "../api/save-order-items";
-import { searchProducts } from "../api/search-products";
+import { getProductCatalog } from "../api/get-product-catalog";
 import {
   orderQueryOptions,
-  productSearchQueryOptions,
+  productCatalogQueryOptions,
 } from "../queries/orders-query";
 import {
   API_URL,
@@ -24,8 +24,8 @@ import {
   productPage,
 } from "./order-test-data";
 
-describe("searchProducts", () => {
-  it("asks for the first page with the term as typed", async () => {
+describe("getProductCatalog", () => {
+  it("asks for the first page without a search term", async () => {
     let asked: URLSearchParams | undefined;
     server.use(
       http.get(`${API_URL}/produtos`, ({ request }) => {
@@ -34,14 +34,11 @@ describe("searchProducts", () => {
       }),
     );
 
-    const page = await searchProducts(createTestClient(), "cabo flex");
+    const products = await getProductCatalog(createTestClient());
 
-    expect(asked?.get("busca")).toBe("cabo flex");
+    expect(asked?.has("busca")).toBe(false);
     expect(asked?.get("pagina")).toBe("1");
-    expect(page.itens.map((item) => item.codigoErp)).toEqual([
-      "P9001",
-      "P9002",
-    ]);
+    expect(products.map((item) => item.codigoErp)).toEqual(["P9001", "P9002"]);
   });
 
   it("refuses an answer outside the contract", async () => {
@@ -51,9 +48,9 @@ describe("searchProducts", () => {
       ),
     );
 
-    await expect(
-      searchProducts(createTestClient(), "cabo"),
-    ).rejects.toBeInstanceOf(ApiContractError);
+    await expect(getProductCatalog(createTestClient())).rejects.toBeInstanceOf(
+      ApiContractError,
+    );
   });
 });
 
@@ -174,19 +171,14 @@ describe("query options", () => {
     });
   });
 
-  it("keys the product search by term and skips an empty term", async () => {
+  it("caches a single catalog for all terms with the customer list stale time", async () => {
     server.use(
       http.get(`${API_URL}/produtos`, () => HttpResponse.json(productPage())),
     );
-    const options = productSearchQueryOptions(createTestClient(), "cabo");
+    const options = productCatalogQueryOptions(createTestClient());
 
-    expect(options.queryKey).toEqual(["orders", "products", "cabo"]);
-    expect(options.enabled).toBe(true);
-    expect(productSearchQueryOptions(createTestClient(), "  ").enabled).toBe(
-      false,
-    );
-    await expect(options.queryFn?.({} as never)).resolves.toMatchObject({
-      total: 2,
-    });
+    expect(options.queryKey).toEqual(["orders", "products"]);
+    expect(options.staleTime).toBe(60_000);
+    await expect(options.queryFn?.({} as never)).resolves.toHaveLength(2);
   });
 });

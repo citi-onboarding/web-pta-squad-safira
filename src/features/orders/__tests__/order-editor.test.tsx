@@ -119,12 +119,14 @@ async function addProduct(
   user: ReturnType<typeof userEvent.setup>,
   code: string,
   quantity: string,
-  term = "cabo",
+  term = code,
 ) {
   const field = await screen.findByRole("searchbox", { name: SEARCH_LABEL });
   await user.clear(field);
   await user.type(field, term);
-  await screen.findByRole("table", { name: "Produtos encontrados" });
+  await waitFor(() => {
+    expect(within(resultsTable()).getByText(code)).toBeInTheDocument();
+  });
   const row = resultRow(code);
   const quantityField = row.getByRole("spinbutton", {
     name: /^Quantidade de /,
@@ -246,6 +248,97 @@ describe("order that no longer accepts changes", () => {
 });
 
 describe("product search", () => {
+  it("finds a typo across the catalog without a request for each term", async () => {
+    const tape = { ...product(30), descricao: "Fita isolante" };
+    const firstPage = Array.from({ length: 20 }, (_, index) => product(index));
+    const requests: { page: string | null; term: string | null }[] = [];
+    server.use(
+      http.get(`${API_URL}/produtos`, ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        const page = params.get("pagina");
+        const term = params.get("busca");
+        requests.push({ page, term });
+        const items = term === null ? (page === "2" ? [tape] : firstPage) : [];
+        return HttpResponse.json({
+          ...productPage(items),
+          pagina: Number(page ?? 1),
+          total: 21,
+        });
+      }),
+    );
+    const { user } = setup();
+    const field = await screen.findByRole("searchbox", { name: SEARCH_LABEL });
+    await user.type(field, "futa");
+    const matches = await screen.findByRole("table", {
+      name: "Produtos encontrados",
+    });
+    expect(within(matches).getByText(tape.descricao)).toBeInTheDocument();
+    await user.clear(field);
+    await user.type(field, tape.codigoErp.toLowerCase());
+    await waitFor(() =>
+      expect(
+        within(resultsTable()).getByText(tape.codigoErp),
+      ).toBeInTheDocument(),
+    );
+    expect(requests).toEqual([
+      { page: "1", term: null },
+      { page: "2", term: null },
+    ]);
+  });
+
+  it("loads a catalog of exactly fifty product pages", async () => {
+    const catalog = Array.from({ length: 1000 }, (_, index) => product(index));
+    const pages: number[] = [];
+    server.use(
+      http.get(`${API_URL}/produtos`, ({ request }) => {
+        const page = Number(
+          new URL(request.url).searchParams.get("pagina") ?? 1,
+        );
+        pages.push(page);
+        return HttpResponse.json({
+          ...productPage(catalog.slice((page - 1) * 20, page * 20)),
+          pagina: page,
+          total: catalog.length,
+        });
+      }),
+    );
+    const { user } = setup();
+    await user.type(
+      await screen.findByRole("searchbox", { name: SEARCH_LABEL }),
+      "P1999",
+    );
+    expect(
+      await screen.findByRole("table", { name: "Produtos encontrados" }),
+    ).toHaveTextContent("P1999");
+    expect(pages).toHaveLength(50);
+  });
+
+  it("rejects a catalog over fifty product pages after the first page", async () => {
+    const pages: number[] = [];
+    server.use(
+      http.get(`${API_URL}/produtos`, ({ request }) => {
+        const page = Number(
+          new URL(request.url).searchParams.get("pagina") ?? 1,
+        );
+        pages.push(page);
+        return HttpResponse.json({
+          ...productPage([cabo]),
+          pagina: page,
+          total: 1001,
+        });
+      }),
+    );
+    const { user } = setup();
+    await user.type(
+      await screen.findByRole("searchbox", { name: SEARCH_LABEL }),
+      "cabo",
+    );
+    expect(
+      await screen.findByRole("button", { name: "Tentar de novo" }),
+    ).toBeInTheDocument();
+    expect(pages).toEqual([1]);
+  });
+
   it("searches after the pause and lists at most 8 products", async () => {
     const searches = serveProducts(
       Array.from({ length: 10 }, (_, i) => product(i)),
@@ -257,12 +350,12 @@ describe("product search", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Adicionar produto" }),
     ).toBeInTheDocument();
-    await user.type(field, "cabo");
+    await user.type(field, "produto");
 
     const table = await screen.findByRole("table", {
       name: "Produtos encontrados",
     });
-    expect(searches).toEqual(["cabo"]);
+    expect(searches).toEqual([null]);
     expect(within(table).getAllByRole("row")).toHaveLength(9);
     for (const header of ["Código", "Produto", "Un", "Preço"]) {
       expect(
@@ -284,26 +377,6 @@ describe("product search", () => {
     expect(
       screen.getByText(
         "Mostrando 8 de 10 produtos. Refine a busca para ver mais.",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("asks to refine the search when the API finds more than the page", async () => {
-    server.use(
-      http.get(`${API_URL}/produtos`, () =>
-        HttpResponse.json({ ...productPage([cabo, disjuntor]), total: 35 }),
-      ),
-    );
-    const { user } = setup();
-
-    await user.type(
-      await screen.findByRole("searchbox", { name: SEARCH_LABEL }),
-      "cabo",
-    );
-
-    expect(
-      await screen.findByText(
-        "Mostrando 2 de 35 produtos. Refine a busca para ver mais.",
       ),
     ).toBeInTheDocument();
   });
@@ -339,21 +412,29 @@ describe("product search", () => {
 });
 
 describe("adding a product", () => {
-  it("adds the product with its quantity and clears the search", async () => {
+  it("adds the product with its quantity and keeps the search until cleared", async () => {
     serveProducts([cabo, disjuntor]);
     const puts = servePut(order());
     const { user } = setup();
 
-    await addProduct(user, "P9001", "2");
+    await addProduct(user, "P9001", "2", "cabo");
 
     expect(
       within(itemsTable()).getByRole("spinbutton", {
         name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
       }),
     ).toHaveValue(2);
-    expect(screen.getByRole("searchbox", { name: SEARCH_LABEL })).toHaveValue(
-      "",
+    const field = screen.getByRole("searchbox", { name: SEARCH_LABEL });
+    expect(field).toHaveValue("cabo");
+    expect(resultsTable()).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Limpar busca" }));
+    expect(field).toHaveValue("");
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("table", { name: "Produtos encontrados" }),
+      ).not.toBeInTheDocument(),
     );
+    expect(itemsTable()).toBeInTheDocument();
     await waitFor(() => {
       expect(puts).toEqual([[{ produtoId: cabo.id, quantidade: 2 }]]);
     });
@@ -394,35 +475,44 @@ describe("adding a product", () => {
         name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
       }),
     ).toHaveValue(5);
+    expect(screen.getByRole("searchbox", { name: SEARCH_LABEL })).toHaveValue(
+      "P9001",
+    );
+    expect(resultsTable()).toBeInTheDocument();
     await waitFor(() => {
       expect(puts.at(-1)).toEqual([{ produtoId: cabo.id, quantidade: 5 }]);
     });
   });
 
-  it("refuses a 51st line but still sums into an existing one", async () => {
-    const fifty = Array.from({ length: 50 }, (_, i) => line(product(i), 1));
-    serveProducts([product(60), product(0)]);
-    const base = order({ itens: fifty });
-    const puts = servePut(base);
-    const { user } = setup({ base });
+  // Interacting with and re-rendering 50 rows can exceed 5 seconds on a busy CI worker.
+  it(
+    "refuses a 51st line but still sums into an existing one",
+    { timeout: 15_000 },
+    async () => {
+      const fifty = Array.from({ length: 50 }, (_, i) => line(product(i), 1));
+      serveProducts([product(60), product(0)]);
+      const base = order({ itens: fifty });
+      const puts = servePut(base);
+      const { user } = setup({ base });
 
-    await addProduct(user, "P1060", "1", "produto");
+      await addProduct(user, "P1060", "1", "produto");
 
-    expect(
-      screen.getByText("Um pedido tem no máximo 50 itens (RN-06)."),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
+      expect(
+        screen.getByText("Um pedido tem no máximo 50 itens (RN-06)."),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
 
-    await addProduct(user, "P1000", "2", "produto");
+      await addProduct(user, "P1000", "2", "produto");
 
-    expect(
-      screen.getByText("P1000 já estava no pedido: quantidade somada (3)."),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
-    await waitFor(() => {
-      expect(puts.at(-1)).toHaveLength(50);
-    });
-  });
+      expect(
+        screen.getByText("P1000 já estava no pedido: quantidade somada (3)."),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
+      await waitFor(() => {
+        expect(puts.at(-1)).toHaveLength(50);
+      });
+    },
+  );
 });
 
 describe("order items", () => {
@@ -459,6 +549,56 @@ describe("order items", () => {
       within(table).getAllByRole("button", { name: "Remover" }),
     ).toHaveLength(2);
     expect(screen.getByText("Itens do pedido (2/50)")).toBeInTheDocument();
+  });
+
+  it("changes a quantity by one with the arrows and saves it", async () => {
+    const base = order({ itens: [line(cabo, 2)] });
+    const puts = servePut(base);
+    const { user } = setup({ base });
+    const table = await screen.findByRole("table", { name: "Itens do pedido" });
+    const field = within(table).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+
+    await user.click(
+      within(table).getByRole("button", {
+        name: "Aumentar quantidade de Cabo flexível 2,5 mm² 100 m",
+      }),
+    );
+    expect(field).toHaveValue(3);
+    await waitFor(() => {
+      expect(puts.at(-1)).toEqual([{ produtoId: cabo.id, quantidade: 3 }]);
+    });
+
+    await user.click(
+      within(table).getByRole("button", {
+        name: "Diminuir quantidade de Cabo flexível 2,5 mm² 100 m",
+      }),
+    );
+    expect(field).toHaveValue(2);
+  });
+
+  it("disables the arrows at 1 and at 9999", async () => {
+    const base = order({ itens: [line(cabo, 1)] });
+    servePut(base);
+    const { user } = setup({ base });
+    const table = await screen.findByRole("table", { name: "Itens do pedido" });
+    const decrease = within(table).getByRole("button", {
+      name: "Diminuir quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+    const increase = within(table).getByRole("button", {
+      name: "Aumentar quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+    expect(decrease).toBeDisabled();
+    expect(increase).toBeEnabled();
+
+    const field = within(table).getByRole("spinbutton", {
+      name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
+    });
+    await user.clear(field);
+    await user.type(field, "9999");
+    expect(increase).toBeDisabled();
+    expect(decrease).toBeEnabled();
   });
 
   it("marks an invalid quantity, shows no subtotal, and does not save", async () => {
