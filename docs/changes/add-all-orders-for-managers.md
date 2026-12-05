@@ -35,7 +35,9 @@ The backend remains responsible for deciding which orders each role can access. 
 
 ## Validations executed
 
-The focused regressions reproduced the misleading finance alert, the undersized retry target, focus loss, and the missing seller label. The full suites also exposed a timing-sensitive product search test and a late redirect after leaving the order editor. The final runs include the corrections and passed.
+The focused regressions reproduced the misleading finance alert, the undersized retry target, focus loss, and the missing seller label. The coverage run also reproduced a late redirect after leaving the order editor. The task checklist records the Red and Green run counts.
+
+The full Vitest, coverage and Playwright counts below reflect the runs before the review cleanup that restored inherited search tests. A focused repeat after the cleanup passed the finance profile link case and failed two inherited cases. The same cases failed in a temporary checkout of FRONT-06 commit `e133078`.
 
 | Command or check                                                                             | Result                                                                                                                                                                                             |
 | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -47,6 +49,8 @@ The focused regressions reproduced the misleading finance alert, the undersized 
 | `pnpm build`                                                                                 | The Vite production build completed. Vite emitted the existing advisory for a minified chunk over 500 kB.                                                                                          |
 | `pnpm test:coverage --pool=threads --maxWorkers=3 --reporter=dot --coverage.reportOnFailure` | 724 tests passed in 72 files with 98.49% line and 94.93% branch coverage. The configured thresholds passed.                                                                                        |
 | `pnpm test:e2e`                                                                              | 102 Chromium tests passed. The suite checks the role flows with axe on desktop and at 390 px in both themes, including keyboard focus during seller option recovery.                               |
+
+The baseline comparison used `pnpm exec vitest run src/app/routes/customer-pages.test.tsx src/features/orders/__tests__/order-editor.test.tsx -t 'keeps the field and the list together|refuses a 51st line' --pool=threads --maxWorkers=1` on 2026-12-04. Both revisions failed the customer list browser-back pagination case and the editor's 51st-line case.
 
 ## Related artifacts
 

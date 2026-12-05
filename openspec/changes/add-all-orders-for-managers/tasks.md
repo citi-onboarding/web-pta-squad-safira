@@ -25,15 +25,16 @@
 ## 4. Refactor
 
 - [x] 4.1 Review route boundaries, query keys and responsive states, then rerun the affected tests.
-- [x] 4.2 Verify the filtered page 2 round trip and make the product search test independent of typing speed.
+- [x] 4.2 Verify that returning from the order page restores page 2 and the seller filter.
 
 ## 5. Consolidation
 
-- [x] 5.1 Rerun the documented local gates and strict OpenSpec validation. The final runs passed 724 Vitest tests and 102 Playwright tests. See the [change record](../../../docs/changes/add-all-orders-for-managers.md) for commands and coverage.
+- [x] 5.1 Record the local gates and strict OpenSpec validation from before the review cleanup. Those runs passed 724 Vitest tests and 102 Playwright tests. See the [change record](../../../docs/changes/add-all-orders-for-managers.md) for the run history.
 - [x] 5.2 Review the diff against the task and write the change summary.
 - [ ] 5.3 Verify the three role flows in the integrated environment after FRONT-06 and BACK-10 reach `develop`.
 - [x] 5.4 Verify finance permissions, client profile links, seller filtering, and manager draft exit by applying the deltas with heading adjustments in a temporary copy.
 - [ ] 5.5 Verify consolidation from the branch specs after the owners of FRONT-05 and FRONT-06 reconcile the overlapping headings documented in the [design](design.md).
+- [ ] 5.6 Confirm a clean full suite after resolving the failures reproduced on the FRONT-06 base in customer pagination and the editor's 50-item limit.
 
 ## 6. Verification evidence
 
@@ -47,4 +48,4 @@ The runs below were recorded on 2026-12-04. Counts for the initial feature runs 
 | Seller code missing from the options (2.4, 3.5)                  | Vitest found that the active seller code lacked the missing-option label. 1 failed, 2 passed. | Vitest verified the label, active filter and role behavior. 3 passed.                                |
 | Navigation after leaving the editor during submission (2.5, 3.6) | Vitest coverage reproduced the late redirect. 1 failed, 723 passed.                           | Focused Vitest verified both leaving the editor and staying through submission. 2 passed.            |
 
-After Refactor, all 3 focused seller-filter tests, 724 Vitest tests and 102 Chromium tests passed. See the [change record](../../../docs/changes/add-all-orders-for-managers.md) for the full-suite commands.
+After Refactor and before the review cleanup, all 3 focused seller-filter tests, 724 Vitest tests and 102 Chromium tests passed. See the [change record](../../../docs/changes/add-all-orders-for-managers.md) for the full-suite commands and the baseline comparison.

@@ -1,12 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -344,11 +337,7 @@ describe("client list in pages", () => {
   async function onPage(page: number) {
     expect(
       await within(
-        await screen.findByRole(
-          "navigation",
-          { name: "Paginação" },
-          { timeout: 3_000 },
-        ),
+        await screen.findByRole("navigation", { name: "Paginação" }),
       ).findByRole("link", { name: `Página ${String(page)}`, current: "page" }),
     ).toBeInTheDocument();
   }
@@ -446,11 +435,11 @@ describe("client list in pages", () => {
     const { router } = renderAt("/clientes?pagina=3", "GERENTE");
     await onPage(3);
 
-    fireEvent.change(
+    await userEvent.setup().type(
       screen.getByRole("searchbox", {
         name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
       }),
-      { target: { value: "constru" } },
+      "constru",
     );
 
     await waitFor(() => {
@@ -464,19 +453,16 @@ describe("client list in pages", () => {
     renderAt("/clientes", "GERENTE");
     await onPage(1);
 
-    fireEvent.change(
+    await userEvent.setup().type(
       screen.getByRole("searchbox", {
         name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
       }),
-      { target: { value: "comercal jacana" } },
+      "comercal jacana",
     );
 
-    await waitFor(
-      () => {
-        expect(rowNames()[0]).toBe("Comercial Jaçanã Ltda");
-      },
-      { timeout: 3_000 },
-    );
+    await waitFor(() => {
+      expect(rowNames()[0]).toBe("Comercial Jaçanã Ltda");
+    });
     expect([...pagesAsked].sort()).toEqual(["1", "2", "3"]);
   });
 
@@ -535,13 +521,10 @@ describe("client list in pages", () => {
     });
     const user = userEvent.setup();
 
-    fireEvent.change(field, { target: { value: "constru" } });
-    await waitFor(
-      () => {
-        expect(router.state.location.search).toBe("?busca=constru");
-      },
-      { timeout: 3_000 },
-    );
+    await user.type(field, "constru");
+    await waitFor(() => {
+      expect(router.state.location.search).toBe("?busca=constru");
+    });
     await user.click(
       within(pagination()).getByRole("link", { name: "Próxima" }),
     );
@@ -549,13 +532,11 @@ describe("client list in pages", () => {
     const fieldOnPage2 = screen.getByRole("searchbox", {
       name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
     });
-    fireEvent.change(fieldOnPage2, { target: { value: "comercial" } });
-    await waitFor(
-      () => {
-        expect(router.state.location.search).toBe("?busca=comercial");
-      },
-      { timeout: 3_000 },
-    );
+    await user.clear(fieldOnPage2);
+    await user.type(fieldOnPage2, "comercial");
+    await waitFor(() => {
+      expect(router.state.location.search).toBe("?busca=comercial");
+    });
 
     await act(() => router.navigate(-1));
 
@@ -577,15 +558,17 @@ describe("client list in pages", () => {
     servePortfolio();
     const { router } = renderAt("/clientes", "GERENTE");
     await onPage(1);
-    const next = within(pagination()).getByRole("link", { name: "Próxima" });
+    const user = userEvent.setup();
 
-    fireEvent.change(
+    await user.type(
       screen.getByRole("searchbox", {
         name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
       }),
-      { target: { value: "serrano" } },
+      "serrano",
     );
-    fireEvent.click(next);
+    await user.click(
+      within(pagination()).getByRole("link", { name: "Próxima" }),
+    );
 
     await waitFor(() => {
       expect(router.state.location.search).toBe("?busca=serrano");
