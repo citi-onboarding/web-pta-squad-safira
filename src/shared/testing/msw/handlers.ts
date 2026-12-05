@@ -23,9 +23,16 @@ export const handlers: HttpHandler[] = [
   http.get("*/produtos", () =>
     HttpResponse.json({ itens: [], total: 0, pagina: 1, tamanhoPagina: 20 }),
   ),
+  // GET /pedidos (BACK-10): no order yet.
+  http.get("*/pedidos", () =>
+    HttpResponse.json({ itens: [], total: 0, pagina: 1, tamanhoPagina: 25 }),
+  ),
   // POST /pedidos, GET /pedidos/:id, PUT /pedidos/:id/itens (BACK-06): not
   // found, until a test gives the order it needs.
   http.post("*/pedidos", () => notFound()),
   http.get("*/pedidos/:id", () => notFound()),
   http.put("*/pedidos/:id/itens", () => notFound()),
+  // POST /pedidos/:id/enviar (BACK-08): not found, until a test gives the
+  // answer it needs.
+  http.post("*/pedidos/:id/enviar", () => notFound()),
 ];

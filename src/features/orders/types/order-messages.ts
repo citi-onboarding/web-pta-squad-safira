@@ -64,3 +64,135 @@ export function unknownProductMessage(code: string): string {
 export function savedAtMessage(numero: number, time: string): string {
   return `Rascunho #${String(numero)} salvo automaticamente às ${time}`;
 }
+
+// FRONT-05: sending the order to the ERP (BACK-08).
+export const SEND_TO_ERP = "Enviar ao ERP";
+export const SENDING = "Enviando ao ERP…";
+export const DO_NOT_CLOSE =
+  "Não feche nem recarregue: o envio continua e não cria pedido em dobro.";
+export const SENDING_TOO_LONG = "O envio está demorando.";
+export const RETRY = "Tentar de novo";
+export const SEND_FAILED = "Não foi possível enviar o pedido. Tente de novo.";
+export const SEND_UNCONFIRMED =
+  "Não foi possível confirmar o envio agora. “Tentar de novo” confere no ERP antes de enviar e não duplica.";
+export const SENDING_SHORT = "Enviando…";
+export const SEND_SHORT = "Enviar";
+export const ORDER_PAGE_TITLE = "Pedido";
+export const AVAILABLE_LIMIT = "Limite disponível";
+export const ORDER_TOTAL = "Total do pedido";
+export const EXCESS = "Passou";
+export const PRICES_TABLE_CAPTION = "Preços que mudaram";
+export const PRODUCT = "Produto";
+export const PRICE_BEFORE = "Antes";
+export const PRICE_NOW = "Agora";
+export const PREVIOUS_TOTAL = "Total anterior";
+export const NEW_TOTAL = "Novo total";
+
+export function orderPageTitle(numero: number): string {
+  return `Pedido #${String(numero)}`;
+}
+export const CREDIT_BARRED = "Pedido barrado: crédito insuficiente.";
+export const CLIENT_NOT_IN_ERP =
+  "Cliente não encontrado no ERP: não pode receber pedido novo.";
+export const PRICES_NOT_CHECKED =
+  "Não foi possível conferir os preços no ERP agora. Tente de novo em instantes.";
+export const PRODUCT_UNAVAILABLE =
+  "Produto indisponível no ERP. Remova o item para enviar o pedido.";
+export const PRODUCTS_UNAVAILABLE =
+  "Produtos indisponíveis no ERP. Remova os itens para enviar o pedido.";
+export const ORDER_WITHOUT_ITEMS =
+  "O pedido está sem itens. Adicione pelo menos um item para enviar.";
+
+export function unavailableProductLabel(
+  descricao: string,
+  produto: string,
+): string {
+  return `${descricao} (${produto})`;
+}
+
+export const REMOVE = "Remover";
+
+export function removeProductLabel(descricao: string): string {
+  return `Remover ${descricao}`;
+}
+
+// The statuses of ENVIO_NAO_PERMITIDO, named as their chips name them.
+const NOT_ALLOWED_STATUS = {
+  AGUARDANDO_FINANCEIRO: "Aguardando financeiro",
+  APROVADO: "Aprovado",
+  RECUSADO: "Recusado",
+} as const;
+
+export function submissionNotAllowedMessage(
+  status: keyof typeof NOT_ALLOWED_STATUS,
+): string {
+  return `Este pedido não pode ser enviado por aqui: está “${NOT_ALLOWED_STATUS[status]}”.`;
+}
+export const CREDIT_NOT_CHECKED =
+  "Não foi possível conferir o crédito agora. Tente de novo em instantes.";
+export const SEND_ERROR =
+  "Erro de envio. O ERP não confirmou o pedido. Use “Tentar de novo” em instantes.";
+export const RETRY_DOES_NOT_DUPLICATE =
+  "Tentar de novo confere no ERP antes de enviar e usa a mesma chave: não duplica.";
+export const SEND_LOCKED_AFTER_ERROR =
+  "Use “Tentar de novo” para reenviar o pedido.";
+export const PRICES_CHANGED_TITLE = "Preços mudaram no ERP";
+export const BACK_TO_ORDER = "Voltar ao pedido";
+export const CONFIRM_PRICES = "Confirmar novos preços e enviar";
+export const UNBILLED_ORDERS = "Pedidos enviados não faturados";
+export const VIEW_ORDER = "Ver pedido";
+export const KEEP_BUILDING = "Continuar montando";
+
+export function erpRefusedMessage(motivo: string): string {
+  return `O ERP recusou o pedido. Motivo: ${motivo}. Ajuste o item e envie de novo.`;
+}
+
+export const CONFIRMED_TOTAL_OUT_OF_DATE =
+  "O total do pedido mudou desde a sua confirmação. Confira o novo total antes de enviar.";
+
+// No item means no price changed, only the confirmed total is out of date.
+export function pricesChangedMessage(count: number): string {
+  if (count === 0) {
+    return CONFIRMED_TOTAL_OUT_OF_DATE;
+  }
+  const items = count === 1 ? "1 item" : `${String(count)} itens`;
+  return `Desde que o pedido foi montado, o preço de tabela de ${items} mudou. Confira antes de enviar.`;
+}
+
+export function sentNotice(numeroErp: string | null): string {
+  return `Pedido enviado ao ERP: nº ${numeroErp ?? "—"}`;
+}
+
+// The order list (FRONT-06). The text differs from the prototype ("que você
+// criou"): the salesperson also sees the orders the sales manager created for
+// her portfolio (RN-08). "Nenhum pedido ainda.", "Carregando pedidos…" and
+// the load failure are not in the card (decided by the developer on
+// 2026-12-04).
+export const MY_ORDERS_TITLE = "Meus pedidos";
+export const MY_ORDERS_TEXT =
+  "Os pedidos dos seus clientes, do mais recente para o mais antigo.";
+export const ORDERS_CAPTION = "Pedidos";
+export const FILTER_BY_CLIENT = "Filtrar por cliente";
+export const FILTER_BY_STATUS = "Filtrar por status";
+export const EVERY_STATUS = "Todos os status";
+export const LOADING_ORDERS = "Carregando pedidos…";
+export const ORDERS_LOAD_FAILED =
+  "Não foi possível carregar os pedidos. Tente de novo.";
+export const NO_ORDER_WITH_FILTERS = "Nenhum pedido com esses filtros.";
+export const NO_ORDER_YET = "Nenhum pedido ainda.";
+export const NO_ERP_NUMBER = "—";
+
+// The order page (FRONT-06): the card's "Nº no ERP: <numero>" with a colon,
+// the line under the title, the banners by status, the items, and the history.
+// "Nenhum item no pedido." is not in the card (decided by the developer on
+// 2026-12-04).
+export function erpNumberLine(numeroErp: string): string {
+  return `Nº no ERP: ${numeroErp}`;
+}
+export const BUILT_IN_PORTAL = "Montado no portal";
+export const DRAFT_SAVED = "Rascunho salvo.";
+export const ITEMS = "Itens";
+export const NO_ORDER_ITEMS = "Nenhum item no pedido.";
+export const TOTAL = "Total";
+export const STATUS_HISTORY = "Histórico de status";
+export const FROM_STATUS = "de";

@@ -5,6 +5,7 @@ import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
 import { server } from "@/shared/testing/msw/server";
 
 import { getCustomer } from "../api/get-customer";
+import { getCustomerOrders } from "../api/get-customer-orders";
 import {
   getCustomerPortfolio,
   MAX_PORTFOLIO_PAGES,
@@ -20,6 +21,8 @@ import {
   acimaDoLimite,
   API_URL,
   createTestClient,
+  customerOrder,
+  customerOrderPage,
   customerProfile,
   exemplo,
 } from "./customer-test-data";
@@ -264,5 +267,48 @@ describe("customer query options", () => {
     expect(
       customerQueryOptions(createTestClient(), exemplo.id).queryKey,
     ).toEqual(["customers", "detail", exemplo.id]);
+  });
+});
+
+// FRONT-06: GET /pedidos?clienteId= (BACK-10, PR #41, commit e244b39).
+describe("getCustomerOrders", () => {
+  it("asks for the client's orders with clienteId only and reads the page", async () => {
+    const asked: string[] = [];
+    const page = customerOrderPage([customerOrder(12)], 7);
+    server.use(
+      http.get(`${API_URL}/pedidos`, ({ request }) => {
+        asked.push(new URL(request.url).search);
+        return HttpResponse.json(page);
+      }),
+    );
+
+    await expect(
+      getCustomerOrders(createTestClient(), exemplo.id),
+    ).resolves.toEqual(page);
+    expect(asked).toEqual([`?clienteId=${exemplo.id}`]);
+  });
+
+  it("treats a client outside the portfolio as a client without orders", async () => {
+    server.use(
+      http.get(`${API_URL}/pedidos`, () =>
+        HttpResponse.json(customerOrderPage([])),
+      ),
+    );
+
+    await expect(
+      getCustomerOrders(createTestClient(), exemplo.id),
+    ).resolves.toEqual(customerOrderPage([]));
+  });
+
+  it("rejects an answer outside the contract", async () => {
+    server.use(
+      http.get(`${API_URL}/pedidos`, () =>
+        HttpResponse.json({ itens: [{ numero: "12" }] }),
+      ),
+    );
+
+    await expect(
+      getCustomerOrders(createTestClient(), exemplo.id),
+    ).rejects.toBeInstanceOf(ApiContractError);
   });
 });

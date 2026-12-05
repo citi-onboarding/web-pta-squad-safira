@@ -1,17 +1,25 @@
 import { Button } from "@/shared/components/ui/button";
 import { formatMoney } from "@/shared/lib/format-money";
 
+import { SEND_SHORT, SENDING_SHORT } from "../types/order-messages";
 import type { Order } from "../types/orders";
 
 type OrderPhoneBarProps = {
   order: Order;
   canSend: boolean;
   onSend: () => void;
+  // The order is being sent: the button says so.
+  sending?: boolean;
 };
 
 // The prototype's bottom bar on the phone: the total, the available limit
 // (not the amount after the order), and "Enviar".
-export function OrderPhoneBar({ order, canSend, onSend }: OrderPhoneBarProps) {
+export function OrderPhoneBar({
+  order,
+  canSend,
+  onSend,
+  sending = false,
+}: OrderPhoneBarProps) {
   return (
     <section
       aria-label="Total e envio"
@@ -25,8 +33,8 @@ export function OrderPhoneBar({ order, canSend, onSend }: OrderPhoneBarProps) {
           {`Disponível ${formatMoney(order.credito.limiteDisponivelCentavos)}`}
         </span>
       </p>
-      <Button disabled={!canSend} onClick={onSend}>
-        Enviar
+      <Button disabled={!canSend} loading={sending} onClick={onSend}>
+        {sending ? SENDING_SHORT : SEND_SHORT}
       </Button>
     </section>
   );

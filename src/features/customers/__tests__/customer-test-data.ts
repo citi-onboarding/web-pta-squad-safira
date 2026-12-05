@@ -2,6 +2,8 @@ import { createApiClient } from "@/shared/lib/api/create-client";
 
 import type {
   CustomerListItem,
+  CustomerOrder,
+  CustomerOrderPage,
   CustomerPage,
   CustomerProfile,
 } from "../types/customer";
@@ -66,6 +68,7 @@ export function customerProfile(
       limiteCreditoCentavos: 2_000_000,
       emAbertoCentavos: 500_000,
       vencidoCentavos: 300_000,
+      pedidosNaoFaturadosCentavos: 0,
       limiteDisponivelCentavos: 1_200_000,
     },
     titulosVencidos: [
@@ -85,4 +88,28 @@ export function customerProfile(
     },
     ...overrides,
   };
+}
+
+// An order of the client in the portal (GET /pedidos?clienteId=, BACK-10 PR
+// #41, commit e244b39): order `numero`, sent on 02/12/2026 14:10 in Recife.
+export function customerOrder(
+  numero: number,
+  overrides: Partial<CustomerOrder> = {},
+): CustomerOrder {
+  return {
+    id: `5c3d2e1f-0a9b-4c8d-8e7f-${String(numero).padStart(12, "0")}`,
+    numero,
+    criadoEm: "2026-12-02T17:10:00.000Z",
+    status: "ENVIADO_AO_ERP",
+    totalCentavos: 1_234_560,
+    ...overrides,
+  };
+}
+
+// The first page of the client's orders, of 25 as the contract says.
+export function customerOrderPage(
+  itens: CustomerOrder[],
+  total = itens.length,
+): CustomerOrderPage {
+  return { itens, total, pagina: 1, tamanhoPagina: 25 };
 }
