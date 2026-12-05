@@ -1,6 +1,6 @@
-import { X } from "lucide-react";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { useId } from "react";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/ui/data-table";
@@ -11,8 +11,10 @@ import { Input } from "@/shared/components/ui/input";
 import { formatMoney } from "@/shared/lib/format-money";
 
 import {
+  MAX_LINE_QUANTITY,
   MAX_LINES,
   isValidLineQuantity,
+  isValidQuantity,
   lineQuantityError,
 } from "../types/order-lines";
 import type { EditableLine } from "../types/order-lines";
@@ -29,6 +31,32 @@ type OrderItemsTableProps = {
   onRemove: (produtoId: string) => void;
 };
 
+// Phones never show the browser's number arrows, so the field draws its own.
+// Typing stays the main way to set a quantity: each arrow is half the field.
+function StepButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex flex-1 cursor-pointer items-center justify-center rounded-tile text-muted hover:text-foreground disabled:cursor-not-allowed disabled:text-disabled-fg"
+    >
+      {children}
+    </button>
+  );
+}
+
 function QuantityCell({
   line,
   onChange,
@@ -39,23 +67,50 @@ function QuantityCell({
   const messageId = useId();
   const error = lineQuantityError(line.quantidade);
   const valid = error === null;
+  // The arrows step from a whole number; from anything else they start at 1.
+  const current = isValidQuantity(line.quantidade)
+    ? Number(line.quantidade)
+    : null;
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <Input
-        type="number"
-        min={1}
-        step={1}
-        inputMode="numeric"
-        aria-label={`Quantidade de ${line.descricao}`}
-        aria-invalid={!valid || undefined}
-        aria-describedby={valid ? undefined : messageId}
-        value={line.quantidade}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-        className="w-24 text-right tabular-nums"
-      />
+      <div className="relative w-24">
+        <Input
+          type="number"
+          min={1}
+          max={MAX_LINE_QUANTITY}
+          step={1}
+          inputMode="numeric"
+          aria-label={`Quantidade de ${line.descricao}`}
+          aria-invalid={!valid || undefined}
+          aria-describedby={valid ? undefined : messageId}
+          value={line.quantidade}
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+          className="[appearance:textfield] pr-8 text-right tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        />
+        <div className="absolute inset-y-px right-px flex w-7 flex-col">
+          <StepButton
+            label={`Aumentar quantidade de ${line.descricao}`}
+            disabled={current !== null && current >= MAX_LINE_QUANTITY}
+            onClick={() => {
+              onChange(String(current === null ? 1 : current + 1));
+            }}
+          >
+            <ChevronUp aria-hidden="true" className="size-4" />
+          </StepButton>
+          <StepButton
+            label={`Diminuir quantidade de ${line.descricao}`}
+            disabled={current === null || current <= 1}
+            onClick={() => {
+              onChange(String(current === null ? 1 : current - 1));
+            }}
+          >
+            <ChevronDown aria-hidden="true" className="size-4" />
+          </StepButton>
+        </div>
+      </div>
       {valid ? null : <FieldMessage id={messageId}>{error}</FieldMessage>}
     </div>
   );
@@ -90,6 +145,7 @@ export function OrderItemsTable({
       key: "preco",
       header: "Preço de tabela",
       align: "end",
+      mobileDividerBefore: true,
       cell: (line) =>
         formatMoney(
           savedItems.get(line.produtoId)?.precoUnitarioCentavos ??
@@ -113,6 +169,7 @@ export function OrderItemsTable({
       key: "subtotal",
       header: "Subtotal",
       align: "end",
+      mobileDividerBefore: true,
       cell: (line) => subtotalOf(line, savedItems.get(line.produtoId)),
     },
     {

@@ -18,6 +18,8 @@ export type DataTableColumn<Row> = {
   // Money and other numbers go to the right.
   align?: "start" | "end";
   cell: (row: Row) => ReactNode;
+  // Draws a line above this label and value in the phone card.
+  mobileDividerBefore?: boolean;
 };
 
 type DataTableProps<Row> = {
@@ -98,7 +100,14 @@ export function DataTable<Row>({
               )}
             >
               {mobileColumns.map(({ column, inlineAction }) => (
-                <div key={column.key} className="contents">
+                <div
+                  key={column.key}
+                  data-divider={column.mobileDividerBefore === true}
+                  className={cn(
+                    "col-span-2 grid grid-cols-subgrid items-baseline",
+                    column.mobileDividerBefore && "mt-1 border-t pt-1.5",
+                  )}
+                >
                   <dt
                     className={cn(
                       "text-caption font-semibold text-muted",
