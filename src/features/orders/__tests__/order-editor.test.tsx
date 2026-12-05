@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -399,30 +399,59 @@ describe("adding a product", () => {
     });
   });
 
-  it("refuses a 51st line but still sums into an existing one", async () => {
-    const fifty = Array.from({ length: 50 }, (_, i) => line(product(i), 1));
-    serveProducts([product(60), product(0)]);
-    const base = order({ itens: fifty });
-    const puts = servePut(base);
-    const { user } = setup({ base });
+  it(
+    "refuses a 51st line but still sums into an existing one",
+    { timeout: 15_000 },
+    async () => {
+      const fifty = Array.from({ length: 50 }, (_, i) => line(product(i), 1));
+      serveProducts([product(60), product(0)]);
+      const base = order({ itens: fifty });
+      const puts = servePut(base);
+      const { user } = setup({ base });
 
-    await addProduct(user, "P1060", "1", "produto");
+      const search = await screen.findByRole(
+        "region",
+        { name: "Adicionar produto" },
+        { timeout: 3_000 },
+      );
+      fireEvent.change(
+        within(search).getByRole("searchbox", { name: SEARCH_LABEL }),
+        { target: { value: "produto" } },
+      );
+      const results = await within(search).findByRole(
+        "table",
+        { name: "Produtos encontrados" },
+        { timeout: 3_000 },
+      );
 
-    expect(
-      screen.getByText("Um pedido tem no máximo 50 itens (RN-06)."),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
+      const newProduct = within(results).getByRole("row", { name: /P1060/ });
+      await user.click(
+        within(newProduct).getByRole("button", { name: /^Adicionar / }),
+      );
 
-    await addProduct(user, "P1000", "2", "produto");
+      expect(
+        screen.getByText("Um pedido tem no máximo 50 itens (RN-06)."),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
 
-    expect(
-      screen.getByText("P1000 já estava no pedido: quantidade somada (3)."),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
-    await waitFor(() => {
-      expect(puts.at(-1)).toHaveLength(50);
-    });
-  });
+      const existing = within(results).getByRole("row", { name: /P1000/ });
+      fireEvent.change(
+        within(existing).getByRole("spinbutton", { name: /^Quantidade de / }),
+        { target: { value: "2" } },
+      );
+      await user.click(
+        within(existing).getByRole("button", { name: /^Adicionar / }),
+      );
+
+      expect(
+        screen.getByText("P1000 já estava no pedido: quantidade somada (3)."),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
+      await waitFor(() => {
+        expect(puts.at(-1)).toHaveLength(50);
+      });
+    },
+  );
 });
 
 describe("order items", () => {

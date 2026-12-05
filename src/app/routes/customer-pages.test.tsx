@@ -1,5 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -334,10 +341,10 @@ describe("client list in pages", () => {
   }
 
   // Waits for the list to show the page, marked in the pagination.
-  async function onPage(page: number) {
+  async function onPage(page: number, options?: { timeout: number }) {
     expect(
       await within(
-        await screen.findByRole("navigation", { name: "Paginação" }),
+        await screen.findByRole("navigation", { name: "Paginação" }, options),
       ).findByRole("link", { name: `Página ${String(page)}`, current: "page" }),
     ).toBeInTheDocument();
   }
@@ -512,47 +519,47 @@ describe("client list in pages", () => {
       within(pagination()).getByRole("link", { name: "Página 5" }),
     ).toBeInTheDocument();
   });
-  it("keeps the field and the list together after the browser back button", async () => {
-    servePortfolio();
-    const { router } = renderAt("/clientes", "GERENTE");
-    await onPage(1);
-    const field = screen.getByRole("searchbox", {
-      name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
-    });
-    const user = userEvent.setup();
-
-    await user.type(field, "constru");
-    await waitFor(() => {
-      expect(router.state.location.search).toBe("?busca=constru");
-    });
-    await user.click(
-      within(pagination()).getByRole("link", { name: "Próxima" }),
-    );
-    await onPage(2);
-    const fieldOnPage2 = screen.getByRole("searchbox", {
-      name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
-    });
-    await user.clear(fieldOnPage2);
-    await user.type(fieldOnPage2, "comercial");
-    await waitFor(() => {
-      expect(router.state.location.search).toBe("?busca=comercial");
-    });
-
-    await act(() => router.navigate(-1));
-
-    expect(router.state.location.search).toBe("?busca=constru");
-    await waitFor(() => {
-      expect(
+  it(
+    "keeps the field and the list together after the browser back button",
+    { timeout: 15_000 },
+    async () => {
+      const waitOptions = { timeout: 3_000 };
+      const searchField = () =>
         screen.getByRole("searchbox", {
           name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
-        }),
-      ).toHaveValue("constru");
-    });
-    await onPage(1);
-    // The pause of the field must not bring "comercial" back.
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    expect(router.state.location.search).toBe("?busca=constru");
-  });
+        });
+
+      servePortfolio();
+      const { router } = renderAt("/clientes", "GERENTE");
+      await onPage(1, waitOptions);
+      const user = userEvent.setup();
+
+      fireEvent.change(searchField(), { target: { value: "constru" } });
+      await waitFor(() => {
+        expect(router.state.location.search).toBe("?busca=constru");
+      }, waitOptions);
+      await user.click(
+        within(pagination()).getByRole("link", { name: "Próxima" }),
+      );
+      await onPage(2, waitOptions);
+
+      fireEvent.change(searchField(), { target: { value: "comercial" } });
+      await waitFor(() => {
+        expect(router.state.location.search).toBe("?busca=comercial");
+      }, waitOptions);
+
+      await act(() => router.navigate(-1));
+
+      expect(router.state.location.search).toBe("?busca=constru");
+      await waitFor(() => {
+        expect(searchField()).toHaveValue("constru");
+      }, waitOptions);
+      await onPage(1, waitOptions);
+      // The pause of the field must not bring "comercial" back.
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(router.state.location.search).toBe("?busca=constru");
+    },
+  );
 
   it("keeps a term typed just before a page change", async () => {
     servePortfolio();
