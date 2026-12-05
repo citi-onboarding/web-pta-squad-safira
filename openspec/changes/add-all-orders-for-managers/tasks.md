@@ -32,4 +32,19 @@
 - [x] 5.1 Rerun the documented local gates and strict OpenSpec validation. The final runs passed 724 Vitest tests and 102 Playwright tests. See the [change record](../../../docs/changes/add-all-orders-for-managers.md) for commands and coverage.
 - [x] 5.2 Review the diff against the task and write the change summary.
 - [ ] 5.3 Verify the three role flows in the integrated environment after FRONT-06 and BACK-10 reach `develop`.
-- [x] 5.4 Apply FRONT-04 through FRONT-17 to a temporary copy of the main specs. Verify finance permissions, client profile links, seller filtering, and manager draft exit in the result.
+- [x] 5.4 Verify finance permissions, client profile links, seller filtering, and manager draft exit by applying the deltas with heading adjustments in a temporary copy.
+- [ ] 5.5 Verify consolidation from the branch specs after the owners of FRONT-05 and FRONT-06 reconcile the overlapping headings documented in the [design](design.md).
+
+## 6. Verification evidence
+
+The runs below were recorded on 2026-12-04. Counts for the initial feature runs in tasks 2.1 through 2.2 and 3.1 through 3.3 were not captured in this record.
+
+| Regression                                                       | Red                                                                                           | Green                                                                                                |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Finance ERP error copy and writer retry (2.3, 3.4)               | Vitest reproduced the misleading resend instruction. 1 failed.                                | Vitest verified the finance copy and writer retry. 2 passed.                                         |
+| Mobile seller-options retry (2.3, 3.4)                           | Chromium measured 28 px against a 40 px minimum. 1 failed.                                    | Chromium verified the larger touch target. 1 passed.                                                 |
+| Keyboard focus during seller-options retry (2.4, 3.5)            | Chromium found that the seller selector did not receive focus. 1 failed.                      | Chromium confirmed that focus moved to the seller selector and stayed there during reload. 1 passed. |
+| Seller code missing from the options (2.4, 3.5)                  | Vitest found that the active seller code lacked the missing-option label. 1 failed, 2 passed. | Vitest verified the label, active filter and role behavior. 3 passed.                                |
+| Navigation after leaving the editor during submission (2.5, 3.6) | Vitest coverage reproduced the late redirect. 1 failed, 723 passed.                           | Focused Vitest verified both leaving the editor and staying through submission. 2 passed.            |
+
+After Refactor, all 3 focused seller-filter tests, 724 Vitest tests and 102 Chromium tests passed. See the [change record](../../../docs/changes/add-all-orders-for-managers.md) for the full-suite commands.
