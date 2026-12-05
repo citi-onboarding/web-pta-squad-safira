@@ -7,7 +7,13 @@ import { UsageBar } from "@/shared/components/ui/usage-bar";
 import { cn } from "@/shared/lib/cn";
 import { formatMoney } from "@/shared/lib/format-money";
 
-import { OVER_LIMIT, RECALCULATED } from "../types/order-messages";
+import {
+  OVER_LIMIT,
+  RECALCULATED,
+  SEND_TO_ERP,
+  SENDING,
+  UNBILLED_ORDERS,
+} from "../types/order-messages";
 import type { Order } from "../types/orders";
 
 type OrderSummaryProps = {
@@ -19,6 +25,10 @@ type OrderSummaryProps = {
   exiting: boolean;
   // Why "Salvar rascunho e sair" did not leave; null otherwise.
   exitBlockedBy: string | null;
+  // The order is being sent: "Enviar ao ERP" shows it and nothing else runs.
+  sending?: boolean;
+  // The order is locked by its submission: leaving has nothing to save.
+  exitDisabled?: boolean;
 };
 
 // The fixed box of the prototype. Every number is the server's (BACK-06):
@@ -30,6 +40,8 @@ export function OrderSummary({
   onExit,
   exiting,
   exitBlockedBy,
+  sending = false,
+  exitDisabled = false,
 }: OrderSummaryProps) {
   const exitMessageId = useId();
   const available = order.credito.limiteDisponivelCentavos;
@@ -52,6 +64,14 @@ export function OrderSummary({
       </div>
 
       <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-body">
+        {/* BACK-07: already deducted from the available limit below. */}
+        <dt className="text-muted">
+          <span aria-hidden="true">− </span>
+          <span>{UNBILLED_ORDERS}</span>
+        </dt>
+        <dd className="text-right text-muted tabular-nums">
+          {formatMoney(order.credito.pedidosNaoFaturadosCentavos)}
+        </dd>
         <dt>Limite disponível</dt>
         <dd className="text-right tabular-nums">{formatMoney(available)}</dd>
         <dt className="font-bold">Total do pedido</dt>
@@ -77,15 +97,20 @@ export function OrderSummary({
       {over ? <Banner tone="error">{OVER_LIMIT}</Banner> : null}
 
       <div className="flex flex-col gap-2">
-        <Button disabled={sendBlockedBy !== null} onClick={onSend}>
-          Enviar ao ERP
+        <Button
+          disabled={sendBlockedBy !== null}
+          loading={sending}
+          onClick={onSend}
+        >
+          {sending ? SENDING : SEND_TO_ERP}
         </Button>
-        {sendBlockedBy === null ? null : (
+        {sending || sendBlockedBy === null ? null : (
           <p className="text-caption text-muted">{sendBlockedBy}</p>
         )}
         <Button
           variant="secondary"
           loading={exiting}
+          disabled={exitDisabled}
           aria-describedby={exitBlockedBy === null ? undefined : exitMessageId}
           onClick={onExit}
         >

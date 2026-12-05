@@ -30,6 +30,7 @@ function profileOf(client: (typeof portfolio)[number]) {
       limiteCreditoCentavos: 2_000_000,
       emAbertoCentavos: 500_000,
       vencidoCentavos: 0,
+      pedidosNaoFaturadosCentavos: 0,
       limiteDisponivelCentavos: client.limiteDisponivelCentavos,
     },
     titulosVencidos: [],

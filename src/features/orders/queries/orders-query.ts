@@ -5,19 +5,43 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { getOrder } from "../api/get-order";
 import { getOrders } from "../api/get-orders";
 import { searchProducts } from "../api/search-products";
+import type { OrderListFilters } from "../types/orders";
 
-// Generated for the order list; FRONT-06 completes it.
-export function ordersQueryOptions(client: ApiClient) {
+// One page of the order list. Each filter and page is its own query. The
+// list is read again every time it is shown (`staleTime: 0`), because a send
+// or a save only updates the open order. While another page of the same
+// filters loads, the previous page stays, so the list does not leave the
+// screen; a new filter starts from the loading state.
+export function ordersQueryOptions(
+  client: ApiClient,
+  filters: OrderListFilters,
+) {
   return queryOptions({
-    queryKey: ["orders"],
-    queryFn: () => getOrders(client),
+    queryKey: ["orders", "list", filters] as const,
+    queryFn: () => getOrders(client, filters),
+    staleTime: 0,
+    placeholderData: (previous, previousQuery) => {
+      const shown = previousQuery?.queryKey[2];
+      return shown?.busca === filters.busca && shown.status === filters.status
+        ? previous
+        : undefined;
+    },
   });
 }
 
-export function orderQueryOptions(client: ApiClient, id: string) {
+// An order in ENVIANDO is read again at this pace until it leaves it.
+export const POLL_INTERVAL_MS = 3_000;
+
+export function orderQueryOptions(
+  client: ApiClient,
+  id: string,
+  pollIntervalMs = POLL_INTERVAL_MS,
+) {
   return queryOptions({
     queryKey: ["orders", "detail", id] as const,
     queryFn: () => getOrder(client, id),
+    refetchInterval: (query) =>
+      query.state.data?.status === "ENVIANDO" ? pollIntervalMs : false,
   });
 }
 

@@ -12,13 +12,15 @@ type CreditSummaryProps = {
   className?: string;
 };
 
-// Share of the limit already taken by unpaid receivables, from 0 to 100.
+// Share of the limit already taken by unpaid receivables and by the orders
+// sent and not billed yet (BACK-07), from 0 to 100.
 function usedPercent({
   limiteCreditoCentavos,
   emAbertoCentavos,
   vencidoCentavos,
+  pedidosNaoFaturadosCentavos,
 }: CreditPosition): number {
-  const used = emAbertoCentavos + vencidoCentavos;
+  const used = emAbertoCentavos + vencidoCentavos + pedidosNaoFaturadosCentavos;
 
   if (limiteCreditoCentavos <= 0) {
     return used > 0 ? 100 : 0;
@@ -38,6 +40,7 @@ export function CreditSummary({ credito, className }: CreditSummaryProps) {
     ["Limite de crédito", credito.limiteCreditoCentavos],
     ["Em aberto", credito.emAbertoCentavos],
     ["Vencido", credito.vencidoCentavos],
+    ["Pedidos enviados não faturados", credito.pedidosNaoFaturadosCentavos],
   ] as const;
 
   return (

@@ -12,7 +12,7 @@ import { useNavigate } from "react-router-dom";
 
 import { BackLink } from "@/shared/components/ui/back-link";
 import { Banner } from "@/shared/components/ui/banner";
-import { Button } from "@/shared/components/ui/button";
+import { Button, ButtonLink } from "@/shared/components/ui/button";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
@@ -22,7 +22,11 @@ import { parseAbsolute } from "@/shared/lib/datetime";
 import { formatTime } from "@/shared/lib/format-time";
 
 import { saveOrderItems } from "../api/save-order-items";
-import { orderQueryOptions } from "../queries/orders-query";
+import { POLL_INTERVAL_MS, orderQueryOptions } from "../queries/orders-query";
+import {
+  useOrderSubmission,
+  useSendFinished,
+} from "../queries/use-order-submission";
 import {
   addProduct,
   isEditable,
@@ -38,17 +42,22 @@ import {
   LOAD_FAILED,
   ORDER_NOT_EDITABLE,
   ORDER_NOT_FOUND,
+  SEND_LOCKED_AFTER_ERROR,
   SEND_NEEDS_ITEMS,
   SEND_NEEDS_SAVE,
   SEND_NEEDS_VALID_QUANTITIES,
   SEND_WAITS_FOR_SAVE,
+  SENDING,
+  VIEW_ORDER,
   savedAtMessage,
 } from "../types/order-messages";
 import type { Order, ProductListItem } from "../types/orders";
+import { isLockedBySubmission } from "../types/submission";
 import { OrderItemsTable } from "./order-items-table";
 import { OrderPhoneBar } from "./order-phone-bar";
 import { OrderSummary } from "./order-summary";
 import { ProductSearch } from "./product-search";
+import { SubmissionPanel } from "./submission-panel";
 
 export type OrderRole = "VENDEDOR" | "GERENTE";
 
@@ -56,10 +65,8 @@ type OrderEditorProps = {
   client: ApiClient;
   orderId: string;
   role: OrderRole;
-  // The hand-off to the submission flow, which FRONT-05 implements. It is
-  // only enabled once the lines on screen are saved, so `order` is what the
-  // person sees.
-  onSend: (order: Order) => void;
+  // Pause between reads of an order in ENVIANDO.
+  pollIntervalMs?: number;
   // Pause after the last change before saving.
   saveDelayMs?: number;
   // Pause after the last keystroke before searching products.
@@ -75,11 +82,33 @@ export function OrderEditor({
   client,
   orderId,
   role,
-  onSend,
+  pollIntervalMs = POLL_INTERVAL_MS,
   saveDelayMs = 500,
   searchDelayMs = 300,
 }: OrderEditorProps) {
-  const order = useQuery(orderQueryOptions(client, orderId));
+  const order = useQuery(orderQueryOptions(client, orderId, pollIntervalMs));
+  const navigate = useNavigate();
+  // The order reached the ERP: its page tells it. A retry answer and the
+  // polled status change may both report it; the screen leaves once, and
+  // not at all once the person has gone elsewhere while the send ran.
+  const left = useRef(false);
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+    };
+  }, []);
+  const goToOrder = useCallback(
+    (notice: string) => {
+      if (left.current) {
+        return;
+      }
+      left.current = true;
+      void navigate(`/pedidos/${orderId}`, { state: { notice } });
+    },
+    [navigate, orderId],
+  );
+  useSendFinished(order.data, goToOrder);
 
   if (order.isPending) {
     return <LoadingState label={LOADING_ORDER} />;
@@ -114,12 +143,22 @@ export function OrderEditor({
     />
   );
 
-  if (!isEditable(order.data.status)) {
+  if (
+    !isEditable(order.data.status) &&
+    !isLockedBySubmission(order.data.status)
+  ) {
     return (
       <div className="flex flex-col gap-6">
         <PageTitle>{`Pedido #${String(order.data.numero)}`}</PageTitle>
         {backLink}
         <Banner tone="info">{ORDER_NOT_EDITABLE}</Banner>
+        <ButtonLink
+          variant="secondary"
+          className="self-start"
+          to={`/pedidos/${order.data.id}`}
+        >
+          {VIEW_ORDER}
+        </ButtonLink>
       </div>
     );
   }
@@ -130,7 +169,8 @@ export function OrderEditor({
       client={client}
       order={order.data}
       role={role}
-      onSend={onSend}
+      pollIntervalMs={pollIntervalMs}
+      onSent={goToOrder}
       saveDelayMs={saveDelayMs}
       searchDelayMs={searchDelayMs}
       backLink={backLink}
@@ -141,6 +181,8 @@ export function OrderEditor({
 type OrderAssemblyProps = Omit<OrderEditorProps, "orderId"> & {
   // The order of the server's latest answer.
   order: Order;
+  pollIntervalMs: number;
+  onSent: (notice: string) => void;
   backLink: ReactNode;
   saveDelayMs: number;
   searchDelayMs: number;
@@ -150,11 +192,17 @@ function OrderAssembly({
   client,
   order,
   role,
-  onSend,
+  pollIntervalMs,
+  onSent,
   saveDelayMs,
   searchDelayMs,
   backLink,
 }: OrderAssemblyProps) {
+  const submission = useOrderSubmission({ client, order, onSent });
+  // While sending and after a send error the items stay as they were sent,
+  // so nothing changes and nothing is saved (BACK-08).
+  const sending = submission.sending || order.status === "ENVIANDO";
+  const locked = submission.sending || isLockedBySubmission(order.status);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const addProductTitleId = useId();
@@ -305,16 +353,19 @@ function OrderAssembly({
 
   // FRONT-05 sends the saved order: sending waits while the lines on screen
   // differ from the server's.
-  const sendBlockedBy =
-    lines.length === 0
-      ? SEND_NEEDS_ITEMS
-      : !allValid
-        ? SEND_NEEDS_VALID_QUANTITIES
-        : saveError
-          ? SEND_NEEDS_SAVE
-          : changes !== savedChange
-            ? SEND_WAITS_FOR_SAVE
-            : null;
+  const sendBlockedBy = sending
+    ? SENDING
+    : order.status === "ERRO_DE_ENVIO"
+      ? SEND_LOCKED_AFTER_ERROR
+      : lines.length === 0
+        ? SEND_NEEDS_ITEMS
+        : !allValid
+          ? SEND_NEEDS_VALID_QUANTITIES
+          : saveError
+            ? SEND_NEEDS_SAVE
+            : changes !== savedChange
+              ? SEND_WAITS_FOR_SAVE
+              : null;
   const savedItems = new Map(order.itens.map((item) => [item.produtoId, item]));
   const title = `Novo pedido · ${order.cliente.razaoSocial}`;
 
@@ -352,6 +403,17 @@ function OrderAssembly({
         </Banner>
       ) : null}
 
+      <SubmissionPanel
+        client={client}
+        order={order}
+        submission={submission}
+        pollIntervalMs={pollIntervalMs}
+        onRemove={(codigoErp) => {
+          change(lines.filter((line) => line.codigoErp !== codigoErp));
+        }}
+        removeDisabled={locked}
+      />
+
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
         <div className="flex min-w-0 flex-col gap-6">
           <section
@@ -363,6 +425,7 @@ function OrderAssembly({
             </h2>
             <ProductSearch
               client={client}
+              disabled={locked}
               onAdd={add}
               delayMs={searchDelayMs}
             />
@@ -375,6 +438,7 @@ function OrderAssembly({
             ref={itemsRef}
             lines={lines}
             savedItems={savedItems}
+            disabled={locked}
             onQuantityChange={(produtoId, quantity) => {
               change(
                 lines.map((line) =>
@@ -396,10 +460,10 @@ function OrderAssembly({
           <OrderSummary
             order={order}
             sendBlockedBy={sendBlockedBy}
-            onSend={() => {
-              onSend(order);
-            }}
+            sending={sending}
+            onSend={() => void submission.submit()}
             onExit={() => void exit()}
+            exitDisabled={locked}
             exiting={exiting}
             exitBlockedBy={
               exitBlocked && !allValid ? EXIT_NEEDS_VALID_QUANTITIES : null
@@ -411,9 +475,8 @@ function OrderAssembly({
       <OrderPhoneBar
         order={order}
         canSend={sendBlockedBy === null}
-        onSend={() => {
-          onSend(order);
-        }}
+        sending={sending}
+        onSend={() => void submission.submit()}
       />
     </div>
   );
