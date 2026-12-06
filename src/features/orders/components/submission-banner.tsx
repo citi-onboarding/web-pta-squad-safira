@@ -15,6 +15,8 @@ import {
   PRICES_NOT_CHECKED,
   PRODUCT_UNAVAILABLE,
   PRODUCTS_UNAVAILABLE,
+  PRODUCT_UNAVAILABLE_LOCKED,
+  PRODUCTS_UNAVAILABLE_LOCKED,
   REMOVE,
   DO_NOT_CLOSE,
   RETRY,
@@ -24,6 +26,7 @@ import {
   SEND_UNCONFIRMED,
   SENDING,
   SENDING_TOO_LONG,
+  erpRefusedLockedMessage,
   erpRefusedMessage,
   removeProductLabel,
   submissionNotAllowedMessage,
@@ -55,13 +58,23 @@ function UnavailableProductsBanner({
   products,
   onRemove,
   removeDisabled = false,
-}: { products: { produto: string; descricao: string }[] } & RemoveProps) {
+  locked = false,
+}: {
+  products: { produto: string; descricao: string }[];
+  // The order stays in ERRO_DE_ENVIO: nothing can be removed until a retry.
+  locked?: boolean;
+} & RemoveProps) {
+  const headline = locked
+    ? products.length === 1
+      ? PRODUCT_UNAVAILABLE_LOCKED
+      : PRODUCTS_UNAVAILABLE_LOCKED
+    : products.length === 1
+      ? PRODUCT_UNAVAILABLE
+      : PRODUCTS_UNAVAILABLE;
   return (
     <Banner tone="error">
       <div className="flex flex-col gap-2">
-        <p>
-          {products.length === 1 ? PRODUCT_UNAVAILABLE : PRODUCTS_UNAVAILABLE}
-        </p>
+        <p>{headline}</p>
         <ul className="flex flex-col gap-2 font-normal text-foreground">
           {products.map((product) => (
             <li
@@ -71,7 +84,7 @@ function UnavailableProductsBanner({
               <span>
                 {unavailableProductLabel(product.descricao, product.produto)}
               </span>
-              {onRemove ? (
+              {onRemove && !locked ? (
                 <Button
                   variant="secondary"
                   className="min-h-11"
@@ -158,10 +171,12 @@ function RefusalBanner({
   onRetry,
   onRemove,
   removeDisabled,
+  locked = false,
 }: {
   order: Order;
   problem: SubmissionProblem;
   onRetry: () => void;
+  locked?: boolean;
 } & RemoveProps) {
   switch (problem.codigo) {
     case "CREDITO_INSUFICIENTE":
@@ -187,7 +202,13 @@ function RefusalBanner({
         <Banner tone="error">{CLIENT_MESSAGES[problem.statusCliente]}</Banner>
       );
     case "ERP_RECUSOU":
-      return <Banner tone="error">{erpRefusedMessage(problem.motivo)}</Banner>;
+      return (
+        <Banner tone="error">
+          {locked
+            ? erpRefusedLockedMessage(problem.motivo)
+            : erpRefusedMessage(problem.motivo)}
+        </Banner>
+      );
     case "ERRO_DE_ENVIO":
       return <SendErrorBanner onRetry={onRetry} />;
     case "CREDITO_NAO_CONFERIDO":
@@ -200,6 +221,7 @@ function RefusalBanner({
           products={unavailableInOrder(problem, order)}
           onRemove={onRemove}
           removeDisabled={removeDisabled}
+          locked={locked}
         />
       );
     case "PEDIDO_SEM_ITENS":
@@ -243,15 +265,32 @@ export function SubmissionBanner({
     );
   }
   if (outcome?.kind === "refused" && hasOwnMessage(outcome.problem)) {
-    return (
+    // After an inconclusive reconciliation the refusal leaves the order in
+    // ERRO_DE_ENVIO with its items locked (BACK-08): the refusal says what
+    // happened, and the retry stays on screen as the way forward.
+    const locked =
+      order.status === "ERRO_DE_ENVIO" &&
+      outcome.problem.codigo !== "ERRO_DE_ENVIO" &&
+      outcome.problem.codigo !== "ENVIO_NAO_PERMITIDO";
+    const refusal = (
       <RefusalBanner
         order={order}
         problem={outcome.problem}
         onRetry={onRetry}
         onRemove={onRemove}
         removeDisabled={removeDisabled}
+        locked={locked}
       />
     );
+    if (locked) {
+      return (
+        <div className="flex flex-col gap-3">
+          {refusal}
+          <SendErrorBanner onRetry={onRetry} />
+        </div>
+      );
+    }
+    return refusal;
   }
   if (order.status === "ENVIANDO") {
     return <SendingBanner tooLong={tooLong} onRetry={onRetry} />;
