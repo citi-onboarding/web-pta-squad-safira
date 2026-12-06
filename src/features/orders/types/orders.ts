@@ -197,6 +197,7 @@ export type SubmissionProblem = z.infer<typeof submissionProblemSchema>;
 export type ProductListItem = z.infer<typeof productListItemSchema>;
 export type ProductPage = z.infer<typeof productPageSchema>;
 export type OrderItem = z.infer<typeof orderItemSchema>;
+export type OrderStatusChange = z.infer<typeof orderStatusChangeSchema>;
 export type Order = z.infer<typeof orderSchema>;
 export type OrderProblem = z.infer<typeof orderProblemSchema>;
 export type OrderItemLine = { produtoId: string; quantidade: number };

@@ -1,4 +1,5 @@
 import { useId } from "react";
+import type { ReactNode } from "react";
 
 import { BackLink } from "@/shared/components/ui/back-link";
 import { Button, ButtonLink } from "@/shared/components/ui/button";
@@ -30,6 +31,8 @@ type CustomerDetailProps = {
   canStartOrders: boolean;
   // The list address to return to, with the search the person came from.
   backTo: string;
+  // The block "Pedidos deste cliente no portal" (CustomerOrders).
+  orders: ReactNode;
 };
 
 // RN-02: only an active client can receive a new order.
@@ -103,6 +106,7 @@ export function CustomerDetail({
   customer,
   canStartOrders,
   backTo,
+  orders,
 }: CustomerDetailProps) {
   const dataTime = customer.ultimaSincronizacao.clientesEm;
   const facts = [
@@ -176,14 +180,7 @@ export function CustomerDetail({
             )}
           </section>
 
-          <section className="flex flex-col gap-3">
-            <h2 className="text-title-3 font-semibold">
-              Pedidos deste cliente no portal
-            </h2>
-            <p className="text-body text-muted">
-              Nenhum pedido no portal ainda.
-            </p>
-          </section>
+          {orders}
         </div>
       </div>
     </div>

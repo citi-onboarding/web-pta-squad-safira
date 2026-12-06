@@ -58,7 +58,11 @@ beforeEach(() => {
   );
 });
 
-function renderAt(path: string, role: keyof typeof SESSIONS) {
+// A path, or a path with the navigation state the screen that led there sent.
+function renderAt(
+  path: string | { pathname: string; state: unknown },
+  role: keyof typeof SESSIONS,
+) {
   server.use(
     http.get(`${API}/auth/me`, () => HttpResponse.json(SESSIONS[role])),
   );
@@ -252,5 +256,88 @@ describe("order page", () => {
     expect(
       screen.queryByText("Pedido enviado ao ERP: nº P-1001"),
     ).not.toBeInTheDocument();
+  });
+});
+
+// FRONT-06: "← Voltar" goes back to the list the person came from, even after
+// the page drops a notice from the address.
+describe("way back from the order page", () => {
+  const ORDER_PATH = `/pedidos/${ORDER_ID}`;
+  const FILTERED_LIST = "/pedidos?status=ENVIADO_AO_ERP&pagina=2";
+
+  it("goes back to the list with its filters and page", async () => {
+    renderAt(
+      { pathname: ORDER_PATH, state: { from: FILTERED_LIST } },
+      "VENDEDOR",
+    );
+
+    expect(await screen.findByRole("link", { name: "Voltar" })).toHaveAttribute(
+      "href",
+      FILTERED_LIST,
+    );
+  });
+
+  it("goes back to the client's profile when the order was opened directly", async () => {
+    renderAt(ORDER_PATH, "VENDEDOR");
+
+    expect(await screen.findByRole("link", { name: "Voltar" })).toHaveAttribute(
+      "href",
+      `/clientes/${CLIENTE_ID}`,
+    );
+  });
+
+  it.each([
+    "https://evil.example/pedidos",
+    "//evil.example/pedidos",
+    "/usuarios",
+    "/pedidosx",
+  ])(
+    "goes back to the client's profile when the way back is %s, outside the order list",
+    async (from) => {
+      renderAt({ pathname: ORDER_PATH, state: { from } }, "VENDEDOR");
+
+      expect(
+        await screen.findByRole("link", { name: "Voltar" }),
+      ).toHaveAttribute("href", `/clientes/${CLIENTE_ID}`);
+    },
+  );
+
+  it("takes the sales manager back to a page she may open", async () => {
+    const { router } = renderAt(ORDER_PATH, "GERENTE");
+
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("link", { name: "Voltar" }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/clientes/${CLIENTE_ID}`);
+    });
+    expect(
+      screen.queryByText("Você não tem acesso a esta página"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the way back when it drops the notice from the address", async () => {
+    const { router } = renderAt(
+      {
+        pathname: ORDER_PATH,
+        state: {
+          from: FILTERED_LIST,
+          notice: "Pedido enviado ao ERP: nº P-1001",
+        },
+      },
+      "VENDEDOR",
+    );
+
+    expect(
+      await screen.findByText("Pedido enviado ao ERP: nº P-1001"),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(router.state.location.state).toEqual({ from: FILTERED_LIST });
+    });
+    expect(screen.getByRole("link", { name: "Voltar" })).toHaveAttribute(
+      "href",
+      FILTERED_LIST,
+    );
   });
 });

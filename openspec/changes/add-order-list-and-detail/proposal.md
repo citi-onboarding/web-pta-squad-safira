@@ -8,7 +8,7 @@ The salesperson has no way to follow the orders of her portfolio: "Meus pedidos"
 - Filters "Filtrar por cliente" (company name, code, or CNPJ, searched by the server) and "Todos os status" with the eight statuses. The filters and the page live in the address; a new filter goes back to the first page. Pages of 25 with the design system's pagination.
 - The list is ready to receive the "Vendedor" column, hidden by default, for FRONT-17.
 - The order page gains "← Voltar", the line "<cliente> · <vendedor> · Montado no portal", "Nº no ERP: <numeroErp>", the banners of `RASCUNHO` ("Rascunho salvo.") and `BLOQUEADO_POR_CREDITO` ("Pedido barrado: crédito insuficiente.") with "Continuar montando", the "Itens" table with the total, and the "Histórico de status" from the newest change to the oldest.
-- The client profile replaces "Nenhum pedido no portal ainda." with the client's latest orders in the portal and shows the date of the last order (`ultimoPedidoEm`).
+- The client profile replaces "Nenhum pedido no portal ainda." with the client's latest orders in the portal and shows the date of the last order (`ultimoPedidoEm`, a day sent at midnight UTC).
 
 ## Capabilities
 
@@ -25,7 +25,7 @@ None.
 
 - Business: the salesperson answers "where is my order?" from the list and the order page, with the ERP number and the history (US-009, RN-12).
 - Security: the server decides which orders each person sees (RN-08) and ignores the salesperson filter for a salesperson; the portal only shows what the API returns for the signed-in user.
-- API contract: consumes `GET /pedidos` as published in `openapi.json` of BACK-10 (PR #41, contract only; the route comes in `feat/myOrdersImpl`), with the client filter `cliente` and the `clienteId` parameter for the client profile (commit `f3a0bcd`), and `GET /pedidos/{id}` of BACK-06 (`develop`). Every answer is validated with Zod at the feature boundary. Until the route is merged, it exists only in MSW. No API change requested by this change.
+- API contract: consumes `GET /pedidos` as published in `openapi.json` of BACK-10 (PR #41 for the contract and #43 for the route, both merged into `develop` of the back end), with the client filter `cliente` and the `clienteId` parameter for the client profile (commit `f3a0bcd`), and `GET /pedidos/{id}` of BACK-06 (`develop`). Every answer is validated with Zod at the feature boundary. Until the route is merged, it exists only in MSW. No API change requested by this change.
 
 ## In scope
 

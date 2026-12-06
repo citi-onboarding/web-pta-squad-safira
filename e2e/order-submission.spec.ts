@@ -190,7 +190,7 @@ for (const viewport of VIEWPORTS) {
       await expect(
         page.getByRole("heading", { level: 1, name: "Pedido #12" }),
       ).toBeVisible();
-      await expect(page.getByText("Nº no ERP")).toBeVisible();
+      await expect(page.getByText("Nº no ERP: P-1001")).toBeVisible();
       expect(submissions).toEqual([{ totalConfirmadoCentavos: 57_980 }]);
       await expectNoHorizontalScroll(page);
       await expectNoAccessibilityViolations(page);

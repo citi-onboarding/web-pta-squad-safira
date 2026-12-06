@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseAbsolute, parseWallClock } from "./datetime";
+import { apiTimestamp, parseAbsolute, parseWallClock } from "./datetime";
 
 describe("parseWallClock", () => {
   it("preserves calendar fields independently of the machine timezone", () => {
@@ -30,5 +30,18 @@ describe("parseAbsolute", () => {
     expect(() => parseAbsolute("2024-01-01T00:00:00+99:00")).toThrow(
       "absolute date is invalid",
     );
+  });
+});
+
+describe("apiTimestamp", () => {
+  it("cuts a longer fraction of a second to milliseconds", () => {
+    expect(apiTimestamp("2026-11-20T13:45:10.123456-03:00")).toBe(
+      parseAbsolute("2026-11-20T13:45:10.123-03:00"),
+    );
+  });
+
+  it("reads dates without a fraction or with Z as they are", () => {
+    expect(apiTimestamp("2026-11-20T00:00:00Z")).toBe(Date.UTC(2026, 10, 20));
+    expect(() => apiTimestamp("2026-11-20T00:00:00")).toThrow();
   });
 });

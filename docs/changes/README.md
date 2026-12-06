@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                     | Title                                                                          | Status      | Related ADRs |
 | ----------------------------- | ------------------------------------------------------------------------------ | ----------- | ------------ |
+| add-order-list-and-detail     | Order list, order page, and the client's orders (FRONT-06)                     | in-progress | —            |
 | add-order-submission-states   | Order submission states and credit blocks (FRONT-05)                           | in-progress | —            |
 | add-new-order-screen          | New order screen (FRONT-04)                                                    | in-progress | —            |
 | update-design-tokens          | Visual proposal, charts and manager app in DESIGN.md, and the Home Screen icon | in-progress | —            |
