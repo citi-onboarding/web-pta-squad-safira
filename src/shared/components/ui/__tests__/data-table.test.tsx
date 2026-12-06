@@ -134,3 +134,30 @@ it("draws a divider above the columns marked for it, only in the phone card", ()
   const table = screen.getByRole("table", { name: "Clientes" });
   expect(table.querySelector("[data-divider]")).toBeNull();
 });
+
+// The order list makes its row link cover the whole row with `relative`.
+it("adds the row classes to each table row and each phone card", () => {
+  render(
+    <DataTable
+      caption="Clientes"
+      columns={COLUMNS}
+      rows={ROWS}
+      getRowKey={(row) => row.code}
+      rowClassName="relative"
+    />,
+  );
+
+  const table = screen.getByRole("table", { name: "Clientes" });
+  const bodyRows = within(table).getAllByRole("row").slice(1);
+  expect(bodyRows).toHaveLength(2);
+  for (const row of bodyRows) {
+    expect(row).toHaveClass("relative");
+  }
+  const cards = within(
+    screen.getByRole("list", { name: "Clientes" }),
+  ).getAllByRole("listitem");
+  expect(cards).toHaveLength(2);
+  for (const card of cards) {
+    expect(card).toHaveClass("relative");
+  }
+});

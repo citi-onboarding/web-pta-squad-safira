@@ -1,13 +1,12 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { formatMoney } from "@/shared/lib/format-money";
 import { server } from "@/shared/testing/msw/server";
 
 import { OrderEditor } from "../components/order-editor";
-import type { OrderRole } from "../components/order-editor";
 import type { Order, OrderItemLine, ProductListItem } from "../types/orders";
 import {
   API_URL,
@@ -87,22 +86,18 @@ function serveProducts(itens: ProductListItem[]) {
 
 function setup({
   base = order(),
-  role = "VENDEDOR" as OrderRole,
   saveDelayMs = 10,
-}: { base?: Order; role?: OrderRole; saveDelayMs?: number } = {}) {
+}: { base?: Order; saveDelayMs?: number } = {}) {
   serveOrder(base);
-  const onSend = vi.fn();
   const rendered = renderOrder(
     <OrderEditor
       client={createTestClient()}
       orderId={ORDER_ID}
-      role={role}
-      onSend={onSend}
       saveDelayMs={saveDelayMs}
       searchDelayMs={10}
     />,
   );
-  return { ...rendered, onSend, user: userEvent.setup() };
+  return { ...rendered, user: userEvent.setup() };
 }
 
 const itemsTable = () => screen.getByRole("table", { name: "Itens do pedido" });
@@ -174,14 +169,7 @@ describe("order screen header", () => {
   });
 
   it("says the order was not found", async () => {
-    renderOrder(
-      <OrderEditor
-        client={createTestClient()}
-        orderId={ORDER_ID}
-        role="VENDEDOR"
-        onSend={vi.fn()}
-      />,
-    );
+    renderOrder(<OrderEditor client={createTestClient()} orderId={ORDER_ID} />);
     serveOrder(HttpResponse.json({}, { status: 404 }));
 
     expect(
@@ -199,14 +187,7 @@ describe("order screen header", () => {
           : HttpResponse.json(order());
       }),
     );
-    renderOrder(
-      <OrderEditor
-        client={createTestClient()}
-        orderId={ORDER_ID}
-        role="VENDEDOR"
-        onSend={vi.fn()}
-      />,
-    );
+    renderOrder(<OrderEditor client={createTestClient()} orderId={ORDER_ID} />);
 
     expect(
       await screen.findByText(
@@ -227,7 +208,7 @@ describe("order screen header", () => {
 });
 
 describe("order that no longer accepts changes", () => {
-  it("shows only the message and the back link", async () => {
+  it("shows only the message, the back link, and the link to the order", async () => {
     setup({ base: order({ status: "ENVIADO_AO_ERP" }) });
 
     expect(
@@ -238,6 +219,10 @@ describe("order that no longer accepts changes", () => {
         name: "Voltar para Construtora Exemplo Ltda",
       }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver pedido" })).toHaveAttribute(
+      "href",
+      `/pedidos/${ORDER_ID}`,
+    );
     expect(
       screen.queryByRole("button", { name: "Enviar ao ERP" }),
     ).not.toBeInTheDocument();
@@ -925,6 +910,26 @@ describe("client and credit box", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows the orders sent and not billed yet, already deducted (BACK-07)", async () => {
+    setup({
+      base: order({
+        itens: [line(cabo, 2)],
+        pedidosNaoFaturadosCentavos: 150_000,
+      }),
+    });
+
+    const box = await screen.findByRole("region", { name: "Resumo do pedido" });
+    const term = within(box).getByText("Pedidos enviados não faturados");
+    expect(term.closest("dt")).toHaveTextContent(
+      "− Pedidos enviados não faturados",
+    );
+    expect(term.closest("dt")?.nextElementSibling).toHaveTextContent(
+      money(150_000),
+    );
+    // The available limit is the API's, with the unbilled orders deducted.
+    expect(within(box).getByText(money(1_200_000))).toBeInTheDocument();
+  });
+
   it("warns above the limit and keeps the send button enabled", async () => {
     setup({
       base: order({
@@ -981,17 +986,32 @@ describe("order actions", () => {
     expect(screen.getByRole("button", { name: "Enviar" })).toBeDisabled();
   });
 
-  it("hands the order over when sending", async () => {
+  it("sends the saved order to the ERP once", async () => {
     const base = order({ itens: [line(cabo, 2)] });
-    const { user, onSend } = setup({ base });
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(
+        `${API_URL}/pedidos/${ORDER_ID}/enviar`,
+        async ({ request }) => {
+          bodies.push(await request.json());
+          return HttpResponse.json({
+            ...base,
+            status: "ENVIADO_AO_ERP",
+            numeroErp: "P-1001",
+          });
+        },
+      ),
+    );
+    const { user, router } = setup({ base });
 
     await user.click(
       await screen.findByRole("button", { name: "Enviar ao ERP" }),
     );
 
-    expect(onSend).toHaveBeenCalledWith(
-      expect.objectContaining({ id: ORDER_ID }),
-    );
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/pedidos/${ORDER_ID}`);
+    });
+    expect(bodies).toEqual([{ totalConfirmadoCentavos: base.totalCentavos }]);
   });
 
   it("saves pending changes and goes to the salesperson's orders", async () => {
@@ -1014,18 +1034,6 @@ describe("order actions", () => {
       expect(router.state.location.pathname).toBe("/pedidos");
     });
     expect(puts.at(-1)).toEqual([{ produtoId: cabo.id, quantidade: 7 }]);
-  });
-
-  it("takes the sales manager back to the client's profile", async () => {
-    const { user, router } = setup({ role: "GERENTE" });
-
-    await user.click(
-      await screen.findByRole("button", { name: "Salvar rascunho e sair" }),
-    );
-
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe(`/clientes/${CLIENTE_ID}`);
-    });
   });
 
   it("does not leave with an invalid quantity: says why and focuses the line", async () => {

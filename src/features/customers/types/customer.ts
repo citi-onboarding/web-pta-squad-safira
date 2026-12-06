@@ -29,6 +29,9 @@ export const creditPositionSchema = z.object({
   limiteCreditoCentavos: z.int(),
   emAbertoCentavos: z.int(),
   vencidoCentavos: z.int(),
+  // BACK-07: orders sent and not billed yet, already deducted from
+  // limiteDisponivelCentavos.
+  pedidosNaoFaturadosCentavos: z.int(),
   limiteDisponivelCentavos: z.int(),
 });
 
@@ -60,6 +63,37 @@ export const customerProfileSchema = z.object({
   }),
 });
 
+// The client's orders in the portal: GET /pedidos?clienteId=<id> (BACK-10),
+// from openapi.json of backend-pta-squad-safira, PR #41, merged into develop
+// as commit eee775b, and implemented by #43 (commit 1212bb0). Only the fields the profile shows; Zod
+// drops the others. Keep in sync with it and with the order list schema of
+// features/orders (a feature does not import another).
+export const customerOrderSchema = z.object({
+  id: z.uuid(),
+  numero: z.int().min(1),
+  criadoEm: z.iso.datetime({ offset: true }),
+  status: z.enum([
+    "RASCUNHO",
+    "ENVIANDO",
+    "ENVIADO_AO_ERP",
+    "ERRO_DE_ENVIO",
+    "BLOQUEADO_POR_CREDITO",
+    "AGUARDANDO_FINANCEIRO",
+    "APROVADO",
+    "RECUSADO",
+  ]),
+  totalCentavos: z.int().min(0),
+});
+
+export const customerOrderPageSchema = z.object({
+  itens: z.array(customerOrderSchema),
+  total: z.int().min(0),
+  pagina: z.int().min(1),
+  tamanhoPagina: z.int().min(1),
+});
+
+export type CustomerOrder = z.infer<typeof customerOrderSchema>;
+export type CustomerOrderPage = z.infer<typeof customerOrderPageSchema>;
 export type ClientStatus = z.infer<typeof clientStatusSchema>;
 export type CustomerListItem = z.infer<typeof customerListItemSchema>;
 export type CustomerPage = z.infer<typeof customerPageSchema>;

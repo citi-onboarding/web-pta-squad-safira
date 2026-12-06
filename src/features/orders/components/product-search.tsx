@@ -33,12 +33,15 @@ type ProductSearchProps = {
   ) => "added" | "summed" | "refused";
   // Pause after the last keystroke before searching.
   delayMs?: number;
+  // While sending and after a send error nothing can be added.
+  disabled?: boolean;
 };
 
 export function ProductSearch({
   client,
   onAdd,
   delayMs = 300,
+  disabled = false,
 }: ProductSearchProps) {
   const [value, setValue] = useState("");
   const [busca, setBusca] = useState("");
@@ -96,6 +99,7 @@ export function ProductSearch({
             inputMode="numeric"
             aria-label={`Quantidade de ${row.descricao}`}
             value={quantityOf(row)}
+            disabled={disabled}
             onChange={(event) => {
               setQuantities((current) => ({
                 ...current,
@@ -107,6 +111,7 @@ export function ProductSearch({
           <Button
             variant="secondary"
             aria-label={`Adicionar ${row.descricao}`}
+            disabled={disabled}
             onClick={() => {
               add(row);
             }}
@@ -125,6 +130,7 @@ export function ProductSearch({
         label={SEARCH_PRODUCTS}
         placeholder={SEARCH_PRODUCTS}
         value={value}
+        disabled={disabled}
         autoComplete="off"
         onChange={(event) => {
           setValue(event.target.value);

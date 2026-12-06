@@ -10,6 +10,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/shared/lib/cn";
+import { STATUS_LABELS } from "@/shared/lib/status-labels";
 
 export type ClientStatus = "ATIVO" | "BLOQUEADO" | "INATIVO";
 
@@ -33,25 +34,49 @@ const CHIPS: Record<
   ChipStatus,
   { text: string; icon: LucideIcon; appearance: Appearance }
 > = {
-  ATIVO: { text: "Ativo", icon: Check, appearance: "outline" },
-  BLOQUEADO: { text: "Bloqueado", icon: Lock, appearance: "tinted" },
-  INATIVO: { text: "Inativo", icon: CircleMinus, appearance: "dashed" },
-  RASCUNHO: { text: "Rascunho", icon: PencilLine, appearance: "dashed" },
-  ENVIANDO: { text: "Enviando", icon: PencilLine, appearance: "dashed" },
-  ENVIADO_AO_ERP: { text: "Enviado ao ERP", icon: Check, appearance: "filled" },
-  APROVADO: { text: "Aprovado", icon: Check, appearance: "filled" },
+  ATIVO: { text: STATUS_LABELS.ATIVO, icon: Check, appearance: "outline" },
+  BLOQUEADO: {
+    text: STATUS_LABELS.BLOQUEADO,
+    icon: Lock,
+    appearance: "tinted",
+  },
+  INATIVO: {
+    text: STATUS_LABELS.INATIVO,
+    icon: CircleMinus,
+    appearance: "dashed",
+  },
+  RASCUNHO: {
+    text: STATUS_LABELS.RASCUNHO,
+    icon: PencilLine,
+    appearance: "dashed",
+  },
+  ENVIANDO: {
+    text: STATUS_LABELS.ENVIANDO,
+    icon: PencilLine,
+    appearance: "dashed",
+  },
+  ENVIADO_AO_ERP: {
+    text: STATUS_LABELS.ENVIADO_AO_ERP,
+    icon: Check,
+    appearance: "filled",
+  },
+  APROVADO: { text: STATUS_LABELS.APROVADO, icon: Check, appearance: "filled" },
   AGUARDANDO_FINANCEIRO: {
-    text: "Aguardando financeiro",
+    text: STATUS_LABELS.AGUARDANDO_FINANCEIRO,
     icon: Clock,
     appearance: "outline",
   },
   BLOQUEADO_POR_CREDITO: {
-    text: "Bloqueado por crédito",
+    text: STATUS_LABELS.BLOQUEADO_POR_CREDITO,
     icon: TriangleAlert,
     appearance: "tinted",
   },
-  ERRO_DE_ENVIO: { text: "Erro de envio", icon: X, appearance: "error" },
-  RECUSADO: { text: "Recusado", icon: X, appearance: "error" },
+  ERRO_DE_ENVIO: {
+    text: STATUS_LABELS.ERRO_DE_ENVIO,
+    icon: X,
+    appearance: "error",
+  },
+  RECUSADO: { text: STATUS_LABELS.RECUSADO, icon: X, appearance: "error" },
 };
 
 const APPEARANCE_CLASSES: Record<Appearance, string> = {

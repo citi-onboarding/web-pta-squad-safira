@@ -28,6 +28,9 @@ type DataTableProps<Row> = {
   rows: readonly Row[];
   getRowKey: (row: Row) => string;
   mobileAction?: { key: string; beside: string };
+  // Extra classes for each row and phone card, such as `relative` for a link
+  // whose clickable area covers the whole row.
+  rowClassName?: string;
 };
 
 // A table on larger screens; stacked cards with the same information on the
@@ -38,6 +41,7 @@ export function DataTable<Row>({
   rows,
   getRowKey,
   mobileAction,
+  rowClassName,
 }: DataTableProps<Row>) {
   const action = columns.find((column) => column.key === mobileAction?.key);
   const mobileColumns = columns
@@ -66,7 +70,7 @@ export function DataTable<Row>({
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
-              <TableRow key={getRowKey(row)}>
+              <TableRow key={getRowKey(row)} className={rowClassName}>
                 {columns.map((column) => (
                   <TableCell
                     key={column.key}
@@ -91,6 +95,7 @@ export function DataTable<Row>({
             className={cn(
               "rounded-tile border bg-surface px-4",
               action ? "py-2" : "py-3",
+              rowClassName,
             )}
           >
             <dl

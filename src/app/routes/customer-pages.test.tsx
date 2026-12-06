@@ -6,6 +6,8 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
+  customerOrder,
+  customerOrderPage,
   customerPage,
   customerProfile,
   exemplo,
@@ -837,5 +839,70 @@ describe("ERP sync in the header", () => {
     expect(
       screen.queryByText(/Sincronizado com o ERP/),
     ).not.toBeInTheDocument();
+  });
+});
+
+// FRONT-06: the client's orders in the profile (specs/customers: "Client
+// orders in the portal").
+describe("client orders in the profile page", () => {
+  it("shows the client's orders and the day of the last one", async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get(`${API}/clientes/${exemplo.id}`, () =>
+        HttpResponse.json(
+          customerProfile({ ultimoPedidoEm: "2026-11-20T00:00:00.000Z" }),
+        ),
+      ),
+      http.get(`${API}/pedidos`, ({ request }) => {
+        asked.push(new URL(request.url).search);
+        return HttpResponse.json(customerOrderPage([customerOrder(12)]));
+      }),
+    );
+    renderAt(`/clientes/${exemplo.id}`, "VENDEDOR");
+
+    expect(await screen.findByRole("link", { name: "#12" })).toBeVisible();
+    expect(screen.getByText("Última compra em 20/11/2026")).toBeVisible();
+    expect(asked).toEqual([`?clienteId=${exemplo.id}`]);
+  });
+
+  it("keeps the rest of the profile when the orders fail to load", async () => {
+    server.use(
+      http.get(`${API}/pedidos`, () => HttpResponse.json({}, { status: 500 })),
+    );
+    renderAt(`/clientes/${exemplo.id}`, "VENDEDOR");
+
+    expect(
+      await screen.findByText(
+        "Não foi possível carregar os pedidos. Tente de novo.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Construtora Exemplo Ltda",
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Títulos vencidos" }),
+    ).toBeVisible();
+  });
+
+  it("links finance to the read-only order page", async () => {
+    server.use(
+      http.get(`${API}/pedidos`, () =>
+        HttpResponse.json(customerOrderPage([customerOrder(12)])),
+      ),
+    );
+    renderAt(`/clientes/${exemplo.id}`, "FINANCEIRO");
+
+    const orderLink = await screen.findByRole(
+      "link",
+      { name: "#12" },
+      { timeout: 3_000 },
+    );
+    expect(orderLink).toHaveAttribute(
+      "href",
+      `/pedidos/${customerOrder(12).id}`,
+    );
   });
 });

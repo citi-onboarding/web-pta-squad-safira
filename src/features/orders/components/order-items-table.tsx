@@ -29,6 +29,8 @@ type OrderItemsTableProps = {
   savedItems: ReadonlyMap<string, OrderItem>;
   onQuantityChange: (produtoId: string, quantity: string) => void;
   onRemove: (produtoId: string) => void;
+  // While sending and after a send error the items stay as they were sent.
+  disabled?: boolean;
 };
 
 // Phones never show the browser's number arrows, so on the phone card the
@@ -61,9 +63,11 @@ function StepButton({
 function QuantityCell({
   line,
   onChange,
+  disabled,
 }: {
   line: EditableLine;
   onChange: (quantity: string) => void;
+  disabled: boolean;
 }) {
   const messageId = useId();
   const error = lineQuantityError(line.quantidade);
@@ -79,7 +83,7 @@ function QuantityCell({
       <div className="flex items-center gap-1">
         <StepButton
           label={`Diminuir quantidade de ${line.descricao}`}
-          disabled={current === null || current <= 1}
+          disabled={disabled || current === null || current <= 1}
           onClick={() => {
             onChange(String(current === null ? 1 : current - 1));
           }}
@@ -96,6 +100,7 @@ function QuantityCell({
           aria-invalid={!valid || undefined}
           aria-describedby={valid ? undefined : messageId}
           value={line.quantidade}
+          disabled={disabled}
           onChange={(event) => {
             onChange(event.target.value);
           }}
@@ -103,7 +108,9 @@ function QuantityCell({
         />
         <StepButton
           label={`Aumentar quantidade de ${line.descricao}`}
-          disabled={current !== null && current >= MAX_LINE_QUANTITY}
+          disabled={
+            disabled || (current !== null && current >= MAX_LINE_QUANTITY)
+          }
           onClick={() => {
             onChange(String(current === null ? 1 : current + 1));
           }}
@@ -135,6 +142,7 @@ export function OrderItemsTable({
   savedItems,
   onQuantityChange,
   onRemove,
+  disabled = false,
 }: OrderItemsTableProps) {
   const titleId = useId();
   const columns: DataTableColumn<EditableLine>[] = [
@@ -159,6 +167,7 @@ export function OrderItemsTable({
       cell: (line) => (
         <QuantityCell
           line={line}
+          disabled={disabled}
           onChange={(quantity) => {
             onQuantityChange(line.produtoId, quantity);
           }}
@@ -180,6 +189,7 @@ export function OrderItemsTable({
         <Button
           variant="secondary"
           aria-label="Remover"
+          disabled={disabled}
           className="w-11 px-0"
           onClick={() => {
             onRemove(line.produtoId);

@@ -2,7 +2,27 @@
 
 ### Requirement: Product search
 
-The autocomplete SHALL search the complete active-product catalog in the browser. It MUST fetch the existing paged endpoint without the search term. It MUST derive the page count from the reported total and page size and MUST refuse catalogs that need more than 50 pages (1,000 products at 20 per page) after the first response, without requesting other pages and MUST NOT present a failed or incomplete load as complete. Match updates SHALL wait 300 ms after the last keystroke. Product descriptions SHALL use accent- and case-insensitive fuzzy matching. ERP codes SHALL use literal matching. The screen SHALL show at most eight products, each with code, description, unit, and table price (columns "Código", "Produto", "Un", "Preço"), a quantity field labelled "Quantidade de <description>" (whole number, minimum 1, starting at 1), and a button "Adicionar" labelled "Adicionar <description>" for screen readers. When more products match it SHALL say "Mostrando <shown> de <total> produtos. Refine a busca para ver mais.". When nothing matches it SHALL say "Nenhum produto ativo encontrado. Produtos inativos no ERP não aparecem.". An empty term SHALL show no results.
+Under "Adicionar produto", a field with the placeholder "Buscar produto por código ou descrição" SHALL search the complete active-product catalog in the browser, as an autocomplete that does not page. It MUST fetch the existing paged endpoint without the search term. It MUST derive the page count from the reported total and page size and MUST refuse catalogs that need more than 50 pages (1,000 products at 20 per page) after the first response, without requesting other pages and MUST NOT present a failed or incomplete load as complete. Match updates SHALL wait 300 ms after the last keystroke. Product descriptions SHALL use accent- and case-insensitive fuzzy matching. ERP codes SHALL use literal matching. The screen SHALL show at most eight products, each with code, description, unit, and table price (columns "Código", "Produto", "Un", "Preço"), a quantity field labelled "Quantidade de <description>" (whole number, minimum 1, starting at 1), and a button "Adicionar" labelled "Adicionar <description>" for screen readers. When more products match it SHALL say "Mostrando <shown> de <total> produtos. Refine a busca para ver mais.". When nothing matches it SHALL say "Nenhum produto ativo encontrado. Produtos inativos no ERP não aparecem.". An empty term SHALL show no results. While the items are locked (while sending and after a send error, FRONT-05), the results kept on screen SHALL lock too: their quantity fields and "Adicionar" buttons are unavailable and nothing is added.
+
+#### Scenario: Search by code or description
+
+- **WHEN** the person types "cabo" and stops for 300 ms
+- **THEN** the screen lists the matching products, at most 8, each with "Quantidade de <description>" and "Adicionar <description>"
+
+#### Scenario: Every product shown
+
+- **WHEN** 8 products or fewer match the term
+- **THEN** the screen lists them all and does not ask to refine the search
+
+#### Scenario: Nothing found
+
+- **WHEN** no active product matches the term
+- **THEN** the screen says "Nenhum produto ativo encontrado. Produtos inativos no ERP não aparecem."
+
+#### Scenario: Search results while the items are locked
+
+- **WHEN** the search results are on screen and the person sends the order
+- **THEN** while it is sent, each result's "Quantidade de <description>" and "Adicionar <description>" are unavailable
 
 #### Scenario: Typo in a description
 
@@ -69,7 +89,7 @@ At 390 px wide the screen SHALL fit without horizontal scrolling, and a bar at t
 
 The item cards SHALL align Código, Produto and Un with their values, group price and quantity compactly, and place the remove control alongside the subtotal. A divider SHALL separate the product data from "Preço de tabela", and another SHALL separate the quantity from "Subtotal".
 
-Each item's quantity field SHALL offer a control to increase it by one, labelled "Aumentar quantidade de <description>", and one to decrease it by one, labelled "Diminuir quantidade de <description>", on the phone card, as buttons beside the field at least 40 px wide and high (the touch target of `DESIGN.md`). On larger screens the items table keeps the browser's own number arrows and its previous width, so it fits a 1280 px laptop without scrolling sideways. Decreasing MUST be unavailable at 1 and increasing MUST be unavailable at 9999. A change through these controls SHALL be saved like a typed quantity.
+Each item's quantity field SHALL offer a control to increase it by one, labelled "Aumentar quantidade de <description>", and one to decrease it by one, labelled "Diminuir quantidade de <description>", on the phone card, as buttons beside the field at least 40 px wide and high (the touch target of `DESIGN.md`). On larger screens the items table keeps the browser's own number arrows and its previous width, so it fits a 1280 px laptop without scrolling sideways. Decreasing MUST be unavailable at 1 and increasing MUST be unavailable at 9999. Both MUST be unavailable while the items are locked (while sending and after a send error, FRONT-05). A change through these controls SHALL be saved like a typed quantity.
 
 #### Scenario: Bottom bar
 
@@ -90,6 +110,11 @@ Each item's quantity field SHALL offer a control to increase it by one, labelled
 
 - **WHEN** an item has quantity 1
 - **THEN** "Diminuir quantidade de <description>" is unavailable, and at 9999 "Aumentar quantidade de <description>" is unavailable
+
+#### Scenario: Quantity controls while the items are locked
+
+- **WHEN** the order is being sent or is in `ERRO_DE_ENVIO`
+- **THEN** "Diminuir quantidade de <description>" and "Aumentar quantidade de <description>" are unavailable, like the quantity field and "Remover"
 
 #### Scenario: Quantity controls as touch targets
 
