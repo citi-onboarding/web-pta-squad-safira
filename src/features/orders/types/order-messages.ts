@@ -96,12 +96,22 @@ export const CLIENT_NOT_IN_ERP =
   "Cliente não encontrado no ERP: não pode receber pedido novo.";
 export const PRICES_NOT_CHECKED =
   "Não foi possível conferir os preços no ERP agora. Tente de novo em instantes.";
-export const PRODUCT_UNAVAILABLE =
-  "Produto indisponível no ERP. Remova o item para enviar o pedido.";
-export const PRODUCTS_UNAVAILABLE =
-  "Produtos indisponíveis no ERP. Remova os itens para enviar o pedido.";
 export const ORDER_WITHOUT_ITEMS =
   "O pedido está sem itens. Adicione pelo menos um item para enviar.";
+
+export function unavailableProductsMessage(
+  count: number,
+  canSubmit: boolean,
+): string {
+  const singleProduct = count === 1;
+  const summary = singleProduct
+    ? "Produto indisponível no ERP."
+    : "Produtos indisponíveis no ERP.";
+  if (!canSubmit) return summary;
+
+  const removeAction = singleProduct ? "Remova o item" : "Remova os itens";
+  return `${summary} ${removeAction} para enviar o pedido.`;
+}
 
 export function unavailableProductLabel(
   descricao: string,
@@ -130,8 +140,9 @@ export function submissionNotAllowedMessage(
 }
 export const CREDIT_NOT_CHECKED =
   "Não foi possível conferir o crédito agora. Tente de novo em instantes.";
-export const SEND_ERROR =
-  "Erro de envio. O ERP não confirmou o pedido. Use “Tentar de novo” em instantes.";
+export const SEND_ERROR_SUMMARY =
+  "Erro de envio. O ERP não confirmou o pedido.";
+export const SEND_ERROR = `${SEND_ERROR_SUMMARY} Use “Tentar de novo” em instantes.`;
 export const RETRY_DOES_NOT_DUPLICATE =
   "Tentar de novo confere no ERP antes de enviar e usa a mesma chave: não duplica.";
 export const SEND_LOCKED_AFTER_ERROR =
@@ -147,14 +158,12 @@ export function erpRefusedMessage(motivo: string): string {
   return `O ERP recusou o pedido. Motivo: ${motivo}. Ajuste o item e envie de novo.`;
 }
 
-// The same refusals when the order stays in ERRO_DE_ENVIO with its items
+// The ERP refusal when the order stays in ERRO_DE_ENVIO with its items
 // locked (BACK-08, inconclusive reconciliation): only the retry moves it on,
-// so they say what happened without asking for an edit.
+// so it says what happened without asking for an edit.
 export function erpRefusedLockedMessage(motivo: string): string {
   return `O ERP recusou o pedido. Motivo: ${motivo}.`;
 }
-export const PRODUCT_UNAVAILABLE_LOCKED = "Produto indisponível no ERP.";
-export const PRODUCTS_UNAVAILABLE_LOCKED = "Produtos indisponíveis no ERP.";
 
 export const CONFIRMED_TOTAL_OUT_OF_DATE =
   "O total do pedido mudou desde a sua confirmação. Confira o novo total antes de enviar.";
@@ -177,6 +186,8 @@ export function sentNotice(numeroErp: string | null): string {
 // her portfolio (RN-08). "Nenhum pedido ainda.", "Carregando pedidos…" and
 // the load failure are not in the card (decided by the developer on
 // 2026-12-04).
+export const ALL_ORDERS_TITLE = "Pedidos";
+export const ALL_ORDERS_TEXT = "Pedidos de todos os vendedores.";
 export const MY_ORDERS_TITLE = "Meus pedidos";
 export const MY_ORDERS_TEXT =
   "Os pedidos dos seus clientes, do mais recente para o mais antigo.";
@@ -184,6 +195,12 @@ export const ORDERS_CAPTION = "Pedidos";
 export const FILTER_BY_CLIENT = "Filtrar por cliente";
 export const FILTER_BY_STATUS = "Filtrar por status";
 export const EVERY_STATUS = "Todos os status";
+export const EVERY_SELLER = "Todos os vendedores";
+export const FILTER_BY_SELLER = "Filtrar por vendedor";
+export const LOADING_SELLERS = "Carregando vendedores…";
+export const SELLERS_LOAD_FAILED = "Não foi possível carregar os vendedores.";
+export const RELOAD_SELLERS = "Recarregar vendedores";
+export const SELLER_NOT_IN_OPTIONS = "não consta nas opções";
 export const LOADING_ORDERS = "Carregando pedidos…";
 export const ORDERS_LOAD_FAILED =
   "Não foi possível carregar os pedidos. Tente de novo.";

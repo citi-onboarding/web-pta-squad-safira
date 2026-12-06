@@ -15,6 +15,7 @@ type SubmissionPanelProps = {
   // Removes an item by its ERP code (the order screen only).
   onRemove?: (codigoErp: string) => void;
   removeDisabled?: boolean;
+  readOnly?: boolean;
 };
 
 // What the order screen and the order page show about the submission: the
@@ -26,6 +27,7 @@ export function SubmissionPanel({
   pollIntervalMs,
   onRemove,
   removeDisabled,
+  readOnly = false,
 }: SubmissionPanelProps) {
   const tooLong = useSendingTooLong(client, order, pollIntervalMs);
 
@@ -36,18 +38,20 @@ export function SubmissionPanel({
         outcome={submission.outcome}
         sending={submission.sending}
         tooLong={tooLong}
-        onRetry={() => void submission.submit()}
+        onRetry={readOnly ? undefined : () => void submission.submit()}
         onRemove={onRemove}
         removeDisabled={removeDisabled}
       />
-      <PriceChangeModal
-        problem={submission.pricesChanged}
-        sending={submission.sending}
-        onConfirm={(totalConfirmadoCentavos) =>
-          void submission.submit({ totalConfirmadoCentavos })
-        }
-        onBack={submission.dismiss}
-      />
+      {!readOnly && (
+        <PriceChangeModal
+          problem={submission.pricesChanged}
+          sending={submission.sending}
+          onConfirm={(totalConfirmadoCentavos) =>
+            void submission.submit({ totalConfirmadoCentavos })
+          }
+          onBack={submission.dismiss}
+        />
+      )}
     </>
   );
 }

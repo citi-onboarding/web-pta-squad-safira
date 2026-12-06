@@ -1,22 +1,37 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { Button } from "@/shared/components/ui/button";
 import { SelectField } from "@/shared/components/ui/select-field";
 import { TextField } from "@/shared/components/ui/text-field";
 import { STATUS_LABELS } from "@/shared/lib/status-labels";
 
 import {
+  EVERY_SELLER,
   EVERY_STATUS,
   FILTER_BY_CLIENT,
+  FILTER_BY_SELLER,
   FILTER_BY_STATUS,
+  RELOAD_SELLERS,
+  SELLER_NOT_IN_OPTIONS,
 } from "../types/order-messages";
 import { CLIENT_TERM_MAX_LENGTH, orderStatusSchema } from "../types/orders";
-import type { OrderStatus } from "../types/orders";
+import type { OrderSeller, OrderStatus } from "../types/orders";
+
+type SellerFilter = {
+  value: string;
+  sellers: readonly OrderSeller[];
+  optionsLoaded: boolean;
+  message?: string;
+  onRetry?: () => void;
+  onChange: (code: string) => void;
+};
 
 type OrderFiltersProps = {
   // The filters kept in the page address. When the term changes from outside
   // the field (the browser back button), the field follows it.
   busca: string;
   status: OrderStatus | null;
+  sellerFilter?: SellerFilter;
   // Called after the person stops typing, with the field's text.
   onBuscaChange: (busca: string) => void;
   onStatusChange: (status: OrderStatus | null) => void;
@@ -42,6 +57,7 @@ const STATUS_OPTIONS = [
 export function OrderFilters({
   busca,
   status,
+  sellerFilter,
   onBuscaChange,
   onStatusChange,
   delayMs = 300,
@@ -80,7 +96,7 @@ export function OrderFilters({
   }, [field, delayMs, onBuscaChange]);
 
   return (
-    <div className="flex flex-col gap-3 md:flex-row md:items-end">
+    <div className="flex flex-col gap-3 md:flex-row md:flex-wrap">
       <div className="md:w-80">
         <TextField
           type="search"
@@ -104,6 +120,62 @@ export function OrderFilters({
           onStatusChange(chosen.success ? chosen.data : null);
         }}
       />
+      {sellerFilter && <SellerSelect {...sellerFilter} />}
+    </div>
+  );
+}
+
+function SellerSelect({
+  value,
+  sellers,
+  optionsLoaded,
+  message,
+  onRetry,
+  onChange,
+}: SellerFilter) {
+  const selectRef = useRef<HTMLSelectElement>(null);
+  const options = [
+    { value: "", label: EVERY_SELLER },
+    ...sellers.map((seller) => ({
+      value: seller.codigoVendedor,
+      label: seller.nome ?? seller.codigoVendedor,
+    })),
+  ];
+  if (value !== "" && !options.some((option) => option.value === value)) {
+    options.push({
+      value,
+      label: optionsLoaded ? `${value} (${SELLER_NOT_IN_OPTIONS})` : value,
+    });
+  }
+
+  return (
+    <div className="md:w-64">
+      <SelectField
+        ref={selectRef}
+        label={FILTER_BY_SELLER}
+        options={options}
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      />
+      {message && (
+        <p className="mt-1 text-caption text-muted" role="status">
+          {message}
+        </p>
+      )}
+      {onRetry && (
+        <Button
+          variant="text"
+          className="min-h-11 text-caption"
+          onClick={() => {
+            selectRef.current?.focus();
+            onRetry();
+          }}
+        >
+          {RELOAD_SELLERS}
+        </Button>
+      )}
     </div>
   );
 }

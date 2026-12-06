@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
+import { useSession } from "@/features/auth/queries/session-query";
 import { OrderDetail } from "@/features/orders/components/order-detail";
 
 // The notice the order screen brings after a send, if any.
@@ -32,11 +33,11 @@ function fromOf(state: unknown): string | undefined {
   return undefined;
 }
 
-// /pedidos/:id: the order page. Only VENDEDOR and GERENTE reach it
-// (role-access.ts).
+// /pedidos/:id: finance can view the order without changing or sending it.
 export function OrderPage() {
   const { id = "" } = useParams();
   const client = useAuthApiClient();
+  const readOnly = useSession().data?.papel === "FINANCEIRO";
   const location = useLocation();
   const navigate = useNavigate();
   // Kept for this visit only: the address drops it at once, so a reload or
@@ -81,6 +82,7 @@ export function OrderPage() {
       orderId={id}
       notice={notice.id === id ? notice.text : undefined}
       backTo={from}
+      readOnly={readOnly}
     />
   );
 }

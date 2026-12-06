@@ -887,7 +887,7 @@ describe("client orders in the profile page", () => {
     ).toBeVisible();
   });
 
-  it("shows finance the orders without links to the order page", async () => {
+  it("links finance to the read-only order page", async () => {
     server.use(
       http.get(`${API}/pedidos`, () =>
         HttpResponse.json(customerOrderPage([customerOrder(12)])),
@@ -895,7 +895,14 @@ describe("client orders in the profile page", () => {
     );
     renderAt(`/clientes/${exemplo.id}`, "FINANCEIRO");
 
-    expect(await screen.findByText("#12")).toBeVisible();
-    expect(screen.queryByRole("link", { name: "#12" })).not.toBeInTheDocument();
+    const orderLink = await screen.findByRole(
+      "link",
+      { name: "#12" },
+      { timeout: 3_000 },
+    );
+    expect(orderLink).toHaveAttribute(
+      "href",
+      `/pedidos/${customerOrder(12).id}`,
+    );
   });
 });

@@ -13,15 +13,12 @@ import {
   CREDIT_NOT_CHECKED,
   ORDER_WITHOUT_ITEMS,
   PRICES_NOT_CHECKED,
-  PRODUCT_UNAVAILABLE,
-  PRODUCTS_UNAVAILABLE,
-  PRODUCT_UNAVAILABLE_LOCKED,
-  PRODUCTS_UNAVAILABLE_LOCKED,
   REMOVE,
   DO_NOT_CLOSE,
   RETRY,
   RETRY_DOES_NOT_DUPLICATE,
   SEND_ERROR,
+  SEND_ERROR_SUMMARY,
   SEND_FAILED,
   SEND_UNCONFIRMED,
   SENDING,
@@ -31,6 +28,7 @@ import {
   removeProductLabel,
   submissionNotAllowedMessage,
   unavailableProductLabel,
+  unavailableProductsMessage,
 } from "../types/order-messages";
 import type { Order, SubmissionProblem } from "../types/orders";
 import { unavailableInOrder } from "../types/submission";
@@ -43,7 +41,7 @@ type SubmissionBannerProps = {
   sending: boolean;
   // The order has been in ENVIANDO for more than 3 minutes.
   tooLong: boolean;
-  onRetry: () => void;
+  onRetry?: () => void;
   // Removes an item by its ERP code; without it, unavailable products are
   // listed with no button (the order page).
   onRemove?: (codigoErp: string) => void;
@@ -53,28 +51,24 @@ type SubmissionBannerProps = {
 
 type RemoveProps = Pick<SubmissionBannerProps, "onRemove" | "removeDisabled">;
 
-// The products the ERP no longer sells, each with a button to remove it.
 function UnavailableProductsBanner({
   products,
+  canSubmit,
   onRemove,
   removeDisabled = false,
   locked = false,
 }: {
   products: { produto: string; descricao: string }[];
+  canSubmit: boolean;
   // The order stays in ERRO_DE_ENVIO: nothing can be removed until a retry.
   locked?: boolean;
 } & RemoveProps) {
-  const headline = locked
-    ? products.length === 1
-      ? PRODUCT_UNAVAILABLE_LOCKED
-      : PRODUCTS_UNAVAILABLE_LOCKED
-    : products.length === 1
-      ? PRODUCT_UNAVAILABLE
-      : PRODUCTS_UNAVAILABLE;
   return (
     <Banner tone="error">
       <div className="flex flex-col gap-2">
-        <p>{headline}</p>
+        <p>
+          {unavailableProductsMessage(products.length, canSubmit && !locked)}
+        </p>
         <ul className="flex flex-col gap-2 font-normal text-foreground">
           {products.map((product) => (
             <li
@@ -118,17 +112,17 @@ function SendingBanner({
   onRetry,
 }: {
   tooLong: boolean;
-  onRetry: () => void;
+  onRetry?: () => void;
 }) {
   return (
     <Banner tone="info">
       <div className="flex flex-col gap-2">
         <p>{SENDING}</p>
-        <p className="font-normal">{DO_NOT_CLOSE}</p>
+        {onRetry && <p className="font-normal">{DO_NOT_CLOSE}</p>}
         {tooLong ? (
           <div className="flex flex-wrap items-center gap-3">
             <p>{SENDING_TOO_LONG}</p>
-            <RetryButton onRetry={onRetry} />
+            {onRetry && <RetryButton onRetry={onRetry} />}
           </div>
         ) : null}
       </div>
@@ -136,17 +130,19 @@ function SendingBanner({
   );
 }
 
-function SendErrorBanner({ onRetry }: { onRetry: () => void }) {
+function SendErrorBanner({ onRetry }: { onRetry?: () => void }) {
   return (
     <Banner tone="error">
       <div className="flex flex-col gap-2">
-        <p>{SEND_ERROR}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <RetryButton onRetry={onRetry} />
-          <p className="font-normal text-foreground">
-            {RETRY_DOES_NOT_DUPLICATE}
-          </p>
-        </div>
+        <p>{onRetry ? SEND_ERROR : SEND_ERROR_SUMMARY}</p>
+        {onRetry && (
+          <div className="flex flex-wrap items-center gap-3">
+            <RetryButton onRetry={onRetry} />
+            <p className="font-normal text-foreground">
+              {RETRY_DOES_NOT_DUPLICATE}
+            </p>
+          </div>
+        )}
       </div>
     </Banner>
   );
@@ -175,7 +171,7 @@ function RefusalBanner({
 }: {
   order: Order;
   problem: SubmissionProblem;
-  onRetry: () => void;
+  onRetry?: () => void;
   locked?: boolean;
 } & RemoveProps) {
   switch (problem.codigo) {
@@ -219,6 +215,7 @@ function RefusalBanner({
       return (
         <UnavailableProductsBanner
           products={unavailableInOrder(problem, order)}
+          canSubmit={onRetry !== undefined}
           onRemove={onRemove}
           removeDisabled={removeDisabled}
           locked={locked}
@@ -259,7 +256,7 @@ export function SubmissionBanner({
       <Banner tone="error">
         <div className="flex flex-wrap items-center gap-3">
           <p>{SEND_UNCONFIRMED}</p>
-          <RetryButton onRetry={onRetry} />
+          {onRetry && <RetryButton onRetry={onRetry} />}
         </div>
       </Banner>
     );
