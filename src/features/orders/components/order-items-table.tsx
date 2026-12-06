@@ -1,6 +1,6 @@
-import { X } from "lucide-react";
+import { Minus, Plus, X } from "lucide-react";
 import { useId } from "react";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/ui/data-table";
@@ -11,8 +11,10 @@ import { Input } from "@/shared/components/ui/input";
 import { formatMoney } from "@/shared/lib/format-money";
 
 import {
+  MAX_LINE_QUANTITY,
   MAX_LINES,
   isValidLineQuantity,
+  isValidQuantity,
   lineQuantityError,
 } from "../types/order-lines";
 import type { EditableLine } from "../types/order-lines";
@@ -31,6 +33,33 @@ type OrderItemsTableProps = {
   disabled?: boolean;
 };
 
+// Phones never show the browser's number arrows, so on the phone card the
+// field gets its own − and + buttons beside it, each a 44 px touch target
+// (DESIGN.md). The desktop table keeps the browser's arrows and its width.
+function StepButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Button
+      variant="secondary"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="w-11 px-0 md:hidden"
+    >
+      {children}
+    </Button>
+  );
+}
+
 function QuantityCell({
   line,
   onChange,
@@ -43,24 +72,52 @@ function QuantityCell({
   const messageId = useId();
   const error = lineQuantityError(line.quantidade);
   const valid = error === null;
+  // The − and + buttons step from a whole number; from anything else they
+  // start at 1.
+  const current = isValidQuantity(line.quantidade)
+    ? Number(line.quantidade)
+    : null;
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <Input
-        type="number"
-        min={1}
-        step={1}
-        inputMode="numeric"
-        aria-label={`Quantidade de ${line.descricao}`}
-        aria-invalid={!valid || undefined}
-        aria-describedby={valid ? undefined : messageId}
-        value={line.quantidade}
-        disabled={disabled}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-        className="w-24 text-right tabular-nums"
-      />
+      <div className="flex items-center gap-1">
+        <StepButton
+          label={`Diminuir quantidade de ${line.descricao}`}
+          disabled={disabled || current === null || current <= 1}
+          onClick={() => {
+            onChange(String(current === null ? 1 : current - 1));
+          }}
+        >
+          <Minus aria-hidden="true" className="size-4" />
+        </StepButton>
+        <Input
+          type="number"
+          min={1}
+          max={MAX_LINE_QUANTITY}
+          step={1}
+          inputMode="numeric"
+          aria-label={`Quantidade de ${line.descricao}`}
+          aria-invalid={!valid || undefined}
+          aria-describedby={valid ? undefined : messageId}
+          value={line.quantidade}
+          disabled={disabled}
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+          className="w-20 [appearance:textfield] text-right tabular-nums md:w-24 md:[appearance:auto] [&::-webkit-inner-spin-button]:appearance-none md:[&::-webkit-inner-spin-button]:appearance-auto [&::-webkit-outer-spin-button]:appearance-none md:[&::-webkit-outer-spin-button]:appearance-auto"
+        />
+        <StepButton
+          label={`Aumentar quantidade de ${line.descricao}`}
+          disabled={
+            disabled || (current !== null && current >= MAX_LINE_QUANTITY)
+          }
+          onClick={() => {
+            onChange(String(current === null ? 1 : current + 1));
+          }}
+        >
+          <Plus aria-hidden="true" className="size-4" />
+        </StepButton>
+      </div>
       {valid ? null : <FieldMessage id={messageId}>{error}</FieldMessage>}
     </div>
   );
@@ -96,6 +153,7 @@ export function OrderItemsTable({
       key: "preco",
       header: "Preço de tabela",
       align: "end",
+      mobileDividerBefore: true,
       cell: (line) =>
         formatMoney(
           savedItems.get(line.produtoId)?.precoUnitarioCentavos ??
@@ -120,6 +178,7 @@ export function OrderItemsTable({
       key: "subtotal",
       header: "Subtotal",
       align: "end",
+      mobileDividerBefore: true,
       cell: (line) => subtotalOf(line, savedItems.get(line.produtoId)),
     },
     {
@@ -159,6 +218,7 @@ export function OrderItemsTable({
           columns={columns}
           rows={lines}
           getRowKey={(line) => line.produtoId}
+          mobileAction={{ key: "remover", beside: "subtotal" }}
         />
       )}
     </section>

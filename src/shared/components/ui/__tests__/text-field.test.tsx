@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { TextField } from "../text-field";
 
@@ -80,4 +80,19 @@ describe("TextField", () => {
     expect(field).toBeDisabled();
     expect(field).toHaveValue("");
   });
+});
+
+it("offers a named clear action next to a search field", async () => {
+  const onClear = vi.fn();
+  render(
+    <TextField
+      label="Search"
+      type="search"
+      defaultValue="tape"
+      clearAction={{ label: "Clear search", onClear }}
+    />,
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+  expect(onClear).toHaveBeenCalledOnce();
 });

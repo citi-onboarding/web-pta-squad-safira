@@ -304,6 +304,11 @@ function OrderAssembly({
   }
 
   function add(product: ProductListItem, quantity: string) {
+    // The items stay as they were sent (BACK-08); the results kept on screen
+    // after an addition lock too, and nothing is added while locked.
+    if (locked) {
+      return "refused";
+    }
     const outcome = addProduct(lines, product, quantity);
     setFeedback(outcome.feedback);
     if (outcome.result !== "refused") {

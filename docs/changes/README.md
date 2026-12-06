@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                     | Title                                                                          | Status      | Related ADRs |
 | ----------------------------- | ------------------------------------------------------------------------------ | ----------- | ------------ |
+| adjust-order-screen           | New order screen adjustments (FRONT-04)                                        | in-progress | ADR-002      |
 | add-all-orders-for-managers   | Orders for sales managers and finance (FRONT-17)                               | in-progress | —            |
 | add-order-list-and-detail     | Order list, order page, and the client's orders (FRONT-06)                     | in-progress | —            |
 | add-order-submission-states   | Order submission states and credit blocks (FRONT-05)                           | in-progress | —            |

@@ -172,16 +172,16 @@ async function simulateApi(page: Page, initial: Line[], tight = false) {
       return;
     }
     if (url.pathname === "/produtos") {
-      const busca = (url.searchParams.get("busca") ?? "").toLowerCase();
-      const itens = PRODUCTS.filter(
-        (item) =>
-          item.descricao.toLowerCase().includes(busca) ||
-          item.codigoErp.toLowerCase().includes(busca),
+      const pagina = Number(url.searchParams.get("pagina"));
+      const tamanhoPagina = 20;
+      const itens = PRODUCTS.slice(
+        (pagina - 1) * tamanhoPagina,
+        pagina * tamanhoPagina,
       );
       await route.fulfill({
         status: 200,
         headers,
-        json: { itens, total: itens.length, pagina: 1, tamanhoPagina: 20 },
+        json: { itens, total: PRODUCTS.length, pagina, tamanhoPagina },
       });
       return;
     }
@@ -297,6 +297,65 @@ for (const viewport of VIEWPORTS) {
         await expectNoAccessibilityViolations(page);
       });
 
+      if (viewport.name === "phone") {
+        test("aligns the compact item card at 390 px", async ({ page }) => {
+          await simulateApi(page, [
+            { produtoId: PRODUCTS[0].id, quantidade: 2 },
+          ]);
+          await page.goto(`/pedidos/${ORDER_ID}/editar`);
+
+          const card = page
+            .getByRole("list", { name: "Itens do pedido" })
+            .getByRole("listitem")
+            .first();
+          await expect(card).toBeVisible();
+          for (const label of ["Código", "Produto", "Un"]) {
+            const term = card.getByText(label, { exact: true });
+            const value = term.locator("xpath=following-sibling::dd[1]");
+            const [termBox, valueBox] = await Promise.all([
+              term.boundingBox(),
+              value.boundingBox(),
+            ]);
+            expect(termBox).not.toBeNull();
+            expect(valueBox).not.toBeNull();
+            expect(valueBox!.x).toBeGreaterThan(termBox!.x);
+            expect(Math.abs(valueBox!.y - termBox!.y)).toBeLessThan(16);
+          }
+
+          for (const label of ["Preço de tabela", "Subtotal"]) {
+            const pair = card
+              .getByText(label, { exact: true })
+              .locator("xpath=..");
+            await expect(pair).not.toHaveCSS("border-top-width", "0px");
+          }
+          // DESIGN.md: touch targets at least 40 px.
+          for (const name of [
+            `Aumentar quantidade de ${PRODUCTS[0].descricao}`,
+            `Diminuir quantidade de ${PRODUCTS[0].descricao}`,
+          ]) {
+            const step = card.getByRole("button", { name });
+            await expect(step).toBeVisible();
+            const box = await step.boundingBox();
+            expect(box).not.toBeNull();
+            expect(box!.width).toBeGreaterThanOrEqual(40);
+            expect(box!.height).toBeGreaterThanOrEqual(40);
+          }
+
+          await expectNoHorizontalScroll(page);
+          await expectNoAccessibilityViolations(page);
+          const subtotal = await card
+            .getByText("Subtotal", { exact: true })
+            .boundingBox();
+          const remove = await card
+            .getByRole("button", { name: "Remover" })
+            .boundingBox();
+          expect(subtotal).not.toBeNull();
+          expect(remove).not.toBeNull();
+          expect(subtotal!.y).toBeGreaterThanOrEqual(remove!.y - 2);
+          expect(subtotal!.y).toBeLessThan(remove!.y + remove!.height);
+        });
+      }
+
       test("search results are accessible and fit the width", async ({
         page,
       }) => {
@@ -318,6 +377,41 @@ for (const viewport of VIEWPORTS) {
     });
   }
 }
+
+// A common laptop width: with the side menu and the order summary, the items
+// table has the least room of the desktop layouts.
+test.describe("new order, 1280 px laptop", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("the items table fits without scrolling sideways", async ({ page }) => {
+    await simulateApi(page, [
+      { produtoId: PRODUCTS[0].id, quantidade: 2 },
+      { produtoId: PRODUCTS[1].id, quantidade: 10 },
+    ]);
+    await page.goto(`/pedidos/${ORDER_ID}/editar`);
+
+    const container = page.locator('[data-slot="table-container"]').first();
+    await expect(container).toBeVisible();
+    const overflow = await container.evaluate(
+      (element) => element.scrollWidth - element.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoHorizontalScroll(page);
+
+    // Without the phone buttons, the field keeps the browser's own arrows.
+    const table = page.getByRole("table", { name: "Itens do pedido" });
+    await expect(
+      table.getByRole("button", {
+        name: `Aumentar quantidade de ${PRODUCTS[0].descricao}`,
+      }),
+    ).toBeHidden();
+    await expect(
+      table.getByRole("spinbutton", {
+        name: `Quantidade de ${PRODUCTS[0].descricao}`,
+      }),
+    ).toHaveCSS("appearance", "auto");
+  });
+});
 
 test.describe("new order flow", () => {
   // "Pronto quando" of FRONT-04: from the client profile, an order of 10
@@ -342,8 +436,13 @@ test.describe("new order flow", () => {
     });
     for (const product of PRODUCTS) {
       await search.fill(product.codigoErp);
-      await page.getByRole("button", { name: "Adicionar" }).first().click();
-      await expect(search).toHaveValue("");
+      await page
+        .getByRole("button", {
+          name: `Adicionar ${product.descricao}`,
+          exact: true,
+        })
+        .click();
+      await expect(search).toHaveValue(product.codigoErp);
     }
 
     // R$ 289,90 + R$ 47,50 + 8 × R$ 10,00, as the simulated server answers.

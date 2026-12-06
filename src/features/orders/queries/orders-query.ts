@@ -5,7 +5,7 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { getOrder } from "../api/get-order";
 import { getOrderSellers } from "../api/get-order-sellers";
 import { getOrders } from "../api/get-orders";
-import { searchProducts } from "../api/search-products";
+import { getProductCatalog } from "../api/get-product-catalog";
 import type { OrderListFilters } from "../types/orders";
 
 // One page of the order list. Scope, filters and page identify the query. The
@@ -60,11 +60,13 @@ export function orderQueryOptions(
   });
 }
 
-export function productSearchQueryOptions(client: ApiClient, busca: string) {
+export function productCatalogQueryOptions(client: ApiClient) {
   return queryOptions({
-    queryKey: ["orders", "products", busca] as const,
-    queryFn: () => searchProducts(client, busca),
-    // An empty field shows no results and asks nothing.
-    enabled: busca.trim() !== "",
+    queryKey: ["orders", "products"] as const,
+    queryFn: () => getProductCatalog(client),
+    staleTime: 60_000,
+    // The loader retries an inconsistent snapshot. Oversized catalogs require
+    // a change on the server, so repeating their first page doesn't help.
+    retry: false,
   });
 }

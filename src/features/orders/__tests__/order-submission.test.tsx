@@ -17,6 +17,7 @@ import {
   line,
   minutesAgo,
   order,
+  productPage,
   savedOrder,
   statusChange,
   submissionProblem,
@@ -132,6 +133,14 @@ function expectItemsLocked() {
   for (const button of screen.getAllByRole("button", { name: "Remover" })) {
     expect(button).toBeDisabled();
   }
+  // The − and + buttons of the phone card (FRONT-04 adjustments, PR #24).
+  for (const button of screen.getAllByRole("button", {
+    name: new RegExp(
+      `^(Aumentar|Diminuir) quantidade de ${cabo.descricao.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+    ),
+  })) {
+    expect(button).toBeDisabled();
+  }
   expect(screen.getByRole("searchbox", { name: SEARCH_LABEL })).toBeDisabled();
 }
 
@@ -161,6 +170,44 @@ describe("sending an order to the ERP", () => {
       expect(router.state.location.pathname).toBe(`/pedidos/${ORDER_ID}`);
     });
     expect(bodies).toEqual([confirmed]);
+  });
+
+  // FRONT-04 adjustments (PR #24) keep the search results on screen after an
+  // addition, so they must lock with the items while the order is sent.
+  it("locks the search results while the submission runs", async () => {
+    serveOrders(draft);
+    server.use(
+      http.get(`${API_URL}/produtos`, () => HttpResponse.json(productPage())),
+    );
+    const answer = gate();
+    serveSubmit(async () => {
+      await answer.closed;
+      return HttpResponse.json(sent);
+    });
+    const { user } = renderEditor();
+    await user.type(
+      await screen.findByRole("searchbox", { name: SEARCH_LABEL }),
+      disjuntor.descricao,
+    );
+    const addLabel = `Adicionar ${disjuntor.descricao}`;
+    for (const button of await screen.findAllByRole("button", {
+      name: addLabel,
+    })) {
+      expect(button).toBeEnabled();
+    }
+
+    await pressSend(user);
+
+    await screen.findByRole("button", { name: SENDING });
+    for (const button of screen.getAllByRole("button", { name: addLabel })) {
+      expect(button).toBeDisabled();
+    }
+    for (const field of screen.getAllByRole("spinbutton", {
+      name: `Quantidade de ${disjuntor.descricao}`,
+    })) {
+      expect(field).toBeDisabled();
+    }
+    answer.open();
   });
 
   it("goes to the order page with the ERP number when the order is sent", async () => {

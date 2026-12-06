@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/ui/data-table";
@@ -11,7 +11,8 @@ import { TextField } from "@/shared/components/ui/text-field";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { formatMoney } from "@/shared/lib/format-money";
 
-import { productSearchQueryOptions } from "../queries/orders-query";
+import { createProductSearch } from "../lib/search-products";
+import { productCatalogQueryOptions } from "../queries/orders-query";
 import {
   NO_ACTIVE_PRODUCT,
   SEARCH_FAILED,
@@ -20,14 +21,12 @@ import {
 } from "../types/order-messages";
 import type { ProductListItem } from "../types/orders";
 
-// The prototype lists at most 8 products; the API answers up to 20. The
-// search is an autocomplete, so it does not page: when the API finds more,
-// it asks the person to refine the term.
+// The prototype limits the autocomplete to eight products.
 const MAX_RESULTS = 8;
 
 type ProductSearchProps = {
   client: ApiClient;
-  // Adds the product with the quantity as typed; "added" clears the search.
+  // Adds the product with the quantity as typed.
   onAdd: (
     product: ProductListItem,
     quantity: string,
@@ -47,13 +46,17 @@ export function ProductSearch({
   const [value, setValue] = useState("");
   const [busca, setBusca] = useState("");
   const [quantities, setQuantities] = useState<Record<string, string>>({});
-  const typed = useRef(false);
-  const search = useQuery(productSearchQueryOptions(client, busca));
+  const catalog = useQuery({
+    ...productCatalogQueryOptions(client),
+    enabled: busca !== "",
+  });
+  const search = useMemo(
+    () => catalog.data && createProductSearch(catalog.data),
+    [catalog.data],
+  );
+  const matches = useMemo(() => search?.(busca) ?? [], [busca, search]);
 
   useEffect(() => {
-    if (!typed.current) {
-      return;
-    }
     const timer = setTimeout(() => {
       setBusca(value.trim());
     }, delayMs);
@@ -69,9 +72,7 @@ export function ProductSearch({
   function add(product: ProductListItem) {
     const result = onAdd(product, quantityOf(product));
     if (result === "added") {
-      setValue("");
-      setBusca("");
-      setQuantities({});
+      setQuantities((current) => ({ ...current, [product.id]: "1" }));
     }
   }
 
@@ -98,6 +99,7 @@ export function ProductSearch({
             inputMode="numeric"
             aria-label={`Quantidade de ${row.descricao}`}
             value={quantityOf(row)}
+            disabled={disabled}
             onChange={(event) => {
               setQuantities((current) => ({
                 ...current,
@@ -109,6 +111,7 @@ export function ProductSearch({
           <Button
             variant="secondary"
             aria-label={`Adicionar ${row.descricao}`}
+            disabled={disabled}
             onClick={() => {
               add(row);
             }}
@@ -130,23 +133,34 @@ export function ProductSearch({
         disabled={disabled}
         autoComplete="off"
         onChange={(event) => {
-          typed.current = true;
           setValue(event.target.value);
         }}
+        clearAction={
+          value
+            ? {
+                label: "Limpar busca",
+                onClear: () => {
+                  setValue("");
+                  setBusca("");
+                  setQuantities({});
+                },
+              }
+            : undefined
+        }
       />
-      {busca === "" ? null : search.isPending ? (
+      {value.trim() === "" || busca === "" ? null : catalog.isPending ? (
         <LoadingState className="min-h-16" />
-      ) : search.isError ? (
+      ) : catalog.isError ? (
         <ErrorState
           message={SEARCH_FAILED}
-          onRetry={() => void search.refetch()}
+          onRetry={() => void catalog.refetch()}
         />
-      ) : search.data.itens.length === 0 ? (
+      ) : matches.length === 0 ? (
         <p className="text-body text-muted">{NO_ACTIVE_PRODUCT}</p>
       ) : (
         <SearchResults
-          rows={search.data.itens.slice(0, MAX_RESULTS)}
-          total={search.data.total}
+          rows={matches.slice(0, MAX_RESULTS)}
+          total={matches.length}
           columns={columns}
         />
       )}
@@ -160,7 +174,7 @@ function SearchResults({
   columns,
 }: {
   rows: ProductListItem[];
-  // How many active products match the term, on every page.
+  // How many active products match the term in the catalog.
   total: number;
   columns: DataTableColumn<ProductListItem>[];
 }) {
