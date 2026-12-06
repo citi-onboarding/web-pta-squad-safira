@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, X } from "lucide-react";
+import { Minus, Plus, X } from "lucide-react";
 import { useId } from "react";
 import type { ReactNode, Ref } from "react";
 
@@ -31,8 +31,9 @@ type OrderItemsTableProps = {
   onRemove: (produtoId: string) => void;
 };
 
-// Phones never show the browser's number arrows, so the field draws its own.
-// Typing stays the main way to set a quantity: each arrow is half the field.
+// Phones never show the browser's number arrows, so on the phone card the
+// field gets its own − and + buttons beside it, each a 44 px touch target
+// (DESIGN.md). The desktop table keeps the browser's arrows and its width.
 function StepButton({
   label,
   disabled,
@@ -45,15 +46,15 @@ function StepButton({
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="secondary"
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex flex-1 cursor-pointer items-center justify-center rounded-tile text-muted hover:text-foreground disabled:cursor-not-allowed disabled:text-disabled-fg"
+      className="w-11 px-0 md:hidden"
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -67,14 +68,24 @@ function QuantityCell({
   const messageId = useId();
   const error = lineQuantityError(line.quantidade);
   const valid = error === null;
-  // The arrows step from a whole number; from anything else they start at 1.
+  // The − and + buttons step from a whole number; from anything else they
+  // start at 1.
   const current = isValidQuantity(line.quantidade)
     ? Number(line.quantidade)
     : null;
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="relative w-24">
+      <div className="flex items-center gap-1">
+        <StepButton
+          label={`Diminuir quantidade de ${line.descricao}`}
+          disabled={current === null || current <= 1}
+          onClick={() => {
+            onChange(String(current === null ? 1 : current - 1));
+          }}
+        >
+          <Minus aria-hidden="true" className="size-4" />
+        </StepButton>
         <Input
           type="number"
           min={1}
@@ -88,28 +99,17 @@ function QuantityCell({
           onChange={(event) => {
             onChange(event.target.value);
           }}
-          className="[appearance:textfield] pr-8 text-right tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="w-20 [appearance:textfield] text-right tabular-nums md:w-24 md:[appearance:auto] [&::-webkit-inner-spin-button]:appearance-none md:[&::-webkit-inner-spin-button]:appearance-auto [&::-webkit-outer-spin-button]:appearance-none md:[&::-webkit-outer-spin-button]:appearance-auto"
         />
-        <div className="absolute inset-y-px right-px flex w-7 flex-col">
-          <StepButton
-            label={`Aumentar quantidade de ${line.descricao}`}
-            disabled={current !== null && current >= MAX_LINE_QUANTITY}
-            onClick={() => {
-              onChange(String(current === null ? 1 : current + 1));
-            }}
-          >
-            <ChevronUp aria-hidden="true" className="size-4" />
-          </StepButton>
-          <StepButton
-            label={`Diminuir quantidade de ${line.descricao}`}
-            disabled={current === null || current <= 1}
-            onClick={() => {
-              onChange(String(current === null ? 1 : current - 1));
-            }}
-          >
-            <ChevronDown aria-hidden="true" className="size-4" />
-          </StepButton>
-        </div>
+        <StepButton
+          label={`Aumentar quantidade de ${line.descricao}`}
+          disabled={current !== null && current >= MAX_LINE_QUANTITY}
+          onClick={() => {
+            onChange(String(current === null ? 1 : current + 1));
+          }}
+        >
+          <Plus aria-hidden="true" className="size-4" />
+        </StepButton>
       </div>
       {valid ? null : <FieldMessage id={messageId}>{error}</FieldMessage>}
     </div>

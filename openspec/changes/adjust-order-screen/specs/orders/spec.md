@@ -69,7 +69,7 @@ At 390 px wide the screen SHALL fit without horizontal scrolling, and a bar at t
 
 The item cards SHALL align Código, Produto and Un with their values, group price and quantity compactly, and place the remove control alongside the subtotal. A divider SHALL separate the product data from "Preço de tabela", and another SHALL separate the quantity from "Subtotal".
 
-Each item's quantity field SHALL offer a control to increase it by one, labelled "Aumentar quantidade de <description>", and one to decrease it by one, labelled "Diminuir quantidade de <description>", on the phone and on larger screens. Decreasing MUST be unavailable at 1 and increasing MUST be unavailable at 9999. A change through these controls SHALL be saved like a typed quantity.
+Each item's quantity field SHALL offer a control to increase it by one, labelled "Aumentar quantidade de <description>", and one to decrease it by one, labelled "Diminuir quantidade de <description>", on the phone card, as buttons beside the field at least 40 px wide and high (the touch target of `DESIGN.md`). On larger screens the items table keeps the browser's own number arrows and its previous width, so it fits a 1280 px laptop without scrolling sideways. Decreasing MUST be unavailable at 1 and increasing MUST be unavailable at 9999. A change through these controls SHALL be saved like a typed quantity.
 
 #### Scenario: Bottom bar
 
@@ -90,6 +90,16 @@ Each item's quantity field SHALL offer a control to increase it by one, labelled
 
 - **WHEN** an item has quantity 1
 - **THEN** "Diminuir quantidade de <description>" is unavailable, and at 9999 "Aumentar quantidade de <description>" is unavailable
+
+#### Scenario: Quantity controls as touch targets
+
+- **WHEN** the order screen shows an item in the phone card at 390 px
+- **THEN** "Diminuir quantidade de <description>" and "Aumentar quantidade de <description>" are each at least 40 × 40 px
+
+#### Scenario: Items table on a laptop
+
+- **WHEN** the order screen shows items at 1280 px wide
+- **THEN** the items table fits its container without scrolling sideways, and each quantity field keeps the browser's own number arrows instead of the phone buttons
 
 #### Scenario: Card dividers
 

@@ -551,17 +551,19 @@ describe("order items", () => {
     expect(screen.getByText("Itens do pedido (2/50)")).toBeInTheDocument();
   });
 
-  it("changes a quantity by one with the arrows and saves it", async () => {
+  it("changes a quantity by one with the − and + buttons of the phone card and saves it", async () => {
     const base = order({ itens: [line(cabo, 2)] });
     const puts = servePut(base);
     const { user } = setup({ base });
-    const table = await screen.findByRole("table", { name: "Itens do pedido" });
-    const field = within(table).getByRole("spinbutton", {
+    // The buttons show only on the phone card; the desktop table keeps the
+    // browser's own arrows.
+    const card = await screen.findByRole("list", { name: "Itens do pedido" });
+    const field = within(card).getByRole("spinbutton", {
       name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
     });
 
     await user.click(
-      within(table).getByRole("button", {
+      within(card).getByRole("button", {
         name: "Aumentar quantidade de Cabo flexível 2,5 mm² 100 m",
       }),
     );
@@ -571,28 +573,30 @@ describe("order items", () => {
     });
 
     await user.click(
-      within(table).getByRole("button", {
+      within(card).getByRole("button", {
         name: "Diminuir quantidade de Cabo flexível 2,5 mm² 100 m",
       }),
     );
     expect(field).toHaveValue(2);
   });
 
-  it("disables the arrows at 1 and at 9999", async () => {
+  it("disables the − and + buttons of the phone card at 1 and at 9999", async () => {
     const base = order({ itens: [line(cabo, 1)] });
     servePut(base);
     const { user } = setup({ base });
-    const table = await screen.findByRole("table", { name: "Itens do pedido" });
-    const decrease = within(table).getByRole("button", {
+    // The buttons show only on the phone card; the desktop table keeps the
+    // browser's own arrows.
+    const card = await screen.findByRole("list", { name: "Itens do pedido" });
+    const decrease = within(card).getByRole("button", {
       name: "Diminuir quantidade de Cabo flexível 2,5 mm² 100 m",
     });
-    const increase = within(table).getByRole("button", {
+    const increase = within(card).getByRole("button", {
       name: "Aumentar quantidade de Cabo flexível 2,5 mm² 100 m",
     });
     expect(decrease).toBeDisabled();
     expect(increase).toBeEnabled();
 
-    const field = within(table).getByRole("spinbutton", {
+    const field = within(card).getByRole("spinbutton", {
       name: "Quantidade de Cabo flexível 2,5 mm² 100 m",
     });
     await user.clear(field);

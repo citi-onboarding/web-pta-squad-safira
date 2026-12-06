@@ -25,7 +25,7 @@ Apply the PM's review of FRONT-04 after PR #20. Make products easier to find, ke
 - Typing `futa` finds `Fita isolante`. The autocomplete shows up to eight products and asks the user to refine the term when more match. If the catalog needs more than 50 pages (1,000 products), the screen shows a load error after requesting only page one.
 - Adding or summing a product keeps the term and results on screen. The × clears the search, and the quantity-summed notice appears alongside the results. The prototype clears the search on add. The PM approved keeping it on December 3, 2026.
 - At 390 px, Código, Produto, and Un align with their values. Table price, quantity, and subtotal sit closer together, and Remover sits beside the subtotal. Lines separate the product data from the table price and the quantity from the subtotal.
-- Each item's quantity has up and down arrows that change it by one, on the phone too, where the browser shows none. The down arrow is unavailable at 1 and the up arrow at 9999. The arrows are half the field's height, below the 40 px touch target of `DESIGN.md`, so typing stays the main way to set a quantity.
+- On the phone card, where the browser shows no number arrows, each item's quantity has − and + buttons beside the field that change it by one. − is unavailable at 1 and + at 9999. Each button is 44 × 44 px, within the 40 px touch target of `DESIGN.md` (PM review, 2026-12-05; the first version had 22 px arrows inside the field). The desktop table keeps the browser's arrows and fits a 1280 px laptop.
 
 ## Impact
 
@@ -37,6 +37,8 @@ Apply the PM's review of FRONT-04 after PR #20. Make products easier to find, ke
 The full gate results below are from the Refactor run on December 3, 2026.
 
 After the 50-page catalog limit on December 4, 2026 (Node 22.23.5): `pnpm format:check` passed, `pnpm verify` passed four times in a row with 527 tests, `pnpm test:coverage` passed with 97.79% line coverage, `pnpm test:e2e` passed 81 Chromium tests, and `pnpm build` passed with the same 563.58 kB bundle warning. The details are in [tasks.md](../../openspec/changes/adjust-order-screen/tasks.md), section 6.
+
+After the PM review on December 5, 2026 (catalog reload tests, − and + buttons on the phone card, 1280 px table check): `pnpm format:check` passed, `pnpm verify` passed with 534 tests and eight OpenSpec items, `pnpm test:coverage` passed (534 tests), `pnpm test:e2e` passed 82 Chromium tests, and `pnpm build` passed.
 
 After the card dividers and quantity arrows on the night of December 4, 2026: `pnpm format:check` passed, `pnpm verify` passed three times in a row with 530 tests, `pnpm test:coverage` passed with 97.8% line coverage, `pnpm test:e2e` passed 81 Chromium tests, and `pnpm build` passed with a 564.88 kB bundle warning. See section 7 of the tasks.
 

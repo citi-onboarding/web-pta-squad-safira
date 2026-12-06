@@ -326,16 +326,18 @@ for (const viewport of VIEWPORTS) {
               .locator("xpath=..");
             await expect(pair).not.toHaveCSS("border-top-width", "0px");
           }
-          await expect(
-            card.getByRole("button", {
-              name: `Aumentar quantidade de ${PRODUCTS[0].descricao}`,
-            }),
-          ).toBeVisible();
-          await expect(
-            card.getByRole("button", {
-              name: `Diminuir quantidade de ${PRODUCTS[0].descricao}`,
-            }),
-          ).toBeVisible();
+          // DESIGN.md: touch targets at least 40 px.
+          for (const name of [
+            `Aumentar quantidade de ${PRODUCTS[0].descricao}`,
+            `Diminuir quantidade de ${PRODUCTS[0].descricao}`,
+          ]) {
+            const step = card.getByRole("button", { name });
+            await expect(step).toBeVisible();
+            const box = await step.boundingBox();
+            expect(box).not.toBeNull();
+            expect(box!.width).toBeGreaterThanOrEqual(40);
+            expect(box!.height).toBeGreaterThanOrEqual(40);
+          }
 
           await expectNoHorizontalScroll(page);
           await expectNoAccessibilityViolations(page);
@@ -373,6 +375,41 @@ for (const viewport of VIEWPORTS) {
     });
   }
 }
+
+// A common laptop width: with the side menu and the order summary, the items
+// table has the least room of the desktop layouts.
+test.describe("new order, 1280 px laptop", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("the items table fits without scrolling sideways", async ({ page }) => {
+    await simulateApi(page, [
+      { produtoId: PRODUCTS[0].id, quantidade: 2 },
+      { produtoId: PRODUCTS[1].id, quantidade: 10 },
+    ]);
+    await page.goto(`/pedidos/${ORDER_ID}/editar`);
+
+    const container = page.locator('[data-slot="table-container"]').first();
+    await expect(container).toBeVisible();
+    const overflow = await container.evaluate(
+      (element) => element.scrollWidth - element.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoHorizontalScroll(page);
+
+    // Without the phone buttons, the field keeps the browser's own arrows.
+    const table = page.getByRole("table", { name: "Itens do pedido" });
+    await expect(
+      table.getByRole("button", {
+        name: `Aumentar quantidade de ${PRODUCTS[0].descricao}`,
+      }),
+    ).toBeHidden();
+    await expect(
+      table.getByRole("spinbutton", {
+        name: `Quantidade de ${PRODUCTS[0].descricao}`,
+      }),
+    ).toHaveCSS("appearance", "auto");
+  });
+});
 
 test.describe("new order flow", () => {
   // "Pronto quando" of FRONT-04: from the client profile, an order of 10
