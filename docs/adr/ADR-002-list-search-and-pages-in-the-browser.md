@@ -38,7 +38,7 @@ For lists of up to a few thousand items, the portal loads the whole list once an
 ### Negative
 
 - Opening a list downloads it whole (about 30 kB for 122 clients today) and costs one request per API page. The first product search of a session costs 3 requests today.
-- Both lists together can reach 100 requests, the API's limit per minute per address: 50 client pages and 50 product pages opened in the same minute would get `429`. Today they need 3 pages each.
+- Both lists together can reach 100 requests, the API's limit per minute per address: 50 client pages and 50 product pages opened in the same minute would get `429`. A load whose pages disagree is repeated once, so in the worst case the product catalog (`retry: false`) makes twice its page count, and the client portfolio, whose query keeps the default `retry: 1`, four times: at the 50-page limit one list alone reaches or passes 100. The limit is per address, so salespeople behind the same network share it. Today each list needs 3 pages.
 - The approach has a size limit: past 50 pages (about 3,000 clients or 1,000 products) the portal refuses the load and the search must be moved to the server (for example Fuse.js in the API, or PostgreSQL `pg_trgm`).
 - A list loaded once can be up to the query's `staleTime` (60 s) behind the server; it reloads in the background when the page opens again after that.
 

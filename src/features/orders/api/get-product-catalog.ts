@@ -5,7 +5,8 @@ import type { ProductListItem } from "../types/orders";
 
 // The same page limit as the client portfolio (ADR-002). The API answers 20
 // products per page and 100 requests per minute, so 50 pages are 1,000
-// products and leave room for the rest of the screen.
+// products: one load leaves room for the rest of the screen, and a repeated
+// load at the limit uses all of it.
 const MAX_CATALOG_PAGES = 50;
 
 function getPage(client: ApiClient, pagina: number) {

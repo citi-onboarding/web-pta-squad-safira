@@ -99,3 +99,8 @@ Cloud runtime: Node v22.23.5.
 - `pnpm test:coverage` passed: 530 tests. Overall coverage: 97.85% statements, 93.23% branches, 97.09% functions, and 97.8% lines.
 - `pnpm test:e2e` passed: 81 Chromium tests.
 - `pnpm build` passed. Vite warned that the 564.88 kB minified JavaScript bundle exceeds its 500 kB warning threshold.
+
+## 8. PM review (2026-12-05)
+
+- [x] 8.1 Scenario "Catalog changes during the load" and four tests (a different total, a different page size, and a repeated product, each loaded again once) in `orders-api.test.ts`: one inconsistent load followed by a consistent one returns the 21 products after 4 requests; two inconsistent loads reject with "The active product catalog changed while it was loading." (the behavior already existed; the tests now pin it).
+- [x] 8.2 ADR-002: the worst case is twice the page count for products (a repeated load, `retry: false`) and four times for clients (the repeated load and the query's `retry: 1`); the comment of `get-product-catalog.ts` says a repeated load at the limit uses the whole minute, and the limit is shared by salespeople behind the same network address.

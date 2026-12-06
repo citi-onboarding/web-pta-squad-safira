@@ -21,6 +21,7 @@ import {
   line,
   order,
   problem,
+  product,
   productPage,
 } from "./order-test-data";
 
@@ -51,6 +52,76 @@ describe("getProductCatalog", () => {
     await expect(getProductCatalog(createTestClient())).rejects.toBeInstanceOf(
       ApiContractError,
     );
+  });
+
+  // 21 active products in two pages of 20; `changedOn` lists the loads in
+  // which page 2 disagrees with page 1, as during an ERP sync: by `change`,
+  // a different total by default.
+  type Page = {
+    itens: ReturnType<typeof product>[];
+    total: number;
+    pagina: number;
+    tamanhoPagina: number;
+  };
+  function serveTwoPages(
+    changedOn: number[],
+    change: (page: Page) => Page = (page) => ({ ...page, total: 22 }),
+  ) {
+    const all = Array.from({ length: 21 }, (_, index) => product(index));
+    const asked: string[] = [];
+    server.use(
+      http.get(`${API_URL}/produtos`, ({ request }) => {
+        const pagina = Number(new URL(request.url).searchParams.get("pagina"));
+        asked.push(String(pagina));
+        const load = asked.filter((page) => page === "1").length;
+        const page: Page = {
+          itens: pagina === 1 ? all.slice(0, 20) : all.slice(20),
+          total: 21,
+          pagina,
+          tamanhoPagina: 20,
+        };
+        return HttpResponse.json(
+          pagina === 2 && changedOn.includes(load) ? change(page) : page,
+        );
+      }),
+    );
+    return asked;
+  }
+
+  it("loads the catalog again once when it changes during the load", async () => {
+    const asked = serveTwoPages([1]);
+
+    const products = await getProductCatalog(createTestClient());
+
+    expect(products).toHaveLength(21);
+    expect(asked).toEqual(["1", "2", "1", "2"]);
+  });
+
+  it.each([
+    ["a different page size", (page: Page) => ({ ...page, tamanhoPagina: 21 })],
+    [
+      "a product already on page 1, so the pages do not add up to the total",
+      (page: Page) => ({ ...page, itens: [product(0)] }),
+    ],
+  ])(
+    "loads the catalog again once when page 2 reports %s",
+    async (_case, change) => {
+      const asked = serveTwoPages([1], change);
+
+      const products = await getProductCatalog(createTestClient());
+
+      expect(products).toHaveLength(21);
+      expect(asked).toEqual(["1", "2", "1", "2"]);
+    },
+  );
+
+  it("fails instead of showing a partial catalog when it keeps changing", async () => {
+    const asked = serveTwoPages([1, 2]);
+
+    await expect(getProductCatalog(createTestClient())).rejects.toThrow(
+      "The active product catalog changed while it was loading.",
+    );
+    expect(asked).toEqual(["1", "2", "1", "2"]);
   });
 });
 

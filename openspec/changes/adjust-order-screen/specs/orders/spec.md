@@ -19,6 +19,11 @@ The autocomplete SHALL search the complete active-product catalog in the browser
 - **WHEN** the first page reports 1,001 products at 20 per page
 - **THEN** the screen reports a load error without fetching a second page
 
+#### Scenario: Catalog changes during the load
+
+- **WHEN** the pages of one catalog load disagree on the total or the page size, or do not add up to the reported total, as during an ERP sync
+- **THEN** the portal loads the catalog again once and uses that load when it is consistent; when it is still inconsistent, the search shows its load error instead of a partial catalog
+
 #### Scenario: Local result limit
 
 - **WHEN** ten products match a term
