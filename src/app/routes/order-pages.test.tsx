@@ -323,6 +323,22 @@ describe("way back from the order page", () => {
     );
   });
 
+  it.each([
+    "https://evil.example/pedidos",
+    "//evil.example/pedidos",
+    "/usuarios",
+    "/pedidosx",
+  ])(
+    "goes back to the client's profile when the way back is %s, outside the order list",
+    async (from) => {
+      renderAt({ pathname: ORDER_PATH, state: { from } }, "VENDEDOR");
+
+      expect(
+        await screen.findByRole("link", { name: "Voltar" }),
+      ).toHaveAttribute("href", `/clientes/${CLIENTE_ID}`);
+    },
+  );
+
   it.each(["GERENTE", "FINANCEIRO"] as const)(
     "returns %s to the client profile when the order was opened directly",
     async (role) => {

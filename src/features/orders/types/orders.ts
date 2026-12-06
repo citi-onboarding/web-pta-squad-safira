@@ -202,6 +202,9 @@ export type Order = z.infer<typeof orderSchema>;
 export type OrderProblem = z.infer<typeof orderProblemSchema>;
 export type OrderItemLine = { produtoId: string; quantidade: number };
 
+// GET /pedidos/vendedores (BACK-10): the contract of PR #41, merged into
+// develop of backend-pta-squad-safira as commit eee775b, implemented by #43
+// (commit 1212bb0). Keep in sync with it.
 export const orderSellerSchema = z.object({
   codigoVendedor: z.string(),
   nome: z.string().nullable(),
@@ -212,8 +215,8 @@ export const orderSellersSchema = z.array(orderSellerSchema);
 export type OrderSeller = z.infer<typeof orderSellerSchema>;
 
 // The order list of GET /pedidos, copied from the BACK-10 contract:
-// openapi.json of backend-pta-squad-safira, PR #41 (branch feat/myOrders),
-// commit f3a0bcd. Keep in sync with it. The server sorts it, newest first.
+// openapi.json of backend-pta-squad-safira, PR #41, merged into develop as
+// commit eee775b. Keep in sync with it. The server sorts it, newest first.
 export const orderListItemSchema = z.object({
   id: z.uuid(),
   numero: z.int().min(1),
@@ -243,6 +246,7 @@ export type OrderListPage = z.infer<typeof orderListPageSchema>;
 // The longest client term the contract accepts in `cliente` (BACK-10, PR #41);
 // a longer one answers 400.
 export const CLIENT_TERM_MAX_LENGTH = 100;
+// The longest `vendedor` the contract accepts (BACK-10, PR #41, eee775b).
 export const SELLER_CODE_MAX_LENGTH = 100;
 
 // What the list asks for. An empty `busca` (sent to the API as `cliente`)

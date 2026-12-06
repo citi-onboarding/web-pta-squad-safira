@@ -165,7 +165,7 @@ At 390 px the list SHALL show each order as a card with the same information, th
 - **WHEN** the salesperson opens "Meus pedidos" at 390 px width
 - **THEN** each order is a card with "#<numero>", the client, the date, the status chip, the ERP number, and the total, and the page has no horizontal scrolling
 
-### Requirement: Order items
+### Requirement: Order detail items
 
 The order page SHALL show the table "Itens" with the columns Código, Produto, Qtd ("<quantidade> <unidade>"), Preço, and Subtotal, one line per item as returned by the API, and a "Total" line with the order total in reais, as returned by the API. An order without items SHALL say "Nenhum item no pedido." in place of the table, with the "Total" line.
 
@@ -223,6 +223,11 @@ The order page SHALL show "Histórico de status" with every change of the order,
 
 - **WHEN** the person opened the order page of a "Construtora Exemplo Ltda" order from the client profile, after a send, or directly, and chooses "← Voltar"
 - **THEN** the portal opens the profile of "Construtora Exemplo Ltda"
+
+#### Scenario: Back from an address outside the order list
+
+- **WHEN** the way back the page received is not an address of the order list (`/pedidos` or `/pedidos?…`), for example `https://evil.example/pedidos`, `//evil.example/pedidos`, or `/usuarios`, and the person chooses "← Voltar"
+- **THEN** the portal opens the profile of the order's client, never that address
 
 #### Scenario: Back for the sales manager
 

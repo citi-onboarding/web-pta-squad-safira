@@ -55,3 +55,9 @@ The runs below were recorded on 2026-12-04. Counts for the initial feature runs 
 On 2026-12-05, the unavailable-product warning Red run failed both tests. The read-only banner displayed the removal instruction for one product and for multiple products. The Green run passed both cases and four existing editor tests that cover removal of unavailable products. After Refactor, 9 focused tests and the 19 Playwright order scenarios passed. The change record lists the failures that remain in untouched tests.
 
 After Refactor and before the review cleanup, all 3 focused seller-filter tests, 724 Vitest tests and 102 Chromium tests passed. See the [change record](../../../docs/changes/add-all-orders-for-managers.md) for the full-suite commands and the baseline comparison.
+
+## 7. PM review (2026-12-05)
+
+- [x] 7.1 Merge `feat/orderDetail` (#23, with the #21 fix and the #23 back-link guard). Conflicts in `submission-banner.tsx` (the read-only `canSubmit` of this change and the `locked` refusal of #21 now share `unavailableProductsMessage(count, canSubmit && !locked)`; the unused `PRODUCT(S)_UNAVAILABLE_LOCKED` constants were dropped) and in `order-pages.test.tsx` (both `it.each` kept).
+- [x] 7.2 The MODIFIED "Order page" and "Send error and retry" now carry the #23 scenario "Back from an address outside the order list" and the #21 scenario "Refusal after an inconclusive reconciliation", so archiving this change keeps them. Consolidation checked again in a temporary copy: `add-new-order-screen`, `add-order-submission-states`, `add-order-list-and-detail`, and `add-all-orders-for-managers` archived in order, both scenarios present in `openspec/specs/orders/spec.md`, `openspec validate --all --strict` 7/7.
+- [x] 7.3 Origin of the `GET /pedidos/vendedores` schema and of `SELLER_CODE_MAX_LENGTH` (BACK-10, `eee775b` and `1212bb0` in develop of the back end).

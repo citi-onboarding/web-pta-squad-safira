@@ -1052,4 +1052,46 @@ describe("send error and retry", () => {
       notice: "Pedido enviado ao ERP: nº P-1001",
     });
   });
+
+  // BACK-08: after an inconclusive reconciliation the refusal keeps the order
+  // in ERRO_DE_ENVIO with its items locked, so only a retry can move it on.
+  it.each([
+    [
+      "ERP_RECUSOU",
+      { motivo: "quantidade acima do máximo por pedido" },
+      "O ERP recusou o pedido. Motivo: quantidade acima do máximo por pedido.",
+    ],
+    [
+      "PRODUTO_INDISPONIVEL",
+      { produtos: [{ produto: cabo.codigoErp, descricao: cabo.descricao }] },
+      "Produto indisponível no ERP.",
+    ],
+    [
+      "CREDITO_NAO_CONFERIDO",
+      {},
+      "Não foi possível conferir o crédito agora. Tente de novo em instantes.",
+    ],
+  ])(
+    "keeps offering to try again when a retry answers %s and the order stays in ERRO_DE_ENVIO",
+    async (codigo, fields, reason) => {
+      const failed = order({ itens: [line(cabo, 2)], status: "ERRO_DE_ENVIO" });
+      serveOrders(failed);
+      serveSubmit(() => refuse(422, codigo, fields));
+      const { user } = renderEditor();
+
+      await user.click(
+        await screen.findByRole("button", { name: "Tentar de novo" }),
+      );
+
+      expect(await screen.findByText(reason)).toBeInTheDocument();
+      expect(screen.getByText(SEND_ERROR)).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Tentar de novo" }),
+      ).toBeEnabled();
+      expect(screen.queryByText(/Ajuste o item|Remova o/)).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: `Remover ${cabo.descricao}` }),
+      ).toBeNull();
+    },
+  );
 });

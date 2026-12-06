@@ -173,7 +173,7 @@ GERENTE and FINANCEIRO SHALL have a "Todos os vendedores" option and SHALL use c
 
 ### Requirement: Order page
 
-`/pedidos/<id>` SHALL show "← Voltar", which goes back to the list with the filters and page the person came from, or to the profile of the order's client when the person did not come from the list. It SHALL show "Pedido #<numero>" with the order status as a status chip, "Nº no ERP: <numeroErp>" only when the order has one, and the line "<cliente> · <vendedor> · Montado no portal", where the client's company name links to the client's profile and the salesperson is the salesperson of the client's portfolio (the name, or the code when the name is missing). It SHALL show the success notice after a send, only once: reloading the page or coming back to it through the browser history MUST NOT show it again, and going to another order's page MUST NOT show it there. In `RASCUNHO` it SHALL show "Rascunho salvo.", and in `BLOQUEADO_POR_CREDITO` it SHALL show "Pedido barrado: crédito insuficiente.". VENDEDOR and GERENTE SHALL also see "Continuar montando" linking to `/pedidos/<id>/editar` in those two states. In `ERRO_DE_ENVIO` and `ENVIANDO`, the page SHALL follow the role-specific submission status requirements. FINANCEIRO SHALL see order details and history. The portal MUST omit order editing, sending, and resend actions for FINANCEIRO. Any unavailable-product warning shown in read-only mode SHALL identify the affected products without removal or submission instructions. After the header it SHALL show the order items and the status history. While the order loads it SHALL show "Carregando pedido…"; when the API does not find it, "Pedido não encontrado." with "← Voltar"; on any other failure, "Não foi possível carregar o pedido. Tente de novo." with "Tentar de novo".
+`/pedidos/<id>` SHALL show "← Voltar", which goes back to the list with the filters and page the person came from, or to the profile of the order's client when the person did not come from the list. Only an address of the order list (`/pedidos` or `/pedidos?…`) counts as the list the person came from. It SHALL show "Pedido #<numero>" with the order status as a status chip, "Nº no ERP: <numeroErp>" only when the order has one, and the line "<cliente> · <vendedor> · Montado no portal", where the client's company name links to the client's profile and the salesperson is the salesperson of the client's portfolio (the name, or the code when the name is missing). It SHALL show the success notice after a send, only once: reloading the page or coming back to it through the browser history MUST NOT show it again, and going to another order's page MUST NOT show it there. In `RASCUNHO` it SHALL show "Rascunho salvo.", and in `BLOQUEADO_POR_CREDITO` it SHALL show "Pedido barrado: crédito insuficiente.". VENDEDOR and GERENTE SHALL also see "Continuar montando" linking to `/pedidos/<id>/editar` in those two states. In `ERRO_DE_ENVIO` and `ENVIANDO`, the page SHALL follow the role-specific submission status requirements. FINANCEIRO SHALL see order details and history. The portal MUST omit order editing, sending, and resend actions for FINANCEIRO. Any unavailable-product warning shown in read-only mode SHALL identify the affected products without removal or submission instructions. After the header it SHALL show the order items and the status history. While the order loads it SHALL show "Carregando pedido…"; when the API does not find it, "Pedido não encontrado." with "← Voltar"; on any other failure, "Não foi possível carregar o pedido. Tente de novo." with "Tentar de novo".
 
 #### Scenario: Sent order
 
@@ -194,6 +194,11 @@ GERENTE and FINANCEIRO SHALL have a "Todos os vendedores" option and SHALL use c
 
 - **WHEN** the person opened the order page of a "Construtora Exemplo Ltda" order from the client profile, after a send, or directly, and chooses "← Voltar"
 - **THEN** the portal opens the profile of "Construtora Exemplo Ltda"
+
+#### Scenario: Back from an address outside the order list
+
+- **WHEN** the way back the page received is not an address of the order list (`/pedidos` or `/pedidos?…`), for example `https://evil.example/pedidos`, `//evil.example/pedidos`, or `/usuarios`, and the person chooses "← Voltar"
+- **THEN** the portal opens the profile of the order's client, never that address
 
 #### Scenario: Back for the sales manager
 
@@ -292,6 +297,11 @@ For VENDEDOR and GERENTE, an order in `ERRO_DE_ENVIO`, or a submission refused w
 
 - **WHEN** the person presses "Tentar de novo" and the API answers with the order in `ENVIADO_AO_ERP` and ERP number P-1001
 - **THEN** the portal shows the order page with "Pedido enviado ao ERP: nº P-1001"
+
+#### Scenario: Refusal after an inconclusive reconciliation
+
+- **WHEN** a retry is refused with a code that has its own message other than `ERRO_DE_ENVIO` and `ENVIO_NAO_PERMITIDO` (for example `ERP_RECUSOU`, `PRODUTO_INDISPONIVEL`, or `CREDITO_NAO_CONFERIDO`) and the order on screen is still in `ERRO_DE_ENVIO` with its items locked (BACK-08: the previous send could not be confirmed in the ERP)
+- **THEN** the screen shows the refusal without asking for an edit ("O ERP recusou o pedido. Motivo: <motivo>." or "Produto indisponível no ERP." with the products and no "Remover"), followed by the send error message with "Tentar de novo" enabled
 
 #### Scenario: Finance reads the submission error
 

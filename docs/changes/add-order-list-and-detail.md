@@ -46,7 +46,7 @@ Part 2 (`feat/orderDetail`):
 
 ## Impact
 
-- Consumes `GET /pedidos` and `GET /pedidos?clienteId=` of BACK-10 (contract #41, route #42 in `feat/myOrdersImpl`) and `GET /pedidos/{id}` of BACK-06. No API change requested.
+- Consumes `GET /pedidos` and `GET /pedidos?clienteId=` of BACK-10 (contract #41 and implementation #43, both in `develop` of the back end, commit `1212bb0`) and `GET /pedidos/{id}` of BACK-06. No API change requested.
 - `CustomerDetail` takes the `orders` block; the profile page builds it. `OrderDetail` takes `backTo`.
 - The ERP number on the order page reads "Nº no ERP: <numero>" (FRONT-05 showed a label and a value); `e2e/order-submission.spec.ts` follows it.
 - `/pedidos` stays VENDEDOR-only; `/pedidos/:id` VENDEDOR and GERENTE (FRONT-17 opens the list to the others).
@@ -77,7 +77,7 @@ A salesperson opens "Meus pedidos" in the menu, filters, and clicks an order; or
 
 ## Implementation notes
 
-- Merge order: FRONT-05 (#21), then BACK-10 (#41 and #42) in `develop`, then the list (#22), then this part. Until BACK-10 is merged, `GET /pedidos` answers 404 and the list and the profile block show their load errors.
+- Merge order: FRONT-05 (#21), then the list (#22), then this part. BACK-10 is already in `develop` of the back end (#41 and #43).
 - `ultimoPedidoEm` is a day sent at midnight UTC (the latest issue date of the client's titles, RN-17); reading it in Recife time would show the day before.
 - The check of "Pronto quando" against the local back end (task 6.3) and the row click on Safari (iPhone) are recorded in `tasks.md`.
 - Archive order: `add-new-order-screen` and `add-order-submission-states` before this change, because the `orders` delta modifies requirements they add.
