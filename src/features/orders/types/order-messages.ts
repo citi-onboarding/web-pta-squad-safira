@@ -149,6 +149,15 @@ export function erpRefusedMessage(motivo: string): string {
   return `O ERP recusou o pedido. Motivo: ${motivo}. Ajuste o item e envie de novo.`;
 }
 
+// The same refusals when the order stays in ERRO_DE_ENVIO with its items
+// locked (BACK-08, inconclusive reconciliation): only the retry moves it on,
+// so they say what happened without asking for an edit.
+export function erpRefusedLockedMessage(motivo: string): string {
+  return `O ERP recusou o pedido. Motivo: ${motivo}.`;
+}
+export const PRODUCT_UNAVAILABLE_LOCKED = "Produto indisponível no ERP.";
+export const PRODUCTS_UNAVAILABLE_LOCKED = "Produtos indisponíveis no ERP.";
+
 export const CONFIRMED_TOTAL_OUT_OF_DATE =
   "O total do pedido mudou desde a sua confirmação. Confira o novo total antes de enviar.";
 
