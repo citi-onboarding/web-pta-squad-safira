@@ -55,11 +55,11 @@ The portal SHALL choose the message of a refused submission by the `codigo` of t
 
 - `CREDITO_INSUFICIENTE`: "Pedido barrado: crédito insuficiente." with "Limite disponível", "Total do pedido", and "Passou", the values of the answer (US-006). Only `credito.limiteDisponivelCentavos` is required in the answer, and an excess of 0 is accepted, so a slightly different answer still shows why the order was blocked. No "Encaminhar ao financeiro" action (FRONT-16).
 - `CLIENTE_NAO_ATIVO`: "Cliente bloqueado: não pode receber pedido novo." for `BLOQUEADO`, "Cliente inativo: não pode receber pedido novo." for `INATIVO`, and "Cliente não encontrado no ERP: não pode receber pedido novo." for `NAO_ENCONTRADO`.
-- `ERP_RECUSOU`: "O ERP recusou o pedido. Motivo: <motivo>. Ajuste o item e envie de novo.", with the order's items editable again.
+- `ERP_RECUSOU`: "O ERP recusou o pedido. Motivo: <motivo>. Ajuste o item e envie de novo.", with the order's items editable again, unless the order on screen is still in `ERRO_DE_ENVIO` (see "Refusal after an inconclusive reconciliation").
 - `ERRO_DE_ENVIO`: the send error message of the requirement "Send error and retry".
 - `CREDITO_NAO_CONFERIDO`: "Não foi possível conferir o crédito agora. Tente de novo em instantes." The API also answers it when its time runs out before the order is created in the ERP; nothing was created, so the same text applies.
 - `PRECOS_NAO_CONFERIDOS`: "Não foi possível conferir os preços no ERP agora. Tente de novo em instantes."
-- `PRODUTO_INDISPONIVEL`: "Produto indisponível no ERP. Remova o item para enviar o pedido." when one listed product is still among the order's items, or "Produtos indisponíveis no ERP. Remova os itens para enviar o pedido." when more are, followed by each listed product that is still among the order's items, matched by its ERP code, as "<descricao> (<produto>)" with a "Remover" button whose accessible name is "Remover <descricao>". "Remover" SHALL take the item out of the order by the same save as the remove button of the items table, and SHALL be disabled while the items are locked. Sending again does not help until the products are removed (BACK-08).
+- `PRODUTO_INDISPONIVEL`: "Produto indisponível no ERP. Remova o item para enviar o pedido." when one listed product is still among the order's items, or "Produtos indisponíveis no ERP. Remova os itens para enviar o pedido." when more are, followed by each listed product that is still among the order's items, matched by its ERP code, as "<descricao> (<produto>)" with a "Remover" button whose accessible name is "Remover <descricao>". "Remover" SHALL take the item out of the order by the same save as the remove button of the items table, and SHALL be disabled while the items are locked. Sending again does not help until the products are removed (BACK-08), unless the order on screen is still in `ERRO_DE_ENVIO` (see "Refusal after an inconclusive reconciliation").
 - `PEDIDO_SEM_ITENS`: "O pedido está sem itens. Adicione pelo menos um item para enviar." (the code's name is provisional in BACK-08; the behavior is not).
 - `ENVIO_NAO_PERMITIDO`: the state of the order's current status, which on the order screen is "Este pedido não pode mais ser alterado." with "Ver pedido". When the order cannot be read again, or on the order page, the screen SHALL say "Este pedido não pode ser enviado por aqui: está “<status>”.", with the label of the `statusPedido` of the answer as the status chip shows it ("Aguardando financeiro", "Aprovado", or "Recusado").
 - `JA_EM_ENVIO`: no message of its own; the state of the order's current status. The API answers it only for an order in `ENVIANDO`; when the order cannot be read again, the `statusPedido` of the answer stands for it, so the screen shows the sending state and reads the order again.
@@ -231,6 +231,11 @@ An order in `ERRO_DE_ENVIO`, or a submission refused with `ERRO_DE_ENVIO`, SHALL
 
 - **WHEN** the person presses "Tentar de novo" and the API answers with the order in `ENVIADO_AO_ERP` and ERP number P-1001
 - **THEN** the portal shows the order page with "Pedido enviado ao ERP: nº P-1001"
+
+#### Scenario: Refusal after an inconclusive reconciliation
+
+- **WHEN** a retry is refused with a code that has its own message other than `ERRO_DE_ENVIO` and `ENVIO_NAO_PERMITIDO` (for example `ERP_RECUSOU`, `PRODUTO_INDISPONIVEL`, or `CREDITO_NAO_CONFERIDO`) and the order on screen is still in `ERRO_DE_ENVIO` with its items locked (BACK-08: the previous send could not be confirmed in the ERP)
+- **THEN** the screen shows the refusal without asking for an edit ("O ERP recusou o pedido. Motivo: <motivo>." or "Produto indisponível no ERP." with the products and no "Remover"), followed by the send error message with "Tentar de novo" enabled
 
 ### Requirement: Order page
 

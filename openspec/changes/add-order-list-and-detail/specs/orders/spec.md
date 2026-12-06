@@ -224,6 +224,11 @@ The order page SHALL show "Histórico de status" with every change of the order,
 - **WHEN** the person opened the order page of a "Construtora Exemplo Ltda" order from the client profile, after a send, or directly, and chooses "← Voltar"
 - **THEN** the portal opens the profile of "Construtora Exemplo Ltda"
 
+#### Scenario: Back from an address outside the order list
+
+- **WHEN** the way back the page received is not an address of the order list (`/pedidos` or `/pedidos?…`), for example `https://evil.example/pedidos`, `//evil.example/pedidos`, or `/usuarios`, and the person chooses "← Voltar"
+- **THEN** the portal opens the profile of the order's client, never that address
+
 #### Scenario: Back for the sales manager
 
 - **WHEN** the sales manager opens an order from the client profile and chooses "← Voltar"

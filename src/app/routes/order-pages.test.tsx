@@ -286,6 +286,22 @@ describe("way back from the order page", () => {
     );
   });
 
+  it.each([
+    "https://evil.example/pedidos",
+    "//evil.example/pedidos",
+    "/usuarios",
+    "/pedidosx",
+  ])(
+    "goes back to the client's profile when the way back is %s, outside the order list",
+    async (from) => {
+      renderAt({ pathname: ORDER_PATH, state: { from } }, "VENDEDOR");
+
+      expect(
+        await screen.findByRole("link", { name: "Voltar" }),
+      ).toHaveAttribute("href", `/clientes/${CLIENTE_ID}`);
+    },
+  );
+
   it("takes the sales manager back to a page she may open", async () => {
     const { router } = renderAt(ORDER_PATH, "GERENTE");
 

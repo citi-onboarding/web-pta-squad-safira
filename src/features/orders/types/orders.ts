@@ -203,8 +203,8 @@ export type OrderProblem = z.infer<typeof orderProblemSchema>;
 export type OrderItemLine = { produtoId: string; quantidade: number };
 
 // The order list of GET /pedidos, copied from the BACK-10 contract:
-// openapi.json of backend-pta-squad-safira, PR #41 (branch feat/myOrders),
-// commit f3a0bcd. Keep in sync with it. The server sorts it, newest first.
+// openapi.json of backend-pta-squad-safira, PR #41, merged into develop as
+// commit eee775b. Keep in sync with it. The server sorts it, newest first.
 export const orderListItemSchema = z.object({
   id: z.uuid(),
   numero: z.int().min(1),
