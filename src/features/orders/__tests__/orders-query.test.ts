@@ -1,15 +1,31 @@
-import { expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { expect, it } from "vitest";
 
-import type { ApiClient } from "@/shared/lib/api/create-client";
+import { server } from "@/shared/testing/msw/server";
 
 import { ordersQueryOptions } from "../queries/orders-query";
+import type { OrderListFilters } from "../types/orders";
+import { API_URL, createTestClient, orderListPage } from "./order-test-data";
 
-it("creates query options for orders", async () => {
-  const request = vi.fn().mockResolvedValue({ id: "1", name: "Orders" });
-  const options = ordersQueryOptions({ request } as unknown as ApiClient);
+const FILTERS: OrderListFilters = {
+  busca: "constru",
+  status: "RASCUNHO",
+  pagina: 2,
+};
 
-  expect(options.queryKey).toEqual(["orders"]);
-  await expect(options.queryFn?.({} as never)).resolves.toMatchObject({
-    id: "1",
-  });
+it("keeps each filter and page in its own query", () => {
+  const options = ordersQueryOptions(createTestClient(), FILTERS);
+
+  expect(options.queryKey).toEqual(["orders", "list", FILTERS]);
+});
+
+it("reads the page of the list", async () => {
+  server.use(
+    http.get(`${API_URL}/pedidos`, () => HttpResponse.json(orderListPage())),
+  );
+  const options = ordersQueryOptions(createTestClient(), FILTERS);
+
+  await expect(options.queryFn?.({} as never)).resolves.toEqual(
+    orderListPage(),
+  );
 });

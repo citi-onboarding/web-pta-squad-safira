@@ -173,3 +173,22 @@ export function pricesChangedMessage(count: number): string {
 export function sentNotice(numeroErp: string | null): string {
   return `Pedido enviado ao ERP: nº ${numeroErp ?? "—"}`;
 }
+
+// The order list (FRONT-06). The text differs from the prototype ("que você
+// criou"): the salesperson also sees the orders the sales manager created for
+// her portfolio (RN-08). "Nenhum pedido ainda.", "Carregando pedidos…" and
+// the load failure are not in the card (decided by the developer on
+// 2026-12-04).
+export const MY_ORDERS_TITLE = "Meus pedidos";
+export const MY_ORDERS_TEXT =
+  "Os pedidos dos seus clientes, do mais recente para o mais antigo.";
+export const ORDERS_CAPTION = "Pedidos";
+export const FILTER_BY_CLIENT = "Filtrar por cliente";
+export const FILTER_BY_STATUS = "Filtrar por status";
+export const EVERY_STATUS = "Todos os status";
+export const LOADING_ORDERS = "Carregando pedidos…";
+export const ORDERS_LOAD_FAILED =
+  "Não foi possível carregar os pedidos. Tente de novo.";
+export const NO_ORDER_WITH_FILTERS = "Nenhum pedido com esses filtros.";
+export const NO_ORDER_YET = "Nenhum pedido ainda.";
+export const NO_ERP_NUMBER = "—";

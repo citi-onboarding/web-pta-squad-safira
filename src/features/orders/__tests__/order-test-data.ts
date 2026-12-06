@@ -3,6 +3,8 @@ import { createApiClient } from "@/shared/lib/api/create-client";
 import type {
   Order,
   OrderItem,
+  OrderListItem,
+  OrderListPage,
   OrderStatus,
   ProductListItem,
   ProductPage,
@@ -204,4 +206,49 @@ export function statusChange(
 // An ISO time `minutes` before now.
 export function minutesAgo(minutes: number): string {
   return new Date(Date.now() - minutes * 60_000).toISOString();
+}
+
+// An order of the list (GET /pedidos, BACK-10 PR #41, commit f3a0bcd): order
+// 12 of Construtora Exemplo Ltda, created on 02/12/2026 14:10 in Recife and
+// sent with ERP number P-1001.
+export function orderListItem(
+  overrides: Partial<OrderListItem> = {},
+): OrderListItem {
+  return {
+    id: ORDER_ID,
+    numero: 12,
+    cliente: {
+      id: CLIENTE_ID,
+      codigoErp: "C9001",
+      razaoSocial: "Construtora Exemplo Ltda",
+    },
+    vendedor: { codigoVendedor: "Patrícia Lins", nome: "Patrícia Lins" },
+    criadoEm: "2026-12-02T17:10:00.000Z",
+    status: "ENVIADO_AO_ERP",
+    numeroErp: "P-1001",
+    totalCentavos: 1_234_560,
+    criadoPor: { id: USER_ID, nome: "Patrícia Lins" },
+    ...overrides,
+  };
+}
+
+// Order `numero` of the list, with an id of its own.
+export function listedOrder(
+  numero: number,
+  overrides: Partial<OrderListItem> = {},
+): OrderListItem {
+  return orderListItem({
+    id: `5c3d2e1f-0a9b-4c8d-8e7f-${String(numero).padStart(12, "0")}`,
+    numero,
+    ...overrides,
+  });
+}
+
+// A page of GET /pedidos, always of 25 as the contract says.
+export function orderListPage(
+  itens: OrderListItem[] = [orderListItem()],
+  total = itens.length,
+  pagina = 1,
+): OrderListPage {
+  return { itens, total, pagina, tamanhoPagina: 25 };
 }
