@@ -1,15 +1,62 @@
 import { createBrowserRouter } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 
-import { HomePage } from "./routes/home-page";
+import { AuthRoot } from "@/features/auth/components/auth-root";
+import { ProtectedRoute } from "@/features/auth/components/protected-route";
+import { RoleHomeRedirect } from "@/features/auth/components/role-home-redirect";
+import { RoleRoute } from "@/features/auth/components/role-route";
+
+import { AppShell } from "./layout/app-shell";
+import { CustomerPage } from "./routes/customer-page";
+import { CustomersPage } from "./routes/customers-page";
+import { EditOrderPage } from "./routes/edit-order-page";
+import { FinanceQueuePage } from "./routes/finance-queue-page";
+import { LoginPage } from "./routes/login-page";
+import { MyOrdersPage } from "./routes/my-orders-page";
+import { NewOrderPage } from "./routes/new-order-page";
 import { NotFoundPage } from "./routes/not-found-page";
+import { OrderPage } from "./routes/order-page";
 import { RouteErrorPage } from "./routes/route-error-page";
+import { SalesDashboardPage } from "./routes/sales-dashboard-page";
+import { TriagePage } from "./routes/triage-page";
+import { UsersPage } from "./routes/users-page";
 
 export const routes: RouteObject[] = [
   {
-    path: "/",
-    element: <HomePage />,
+    element: <AuthRoot />,
     errorElement: <RouteErrorPage />,
+    children: [
+      { path: "/entrar", element: <LoginPage /> },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          { path: "/", element: <RoleHomeRedirect /> },
+          {
+            element: <AppShell />,
+            children: [
+              {
+                element: <RoleRoute />,
+                children: [
+                  { path: "/clientes", element: <CustomersPage /> },
+                  { path: "/clientes/:id", element: <CustomerPage /> },
+                  { path: "/pedidos", element: <MyOrdersPage /> },
+                  { path: "/pedidos/novo", element: <NewOrderPage /> },
+                  {
+                    path: "/pedidos/:id/editar",
+                    element: <EditOrderPage />,
+                  },
+                  { path: "/pedidos/:id", element: <OrderPage /> },
+                  { path: "/triagem", element: <TriagePage /> },
+                  { path: "/painel", element: <SalesDashboardPage /> },
+                  { path: "/fila", element: <FinanceQueuePage /> },
+                  { path: "/usuarios", element: <UsersPage /> },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
   },
   {
     path: "*",

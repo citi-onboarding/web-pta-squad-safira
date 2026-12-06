@@ -1,0 +1,12 @@
+import { useParams } from "react-router-dom";
+
+import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
+import { OrderEditor } from "@/features/orders/components/order-editor";
+
+// /pedidos/:id/editar: the order assembly screen. Only VENDEDOR and GERENTE
+// reach it (role-access.ts).
+export function EditOrderPage() {
+  const { id = "" } = useParams();
+  const client = useAuthApiClient();
+  return <OrderEditor client={client} orderId={id} />;
+}

@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkAgentSkills,
   checkCitiSkills,
+  checkNoDuplicatedRules,
   checkOpenspecSkills,
   claudeSkillsDir,
   readFrontMatter,
@@ -268,6 +269,48 @@ describe("checkOpenspecSkills", () => {
   });
 });
 
+describe("skills authored outside the citi- prefix", () => {
+  it("mirrors every authored skill and leaves the OpenSpec ones alone", () => {
+    const root = makeRepo({ citi: ["citi-playbook", "distrilux-ui"] });
+
+    const names = syncMirror({ root, mode: "copy" }).map(({ name }) => name);
+
+    expect(names).toEqual(["citi-playbook", "distrilux-ui"]);
+    expect(
+      fs.existsSync(
+        path.join(claudeSkillsDir(root), "distrilux-ui", "SKILL.md"),
+      ),
+    ).toBe(true);
+  });
+
+  it("reports a missing mirror of a skill outside the citi- prefix", () => {
+    const root = makeRepo({ citi: ["citi-playbook", "distrilux-ui"] });
+    syncMirror({ root, mode: "copy" });
+    fs.rmSync(path.join(claudeSkillsDir(root), "distrilux-ui"), {
+      recursive: true,
+    });
+
+    const problems = problemsOf(root);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("distrilux-ui");
+  });
+
+  it("reports a rule copied from AGENTS.md into a skill outside the citi- prefix", () => {
+    const root = makeRepo({ citi: ["citi-playbook", "distrilux-ui"] });
+    const rule =
+      "- Never place secrets, private API keys, privileged credentials, or protected backend logic in this repository.";
+    fs.writeFileSync(path.join(root, "AGENTS.md"), `# Rules\n\n${rule}\n`);
+    fs.appendFileSync(
+      path.join(root, ".agents", "skills", "distrilux-ui", "SKILL.md"),
+      `${rule}\n`,
+    );
+
+    const { problems } = checkNoDuplicatedRules({ root });
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("distrilux-ui");
+  });
+});
+
 describe("this repository", () => {
   it("passes every agent skills check", () => {
     expect(checkAgentSkills({ root: repoRoot }).problems).toEqual([]);
@@ -279,7 +322,7 @@ describe("this repository", () => {
       encoding: "utf8",
     });
 
-    expect(tracked).not.toMatch(/citi-/);
+    expect(tracked).not.toMatch(/citi-|distrilux-ui/);
     expect(tracked).toMatch(/openspec-/);
   });
 });
