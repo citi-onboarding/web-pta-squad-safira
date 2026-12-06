@@ -28,4 +28,7 @@ export const handlers: HttpHandler[] = [
   http.post("*/pedidos", () => notFound()),
   http.get("*/pedidos/:id", () => notFound()),
   http.put("*/pedidos/:id/itens", () => notFound()),
+  // POST /pedidos/:id/enviar (BACK-08): not found, until a test gives the
+  // answer it needs.
+  http.post("*/pedidos/:id/enviar", () => notFound()),
 ];

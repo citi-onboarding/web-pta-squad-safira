@@ -15,6 +15,7 @@ import { LoginPage } from "./routes/login-page";
 import { MyOrdersPage } from "./routes/my-orders-page";
 import { NewOrderPage } from "./routes/new-order-page";
 import { NotFoundPage } from "./routes/not-found-page";
+import { OrderPage } from "./routes/order-page";
 import { RouteErrorPage } from "./routes/route-error-page";
 import { SalesDashboardPage } from "./routes/sales-dashboard-page";
 import { TriagePage } from "./routes/triage-page";
@@ -44,6 +45,7 @@ export const routes: RouteObject[] = [
                     path: "/pedidos/:id/editar",
                     element: <EditOrderPage />,
                   },
+                  { path: "/pedidos/:id", element: <OrderPage /> },
                   { path: "/triagem", element: <TriagePage /> },
                   { path: "/painel", element: <SalesDashboardPage /> },
                   { path: "/fila", element: <FinanceQueuePage /> },

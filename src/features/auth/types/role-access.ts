@@ -27,11 +27,17 @@ export const menuByRole: Record<Role, readonly MenuEntry[]> = {
 };
 
 // Pages a role may open that are not menu entries: the new order, the order
-// assembly screen, and the triage, for the roles that create orders (PRD 4.2),
-// reached from a client. The sales manager gets no /pedidos (FRONT-17).
+// assembly screen, the order page (FRONT-05), and the triage, for the roles
+// that create orders (PRD 4.2), reached from a client. The sales manager gets
+// no /pedidos (FRONT-17).
 const extraPathsByRole: Record<Role, readonly string[]> = {
-  VENDEDOR: ["/pedidos/novo", "/pedidos/:id/editar", "/triagem"],
-  GERENTE: ["/pedidos/novo", "/pedidos/:id/editar", "/triagem"],
+  VENDEDOR: [
+    "/pedidos/novo",
+    "/pedidos/:id/editar",
+    "/pedidos/:id",
+    "/triagem",
+  ],
+  GERENTE: ["/pedidos/novo", "/pedidos/:id/editar", "/pedidos/:id", "/triagem"],
   FINANCEIRO: [],
   ADMINISTRADOR: [],
 };

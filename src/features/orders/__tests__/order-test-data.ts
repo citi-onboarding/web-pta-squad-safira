@@ -75,12 +75,17 @@ export function line(item: ProductListItem, quantidade: number): OrderItem {
 
 type OrderOverrides = Partial<Omit<Order, "credito">> & {
   limiteDisponivelCentavos?: number;
+  pedidosNaoFaturadosCentavos?: number;
 };
 
 // A draft of Construtora Exemplo Ltda with R$ 12.000,00 available. The totals
 // follow the lines unless the test overrides them, as the API would.
 export function order(overrides: OrderOverrides = {}): Order {
-  const { limiteDisponivelCentavos = 1_200_000, ...rest } = overrides;
+  const {
+    limiteDisponivelCentavos = 1_200_000,
+    pedidosNaoFaturadosCentavos = 0,
+    ...rest
+  } = overrides;
   const itens = rest.itens ?? [];
   const totalCentavos =
     rest.totalCentavos ??
@@ -102,7 +107,12 @@ export function order(overrides: OrderOverrides = {}): Order {
     credito: {
       limiteCreditoCentavos: 2_000_000,
       emAbertoCentavos: 500_000,
-      vencidoCentavos: 2_000_000 - 500_000 - limiteDisponivelCentavos,
+      vencidoCentavos:
+        2_000_000 -
+        500_000 -
+        pedidosNaoFaturadosCentavos -
+        limiteDisponivelCentavos,
+      pedidosNaoFaturadosCentavos,
       limiteDisponivelCentavos,
     },
     disponivelAposPedidoCentavos: limiteDisponivelCentavos - totalCentavos,
@@ -156,4 +166,42 @@ export function problem(status: 409 | 422, codigo: string, produtoId?: string) {
     codigo,
     ...(produtoId === undefined ? {} : { produtoId }),
   };
+}
+
+// A refusal of POST /pedidos/{id}/enviar (BACK-08), with the fields of its code.
+export function submissionProblem(
+  status: 409 | 422 | 502 | 503,
+  codigo: string,
+  fields: Record<string, unknown> = {},
+) {
+  return {
+    type: "https://distrilux.dev/problems/x",
+    title: "Problem",
+    status,
+    detail: "English detail for developers.",
+    instance: `/pedidos/${ORDER_ID}/enviar`,
+    requestId: "req-1",
+    codigo,
+    ...fields,
+  };
+}
+
+// A history entry, newest first as the API lists them.
+export function statusChange(
+  para: OrderStatus,
+  em: string,
+  de: OrderStatus | null = "RASCUNHO",
+) {
+  return {
+    de,
+    para,
+    usuario: { id: USER_ID, nome: "Patrícia Lins" },
+    motivo: null,
+    em,
+  };
+}
+
+// An ISO time `minutes` before now.
+export function minutesAgo(minutes: number): string {
+  return new Date(Date.now() - minutes * 60_000).toISOString();
 }

@@ -35,6 +35,9 @@ export const orderCreditSchema = z.object({
   limiteCreditoCentavos: z.int(),
   emAbertoCentavos: z.int(),
   vencidoCentavos: z.int(),
+  // BACK-07: orders sent and not billed yet, already deducted from
+  // limiteDisponivelCentavos.
+  pedidosNaoFaturadosCentavos: z.int(),
   limiteDisponivelCentavos: z.int(),
 });
 
@@ -100,7 +103,97 @@ export const orderProblemSchema = z.object({
   produtoId: z.uuid().optional(),
 });
 
+// The answers of POST /pedidos/{id}/enviar (BACK-08, PR #37 of
+// backend-pta-squad-safira, commit a971c60). The 200 is `OrderSubmitted`:
+// always in ENVIADO_AO_ERP with its ERP number, also for an order already
+// sent. PRECOS_MUDARAM may list no item when only the confirmed total is out
+// of date. The screen reads `codigo`, never `detail`.
+export const orderSubmittedSchema = orderSchema.extend({
+  status: z.literal("ENVIADO_AO_ERP"),
+  numeroErp: z.string().min(1),
+});
+
+const submissionProblemBase = { status: z.number() };
+
+export const submissionProblemSchema = z.discriminatedUnion("codigo", [
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("JA_EM_ENVIO"),
+    statusPedido: z.literal("ENVIANDO"),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("ENVIO_NAO_PERMITIDO"),
+    statusPedido: z.enum(["AGUARDANDO_FINANCEIRO", "APROVADO", "RECUSADO"]),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("PRECOS_MUDARAM"),
+    itens: z.array(
+      z.object({
+        produto: z.string().min(1),
+        antesCentavos: z.int().min(0),
+        agoraCentavos: z.int().min(0),
+      }),
+    ),
+    totalAnteriorCentavos: z.int().min(0),
+    novoTotalCentavos: z.int().min(0),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("CREDITO_INSUFICIENTE"),
+    // Only the available limit is shown, so the other credit fields may be
+    // missing without hiding why the order was blocked.
+    credito: orderCreditSchema
+      .partial()
+      .required({ limiteDisponivelCentavos: true }),
+    totalCentavos: z.int().min(0),
+    excedenteCentavos: z.int().min(0),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("CLIENTE_NAO_ATIVO"),
+    statusCliente: z.enum(["BLOQUEADO", "INATIVO", "NAO_ENCONTRADO"]),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("ERP_RECUSOU"),
+    motivo: z.string().min(1),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("ERRO_DE_ENVIO"),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("CREDITO_NAO_CONFERIDO"),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("PRECOS_NAO_CONFERIDOS"),
+  }),
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("PRODUTO_INDISPONIVEL"),
+    // `produto` is the ERP code; `descricao` the name.
+    produtos: z
+      .array(
+        z.object({
+          produto: z.string().min(1),
+          descricao: z.string().min(1),
+        }),
+      )
+      .min(1),
+  }),
+  // Provisional name in BACK-08; the behavior is final.
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("PEDIDO_SEM_ITENS"),
+  }),
+]);
+
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
+export type SubmissionProblem = z.infer<typeof submissionProblemSchema>;
 export type ProductListItem = z.infer<typeof productListItemSchema>;
 export type ProductPage = z.infer<typeof productPageSchema>;
 export type OrderItem = z.infer<typeof orderItemSchema>;

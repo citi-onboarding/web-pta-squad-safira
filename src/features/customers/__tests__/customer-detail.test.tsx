@@ -92,14 +92,45 @@ describe("CustomerDetail: credit summary (RN-01)", () => {
     expect(within(summary).getByText("R$ 20.000,00")).toBeInTheDocument();
     expect(within(summary).getByText("R$ 5.000,00")).toBeInTheDocument();
     expect(within(summary).getByText("R$ 3.000,00")).toBeInTheDocument();
+    expect(within(summary).getByText("R$ 0,00")).toBeInTheDocument();
     for (const label of [
       "Limite de crédito",
       "Em aberto",
       "Vencido",
+      "Pedidos enviados não faturados",
       "Disponível",
     ]) {
       expect(within(summary).getByText(label)).toBeInTheDocument();
     }
+  });
+
+  it("subtracts the orders sent and not billed yet in the sum (BACK-07)", () => {
+    renderDetail(
+      customerProfile({
+        credito: {
+          limiteCreditoCentavos: 2_000_000,
+          emAbertoCentavos: 500_000,
+          vencidoCentavos: 300_000,
+          pedidosNaoFaturadosCentavos: 150_000,
+          limiteDisponivelCentavos: 1_050_000,
+        },
+      }),
+    );
+
+    const summary = creditSummary();
+    const term = within(summary).getByText("Pedidos enviados não faturados");
+    // The term reads as a subtraction, like "Em aberto" and "Vencido".
+    expect(term.closest("dt")).toHaveTextContent(
+      "− Pedidos enviados não faturados",
+    );
+    expect(term.closest("dt")?.nextElementSibling).toHaveTextContent(
+      "R$ 1.500,00",
+    );
+    expect(within(summary).getAllByText("R$ 10.500,00")).toHaveLength(2);
+    // Open, overdue, and unbilled: 950000 of 2000000 cents.
+    expect(
+      within(summary).getByText("Usado: 48% do limite"),
+    ).toBeInTheDocument();
   });
 
   it("never recalculates the available credit", () => {
@@ -109,6 +140,7 @@ describe("CustomerDetail: credit summary (RN-01)", () => {
           limiteCreditoCentavos: 2_000_000,
           emAbertoCentavos: 500_000,
           vencidoCentavos: 300_000,
+          pedidosNaoFaturadosCentavos: 0,
           limiteDisponivelCentavos: 987_654,
         },
       }),
@@ -132,6 +164,7 @@ describe("CustomerDetail: credit summary (RN-01)", () => {
           limiteCreditoCentavos: 1_000_000,
           emAbertoCentavos: 950_000,
           vencidoCentavos: 300_000,
+          pedidosNaoFaturadosCentavos: 0,
           limiteDisponivelCentavos: -250_000,
         },
       }),
