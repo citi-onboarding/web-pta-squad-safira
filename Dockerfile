@@ -17,6 +17,14 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 
 FROM base AS builder
 
+# Vite embeds VITE_* values in the bundle at build time, and .env files are not
+# copied into the image, so hosts must pass them as build arguments. The
+# defaults match src/shared/lib/env/schema.ts.
+ARG VITE_APP_NAME="DistriLux Portal de Pedidos"
+ARG VITE_APP_URL=http://localhost:5173
+ARG VITE_API_URL=http://localhost:3001
+ARG VITE_DEMO_MODE=false
+
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 RUN pnpm rebuild && pnpm build
