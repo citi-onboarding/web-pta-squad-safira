@@ -37,8 +37,8 @@ On 2026-12-07, on `94e684d`:
 
 - Red (`c24a4c7`): the focused files had 54 failing and 93 passing tests; the new e2e spec did not build.
 - `pnpm format:check`: passed.
-- `pnpm verify` (typecheck, lint, 817 Vitest tests, `openspec validate --all --strict` 12/12, skills check): passed.
-- `pnpm test:coverage`: 817 tests passed; all files 98.6% statements.
+- `pnpm verify` (typecheck, lint, 818 Vitest tests, `openspec validate --all --strict` 12/12, skills check): passed.
+- `pnpm test:coverage`: 818 tests passed; all files 98.6% statements.
 - `pnpm build`: passed.
 - `pnpm test:e2e`: 120 passed (15 new in `e2e/churn-risk.spec.ts`).
 
