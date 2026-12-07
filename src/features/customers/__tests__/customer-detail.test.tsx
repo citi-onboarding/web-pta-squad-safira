@@ -296,6 +296,11 @@ describe("CustomerDetail: reserved blocks", () => {
       within(card).getByText("Calculado em 07/12/2026 06:00"),
     ).toBeVisible();
     expect(
+      within(card).getByRole("link", {
+        name: "Ver contato em Clientes em risco",
+      }),
+    ).toHaveAttribute("href", "/clientes-em-risco");
+    expect(
       within(card).queryByText(
         "O risco de deixar de comprar aparece aqui quando estiver calculado.",
       ),
@@ -318,5 +323,21 @@ describe("CustomerDetail: reserved blocks", () => {
 
     expect(screen.getByText(text)).toBeVisible();
     expect(screen.getByText("Compra no ritmo de sempre.")).toBeVisible();
+  });
+
+  it("links to the contact only for bands on the clients at risk page", () => {
+    renderDetail(
+      customerProfile({
+        risco: {
+          faixa: "BAIXO",
+          motivoPrincipal: "Compra no ritmo de sempre.",
+          calculadoEm: "2026-12-07T09:00:00.000Z",
+        },
+      }),
+    );
+
+    expect(
+      screen.queryByRole("link", { name: "Ver contato em Clientes em risco" }),
+    ).not.toBeInTheDocument();
   });
 });
