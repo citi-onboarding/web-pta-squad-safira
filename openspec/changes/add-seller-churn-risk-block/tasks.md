@@ -22,7 +22,7 @@
 
 ## 5. Consolidation
 
-- [ ] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e`.
-- [ ] 5.2 Take the screenshots (desktop and 390 px, light and dark) for the pull request.
-- [ ] 5.3 Write `docs/changes/add-seller-churn-risk-block.md` and evaluate an ADR.
+- [x] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e` (verify 843 tests, e2e 124 passed).
+- [x] 5.2 Take the screenshots (desktop and 390 px, light and dark) for the pull request.
+- [x] 5.3 Write `docs/changes/add-seller-churn-risk-block.md` and evaluate an ADR (not needed: local and reversible).
 - [ ] 5.4 Verify the block against the deployed backend after PR #53 reaches `develop`.
