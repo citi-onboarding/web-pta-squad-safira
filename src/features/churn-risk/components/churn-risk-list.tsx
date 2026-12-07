@@ -4,7 +4,7 @@ import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/ui/data-table";
 import type { DataTableColumn } from "@/shared/components/ui/data-table";
 import { RiskChip } from "@/shared/components/ui/risk-chip";
-import { parseAbsolute } from "@/shared/lib/datetime";
+import { apiTimestamp } from "@/shared/lib/datetime";
 import { formatDate } from "@/shared/lib/format-date";
 import { formatDateTime } from "@/shared/lib/format-date-time";
 import { formatMoney } from "@/shared/lib/format-money";
@@ -41,7 +41,7 @@ function ContactState({
   onRecordContact?: (item: ChurnRiskListItem) => void;
 }) {
   const contact = item.contato;
-  const when = contact ? formatDateTime(parseAbsolute(contact.em)) : "";
+  const when = contact ? formatDateTime(apiTimestamp(contact.em)) : "";
 
   if (contact && hasCurrentContact(item)) {
     return <span>{recordedContact(when, contact.porNome)}</span>;

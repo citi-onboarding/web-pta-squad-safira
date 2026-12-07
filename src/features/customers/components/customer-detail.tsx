@@ -12,7 +12,7 @@ import {
 import { DataTable } from "@/shared/components/ui/data-table";
 import { RiskChip } from "@/shared/components/ui/risk-chip";
 import { StatusChip } from "@/shared/components/ui/status-chip";
-import { parseAbsolute } from "@/shared/lib/datetime";
+import { apiTimestamp, parseAbsolute } from "@/shared/lib/datetime";
 import { formatCnpj } from "@/shared/lib/format-cnpj";
 import { formatDate } from "@/shared/lib/format-date";
 import { formatDateTime } from "@/shared/lib/format-date-time";
@@ -85,7 +85,7 @@ function ChurnRiskCard({ risco }: { risco: CustomerChurnRisk | null }) {
             <RiskChip value={risco.faixa} />
             <p className="text-body font-semibold">{risco.motivoPrincipal}</p>
             <p className="text-caption text-muted tabular-nums">
-              {`Calculado em ${formatDateTime(parseAbsolute(risco.calculadoEm))}`}
+              {`Calculado em ${formatDateTime(apiTimestamp(risco.calculadoEm))}`}
             </p>
           </>
         ) : (

@@ -1,4 +1,4 @@
-import { parseAbsolute } from "@/shared/lib/datetime";
+import { apiTimestamp } from "@/shared/lib/datetime";
 
 import type { ChurnRiskListItem } from "../types/churn-risk";
 
@@ -8,6 +8,6 @@ import type { ChurnRiskListItem } from "../types/churn-risk";
 export function hasCurrentContact(item: ChurnRiskListItem): boolean {
   return (
     item.contato !== null &&
-    parseAbsolute(item.contato.em) >= parseAbsolute(item.calculadoEm)
+    apiTimestamp(item.contato.em) >= apiTimestamp(item.calculadoEm)
   );
 }

@@ -48,7 +48,7 @@ export const churnRiskContactProblemSchema = z.object({
 });
 
 // The filters of the page address; absent or empty is no filter.
-export type ChurnRiskFilters = {
+export type ChurnRiskListFilters = {
   vendedor?: string;
   segmento?: string;
 };
@@ -56,7 +56,6 @@ export type ChurnRiskFilters = {
 // GERENTE and FINANCEIRO see every portfolio; VENDEDOR only their own.
 export type ChurnRiskScope = "all" | "assigned";
 
-export type ChurnRiskContact = z.infer<typeof churnRiskContactSchema>;
 export type ChurnRiskListItem = z.infer<typeof churnRiskListItemSchema>;
 export type ChurnRiskList = z.infer<typeof churnRiskListSchema>;
 export type ChurnRiskSeller = ChurnRiskList["vendedores"][number];

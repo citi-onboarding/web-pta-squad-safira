@@ -1,4 +1,4 @@
-import type { ChurnRiskFilters } from "../types/churn-risk";
+import type { ChurnRiskListFilters } from "../types/churn-risk";
 
 export const CHURN_RISK_PATH = "/clientes-em-risco";
 
@@ -8,8 +8,8 @@ export const CHURN_RISK_PATH = "/clientes-em-risco";
 export function parseChurnRiskAddress(
   query: URLSearchParams,
   allPortfolios: boolean,
-): ChurnRiskFilters {
-  const filters: ChurnRiskFilters = {};
+): ChurnRiskListFilters {
+  const filters: ChurnRiskListFilters = {};
   const vendedor = query.get("vendedor")?.trim();
   const segmento = query.get("segmento")?.trim();
 
@@ -22,7 +22,7 @@ export function parseChurnRiskAddress(
   return filters;
 }
 
-export function churnRiskAddress(filters: ChurnRiskFilters): string {
+export function churnRiskAddress(filters: ChurnRiskListFilters): string {
   const query = new URLSearchParams();
 
   if (filters.vendedor) {

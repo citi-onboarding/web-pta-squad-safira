@@ -16,7 +16,7 @@ import {
   useRecordChurnRiskContact,
 } from "@/features/churn-risk/queries/churn-risk-query";
 import type {
-  ChurnRiskFilters as Filters,
+  ChurnRiskListFilters,
   ChurnRiskListItem,
 } from "@/features/churn-risk/types/churn-risk";
 import {
@@ -32,15 +32,13 @@ import {
   RISKS_LOAD_FAILED,
   calculatedAt,
   clientCount,
-  contactAlreadyRecorded,
-  contactRecorded,
-  riskOutdated,
+  contactNotice,
 } from "@/features/churn-risk/types/churn-risk-messages";
 import { Banner } from "@/shared/components/ui/banner";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
-import { parseAbsolute } from "@/shared/lib/datetime";
+import { apiTimestamp } from "@/shared/lib/datetime";
 import { formatDateTime } from "@/shared/lib/format-date-time";
 
 // FRONT-10 (S3T05): the clients at high and medium churn risk. The filters
@@ -69,7 +67,7 @@ export function ChurnRiskPage() {
   const [confirming, setConfirming] = useState<ChurnRiskListItem | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  function handleFilters(next: Filters) {
+  function handleFilters(next: ChurnRiskListFilters) {
     setNotice(null);
     void navigate(churnRiskAddress(next), { preventScrollReset: true });
   }
@@ -79,13 +77,7 @@ export function ChurnRiskPage() {
     recordContact.mutate(item.riscoId, {
       onSuccess: (result) => {
         setConfirming(null);
-        setNotice(
-          result.kind === "recorded"
-            ? contactRecorded(company)
-            : result.kind === "already-recorded"
-              ? contactAlreadyRecorded(company)
-              : riskOutdated(company),
-        );
+        setNotice(contactNotice(result.kind, company));
       },
     });
   }
@@ -104,7 +96,7 @@ export function ChurnRiskPage() {
         {data?.calculadoEm ? (
           <p className="text-body text-muted">
             <span className="font-semibold text-foreground tabular-nums">
-              {calculatedAt(formatDateTime(parseAbsolute(data.calculadoEm)))}
+              {calculatedAt(formatDateTime(apiTimestamp(data.calculadoEm)))}
             </span>{" "}
             {RECALCULATED_WEEKLY}
           </p>

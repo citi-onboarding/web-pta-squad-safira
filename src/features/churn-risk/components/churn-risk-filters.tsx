@@ -7,16 +7,19 @@ import {
   FILTER_BY_SELLER,
   missingSeller,
 } from "../types/churn-risk-messages";
-import type { ChurnRiskFilters, ChurnRiskSeller } from "../types/churn-risk";
+import type {
+  ChurnRiskListFilters,
+  ChurnRiskSeller,
+} from "../types/churn-risk";
 
 type ChurnRiskFiltersProps = {
-  filters: ChurnRiskFilters;
+  filters: ChurnRiskListFilters;
   // The choices the API returns, computed before the filters.
   sellers: readonly ChurnRiskSeller[];
   segments: readonly string[];
   // The salesperson filter, for the roles that see every portfolio.
   showSeller: boolean;
-  onChange: (filters: ChurnRiskFilters) => void;
+  onChange: (filters: ChurnRiskListFilters) => void;
 };
 
 function withMissing(

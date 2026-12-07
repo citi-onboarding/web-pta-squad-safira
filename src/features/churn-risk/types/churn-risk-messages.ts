@@ -72,3 +72,18 @@ export function contactAlreadyRecorded(company: string): string {
 export function riskOutdated(company: string): string {
   return `O risco de ${company} mudou com um cálculo novo. A lista foi atualizada.`;
 }
+
+// What the page says after the manager confirms a contact.
+export function contactNotice(
+  kind: "recorded" | "already-recorded" | "outdated",
+  company: string,
+): string {
+  switch (kind) {
+    case "recorded":
+      return contactRecorded(company);
+    case "already-recorded":
+      return contactAlreadyRecorded(company);
+    case "outdated":
+      return riskOutdated(company);
+  }
+}

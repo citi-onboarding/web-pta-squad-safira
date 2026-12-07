@@ -1,7 +1,7 @@
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { churnRiskListSchema } from "../types/churn-risk";
-import type { ChurnRiskFilters, ChurnRiskList } from "../types/churn-risk";
+import type { ChurnRiskListFilters, ChurnRiskList } from "../types/churn-risk";
 
 // GET /clientes-em-risco (S3T05): the high and medium risks of the latest
 // calculation, in the server's order. The server decides the portfolio from
@@ -9,7 +9,7 @@ import type { ChurnRiskFilters, ChurnRiskList } from "../types/churn-risk";
 // contract answers 400 to any other parameter.
 export function getChurnRiskList(
   client: ApiClient,
-  filters: ChurnRiskFilters,
+  filters: ChurnRiskListFilters,
 ): Promise<ChurnRiskList> {
   return client.request("clientes-em-risco", {
     schema: churnRiskListSchema,

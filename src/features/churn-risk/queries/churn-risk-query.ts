@@ -9,7 +9,7 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { getChurnRiskList } from "../api/get-churn-risk-list";
 import { recordChurnRiskContact } from "../api/record-churn-risk-contact";
 import type {
-  ChurnRiskFilters,
+  ChurnRiskListFilters,
   ChurnRiskList,
   ChurnRiskScope,
 } from "../types/churn-risk";
@@ -20,7 +20,7 @@ const LIST_KEY = ["churn-risk", "list"] as const;
 // because the weekly calculation and other managers' contacts change it.
 export function churnRiskListQueryOptions(
   client: ApiClient,
-  filters: ChurnRiskFilters,
+  filters: ChurnRiskListFilters,
   scope: ChurnRiskScope,
 ) {
   return queryOptions({

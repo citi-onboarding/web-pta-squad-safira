@@ -19,7 +19,7 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Review names, messages, query keys and component boundaries; run the focused tests again.
+- [x] 4.1 Review names, messages, query keys and component boundaries; run the focused tests again. Renamed the filter type to `ChurnRiskListFilters` (it collided with the filter component), moved the notice choice into the messages, and read API date-times with `apiTimestamp`.
 
 ## 5. Consolidation
 
