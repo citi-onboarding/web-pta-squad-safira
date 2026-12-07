@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { useId } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -7,6 +8,7 @@ import { Button, ButtonLink } from "@/shared/components/ui/button";
 import {
   Card,
   CardContent,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
@@ -75,39 +77,51 @@ const overdueColumns = [
 function ChurnRiskCard({ risco }: { risco: CustomerChurnRisk | null }) {
   const titleId = useId();
 
-  return (
-    <Card aria-labelledby={titleId}>
-      <CardHeader>
-        <CardTitle id={titleId}>Risco de deixar de comprar</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col items-start gap-2">
-        {risco ? (
-          <>
-            <RiskChip value={risco.faixa} />
-            <dl className="flex flex-col gap-1 text-body">
-              <dt className="text-muted">Motivo principal</dt>
-              <dd className="font-semibold">{risco.motivoPrincipal}</dd>
-            </dl>
-            <p className="text-caption text-muted tabular-nums">
-              {`Calculado em ${formatDateTime(apiTimestamp(risco.calculadoEm))}`}
-            </p>
-            {/* The deadline and the contact live on the clients at risk page,
-                which lists only the high and medium bands. */}
-            {risco.faixa !== "BAIXO" && (
-              <Link
-                to="/clientes-em-risco"
-                className="text-body font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                Ver contato em Clientes em risco
-              </Link>
-            )}
-          </>
-        ) : (
+  if (!risco) {
+    return (
+      <Card aria-labelledby={titleId}>
+        <CardHeader>
+          <CardTitle id={titleId}>Risco de deixar de comprar</CardTitle>
+        </CardHeader>
+        <CardContent>
           <p className="text-body text-muted">
             O risco de deixar de comprar aparece aqui quando estiver calculado.
           </p>
-        )}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card aria-labelledby={titleId}>
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+        <CardTitle id={titleId}>Risco de deixar de comprar</CardTitle>
+        <RiskChip value={risco.faixa} />
+      </CardHeader>
+      <CardContent>
+        <dl className="flex flex-col gap-1">
+          <dt className="text-body text-foreground">Motivo principal</dt>
+          <dd className="text-title-3 font-semibold text-foreground">
+            {risco.motivoPrincipal}
+          </dd>
+        </dl>
       </CardContent>
+      <CardFooter className="flex-wrap justify-between gap-x-6 gap-y-2 border-t pt-4">
+        <p className="text-body text-muted tabular-nums">
+          {`Calculado em ${formatDateTime(apiTimestamp(risco.calculadoEm))}`}
+        </p>
+        {/* The deadline and the contact live on the clients at risk page,
+            which lists only the high and medium bands. */}
+        {risco.faixa !== "BAIXO" && (
+          <Link
+            to="/clientes-em-risco"
+            className="inline-flex min-h-10 items-center gap-1 text-body font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Ver contato em Clientes em risco
+            <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+          </Link>
+        )}
+      </CardFooter>
     </Card>
   );
 }
