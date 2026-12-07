@@ -5,9 +5,9 @@
 
 ## 2. Red
 
-- [ ] 2.1 Developer writes the tests before the code: the block on `/clientes` for VENDEDOR (high band only, server order, calculation time, link to the profile and to "Ver todos", request without parameters), the contact states (deadline, late, recorded on this calculation, no "Marcar contato"), the states (loading, no high-band client, not calculated, failure and retry with the client list still shown), and no block nor request for GERENTE and FINANCEIRO. Use MSW only for HTTP.
-- [ ] 2.2 Add Playwright + axe checks for the block in both themes, at desktop and 390 px.
-- [ ] 2.3 Run the new tests and confirm they fail for the expected reason.
+- [x] 2.1 Developer writes the tests before the code: the block on `/clientes` for VENDEDOR (high band only, server order, calculation time, link to the profile and to "Ver todos", request without parameters), the contact states (deadline, late, recorded on this calculation, no "Marcar contato"), the states (loading, no high-band client, not calculated, failure and retry with the client list still shown), and no block nor request for GERENTE and FINANCEIRO. Use MSW only for HTTP.
+- [x] 2.2 Add Playwright + axe checks for the block in both themes, at desktop and 390 px.
+- [x] 2.3 Run the new tests and confirm they fail for the expected reason.
 
 ## 3. Green
 

@@ -1,0 +1,382 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { delay, http, HttpResponse } from "msw";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { createAuthApiClient } from "@/features/auth/api/auth-api-client";
+import { AuthApiClientProvider } from "@/features/auth/components/auth-api-client-provider";
+import {
+  CLIENTE_ALTO_ID,
+  highRisk,
+  mediumRisk,
+  riskList,
+} from "@/features/churn-risk/__tests__/churn-risk-test-data";
+import type { ChurnRiskList } from "@/features/churn-risk/types/churn-risk";
+import { customerPage } from "@/features/customers/__tests__/customer-test-data";
+import { env } from "@/shared/lib/env/env";
+import { server } from "@/shared/testing/msw/server";
+
+import { routes } from "../router";
+
+// E02 (US-028): the high-risk clients of the salesperson's own portfolio on
+// their initial page, /clientes, against the S3T05 contract (backend PR #48,
+// commit 948f349), simulated with MSW.
+
+const API = env.VITE_API_URL;
+
+type Role = "VENDEDOR" | "GERENTE" | "FINANCEIRO";
+
+const NAMES: Record<Role, string> = {
+  VENDEDOR: "Patrícia Lins",
+  GERENTE: "Fernanda Cavalcanti",
+  FINANCEIRO: "Sérgio Barros",
+};
+
+const PORTFOLIO_SHOWN = "Mostrando só a sua carteira (2 clientes).";
+
+// The query of every GET /clientes-em-risco, as an object, in order.
+let asked: Record<string, string>[] = [];
+
+function answerList(
+  answer: (query: URLSearchParams) => ChurnRiskList | Response = () =>
+    riskList(),
+) {
+  server.use(
+    http.get(`${API}/clientes-em-risco`, ({ request }) => {
+      const query = new URL(request.url).searchParams;
+      asked.push(Object.fromEntries(query));
+      const result = answer(query);
+      return result instanceof Response ? result : HttpResponse.json(result);
+    }),
+  );
+}
+
+beforeEach(() => {
+  asked = [];
+  server.use(
+    http.get(`${API}/clientes`, () => HttpResponse.json(customerPage())),
+  );
+});
+
+function renderAt(path: string, role: Role = "VENDEDOR") {
+  server.use(
+    http.get(`${API}/auth/me`, () =>
+      HttpResponse.json({
+        id: "3f1c2a4e-8b7d-4c6a-9e2f-1a2b3c4d5e6f",
+        nome: NAMES[role],
+        papel: role,
+      }),
+    ),
+  );
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 0 } },
+  });
+
+  render(
+    <QueryClientProvider client={queryClient}>
+      <AuthApiClientProvider client={createAuthApiClient()}>
+        <RouterProvider router={router} />
+      </AuthApiClientProvider>
+    </QueryClientProvider>,
+  );
+
+  return router;
+}
+
+async function findBlock() {
+  return within(
+    await screen.findByRole("region", { name: "Clientes em risco" }),
+  );
+}
+
+// The entries of the block, once the list arrived.
+async function findEntries() {
+  const block = await findBlock();
+  const list = await block.findByRole("list", {
+    name: "Clientes da sua carteira em risco alto",
+  });
+  return within(list).getAllByRole("listitem");
+}
+
+async function findEntryOf(name: string) {
+  const entries = await findEntries();
+  const entry = entries.find((candidate) =>
+    within(candidate).queryByRole("link", { name }),
+  );
+  if (!entry) {
+    throw new Error(`No entry for ${name}`);
+  }
+  return within(entry);
+}
+
+describe("salesperson's high-risk block on the client list", () => {
+  it("shows only the high band of the latest calculation", async () => {
+    answerList();
+    renderAt("/clientes");
+
+    const block = await findBlock();
+    expect(
+      block.getByRole("heading", { level: 2, name: "Clientes em risco" }),
+    ).toBeInTheDocument();
+    expect(
+      block.getByText(
+        "Clientes da sua carteira com risco alto de deixar de comprar.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      await block.findByText("Calculado em 07/12/2026 06:00"),
+    ).toBeInTheDocument();
+    const entries = await findEntries();
+    expect(entries).toHaveLength(1);
+    expect(
+      block.queryByRole("link", { name: "Elétrica Exemplo Ltda" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks for the session's portfolio without parameters", async () => {
+    answerList();
+    renderAt("/clientes");
+
+    await findEntries();
+    expect(asked).toEqual([{}]);
+  });
+
+  it("keeps the order the server sends", async () => {
+    answerList(() =>
+      riskList([
+        highRisk({
+          riscoId: "019a0000-0000-7000-8000-000000000201",
+          cliente: {
+            id: "019a0000-0000-7000-8000-000000000301",
+            codigoErp: "C9010",
+            razaoSocial: "Zeta Instalações Ltda",
+            segmento: "Instaladora",
+          },
+        }),
+        mediumRisk(),
+        highRisk(),
+      ]),
+    );
+    renderAt("/clientes");
+
+    const entries = await findEntries();
+    expect(
+      entries.map((entry) => within(entry).getByRole("link").textContent),
+    ).toEqual(["Zeta Instalações Ltda", "Construtora Exemplo Ltda"]);
+  });
+
+  it("links each client to its profile, with the main reason", async () => {
+    answerList();
+    const router = renderAt("/clientes");
+
+    const entry = await findEntryOf("Construtora Exemplo Ltda");
+    expect(entry.getByText("Está há 75 dias sem comprar.")).toBeInTheDocument();
+
+    await userEvent
+      .setup()
+      .click(entry.getByRole("link", { name: "Construtora Exemplo Ltda" }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(
+        `/clientes/${CLIENTE_ALTO_ID}`,
+      );
+    });
+  });
+
+  it("links to the full list", async () => {
+    answerList();
+    const router = renderAt("/clientes");
+
+    const block = await findBlock();
+    await findEntries();
+    await userEvent
+      .setup()
+      .click(
+        block.getByRole("link", { name: "Ver todos os clientes em risco" }),
+      );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/clientes-em-risco");
+    });
+  });
+
+  it("keeps the client list and its search", async () => {
+    answerList();
+    renderAt("/clientes");
+
+    expect(await screen.findByText(PORTFOLIO_SHOWN)).toBeInTheDocument();
+    expect(
+      screen.getByRole("searchbox", {
+        name: "Buscar por nome, código ou CNPJ (com ou sem pontuação)",
+      }),
+    ).toBeInTheDocument();
+    await findEntries();
+  });
+});
+
+describe("contact state in the salesperson's block", () => {
+  it("shows the deadline of a contact still on time", async () => {
+    answerList();
+    renderAt("/clientes");
+
+    const entry = await findEntryOf("Construtora Exemplo Ltda");
+    expect(entry.getByText("Contato até 14/12/2026")).toBeInTheDocument();
+    expect(entry.queryByText("Contato atrasado")).not.toBeInTheDocument();
+  });
+
+  it("shows a late contact without the deadline", async () => {
+    answerList(() =>
+      riskList([
+        highRisk({ prazoContato: "2026-12-04", contatoAtrasado: true }),
+      ]),
+    );
+    renderAt("/clientes");
+
+    const entry = await findEntryOf("Construtora Exemplo Ltda");
+    expect(entry.getByText("Contato atrasado")).toBeInTheDocument();
+    expect(entry.queryByText(/Contato até/)).not.toBeInTheDocument();
+  });
+
+  it("shows the contact the manager recorded on this calculation", async () => {
+    answerList(() =>
+      riskList([
+        highRisk({
+          // 10:30 of 08/12/2026 in Recife, after the calculation.
+          contato: { em: "2026-12-08T13:30:00.000Z", porNome: "Fernanda" },
+        }),
+      ]),
+    );
+    renderAt("/clientes");
+
+    const entry = await findEntryOf("Construtora Exemplo Ltda");
+    expect(
+      entry.getByText("Contato registrado em 08/12/2026 10:30 por Fernanda"),
+    ).toBeInTheDocument();
+    expect(entry.queryByText(/Contato até/)).not.toBeInTheDocument();
+    expect(entry.queryByText("Contato atrasado")).not.toBeInTheDocument();
+  });
+
+  it("keeps the deadline when the contact is from an earlier calculation", async () => {
+    answerList(() =>
+      riskList([
+        highRisk({
+          // 10:30 of 20/11/2026 in Recife, before the calculation.
+          contato: { em: "2026-11-20T13:30:00.000Z", porNome: "Fernanda" },
+        }),
+      ]),
+    );
+    renderAt("/clientes");
+
+    const entry = await findEntryOf("Construtora Exemplo Ltda");
+    expect(entry.getByText("Contato até 14/12/2026")).toBeInTheDocument();
+    expect(entry.queryByText(/Contato registrado/)).not.toBeInTheDocument();
+  });
+
+  it("offers no way to record a contact", async () => {
+    answerList();
+    renderAt("/clientes");
+
+    await findEntries();
+    expect(
+      screen.queryByRole("button", { name: /Marcar contato/ }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("states of the salesperson's block", () => {
+  it("shows a loading text while the list loads", async () => {
+    server.use(
+      http.get(`${API}/clientes-em-risco`, async () => {
+        await delay("infinite");
+        return HttpResponse.json(riskList());
+      }),
+    );
+    renderAt("/clientes");
+
+    const block = await findBlock();
+    expect(block.getByRole("status")).toHaveTextContent(
+      "Carregando clientes em risco…",
+    );
+  });
+
+  it("says so when no client of the portfolio is at high risk", async () => {
+    answerList(() => riskList([mediumRisk()]));
+    renderAt("/clientes");
+
+    const block = await findBlock();
+    expect(
+      await block.findByText("Nenhum cliente da sua carteira em risco alto."),
+    ).toBeInTheDocument();
+    expect(
+      block.getByText("Calculado em 07/12/2026 06:00"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no block before the first calculation", async () => {
+    answerList(() => riskList([], { calculadoEm: null }));
+    renderAt("/clientes");
+
+    expect(await screen.findByText(PORTFOLIO_SHOWN)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(asked).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("region", { name: "Clientes em risco" }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("explains a failure, keeps the client list and tries again", async () => {
+    let fail = true;
+    answerList(() =>
+      fail
+        ? HttpResponse.json(
+            { title: "Server Error", status: 500, detail: "Failed." },
+            { status: 500 },
+          )
+        : riskList(),
+    );
+    renderAt("/clientes");
+
+    const block = await findBlock();
+    expect(
+      await block.findByText("Não foi possível carregar os clientes em risco."),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(PORTFOLIO_SHOWN)).toBeInTheDocument();
+
+    fail = false;
+    await userEvent
+      .setup()
+      .click(block.getByRole("button", { name: "Tentar de novo" }));
+
+    expect(await findEntryOf("Construtora Exemplo Ltda")).toBeTruthy();
+  });
+});
+
+describe("client list of the all-portfolio roles", () => {
+  it.each(["GERENTE", "FINANCEIRO"] as const)(
+    "%s sees no block and asks for no risk",
+    async (role) => {
+      answerList();
+      renderAt("/clientes", role);
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Clientes" }),
+      ).toBeInTheDocument();
+      // The table and the phone cards show the same clients.
+      expect(
+        await screen.findAllByRole("link", {
+          name: "Construtora Exemplo Ltda",
+        }),
+      ).not.toHaveLength(0);
+      expect(
+        screen.queryByRole("region", { name: "Clientes em risco" }),
+      ).not.toBeInTheDocument();
+      expect(asked).toEqual([]);
+    },
+  );
+});
