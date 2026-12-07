@@ -263,6 +263,7 @@ for (const viewport of VIEWPORTS) {
         await expect(
           card.getByText("Calculado em 07/12/2026 06:00"),
         ).toBeVisible();
+        await expect(card.getByText("Prazo: 04/12/2026")).toBeVisible();
         await expectNoHorizontalScroll(page);
         await expectNoAccessibilityViolations(page);
       });

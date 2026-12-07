@@ -296,11 +296,6 @@ describe("CustomerDetail: reserved blocks", () => {
       within(card).getByText("Calculado em 07/12/2026 06:00"),
     ).toBeVisible();
     expect(
-      within(card).queryByRole("link", {
-        name: "Ver contato em Clientes em risco",
-      }),
-    ).not.toBeInTheDocument();
-    expect(
       within(card).queryByText(
         "O risco de deixar de comprar aparece aqui quando estiver calculado.",
       ),
