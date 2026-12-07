@@ -286,9 +286,12 @@ describe("CustomerDetail: reserved blocks", () => {
       name: "Risco de deixar de comprar",
     });
     expect(within(card).getByText("Risco alto")).toBeVisible();
-    expect(
-      within(card).getByText("Está há 75 dias sem comprar."),
-    ).toBeVisible();
+    expect(within(card).getByRole("term")).toHaveTextContent(
+      "Motivo principal",
+    );
+    expect(within(card).getByRole("definition")).toHaveTextContent(
+      "Está há 75 dias sem comprar.",
+    );
     expect(
       within(card).getByText("Calculado em 07/12/2026 06:00"),
     ).toBeVisible();
