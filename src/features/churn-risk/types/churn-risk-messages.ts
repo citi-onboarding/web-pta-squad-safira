@@ -26,6 +26,10 @@ export const EVERY_SEGMENT = "Todos os segmentos";
 export const NO_PURCHASE = "Sem compras";
 export const NO_DEADLINE = "Sem prazo";
 export const RECORD_CONTACT = "Marcar contato";
+export const CONTACT_LABEL = "Contato";
+export const LOADING_CONTACT = "Carregando o contato…";
+export const CONTACT_LOAD_FAILED = "Não foi possível carregar o contato.";
+export const TRY_AGAIN = "Tentar de novo";
 export const CONTACT_FAILED =
   "Não foi possível registrar o contato. Tente de novo.";
 

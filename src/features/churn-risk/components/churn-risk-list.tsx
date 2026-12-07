@@ -1,26 +1,15 @@
 import { Link, useLocation } from "react-router-dom";
 
-import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/ui/data-table";
 import type { DataTableColumn } from "@/shared/components/ui/data-table";
 import { RiskChip } from "@/shared/components/ui/risk-chip";
-import { apiTimestamp } from "@/shared/lib/datetime";
 import { formatDate } from "@/shared/lib/format-date";
-import { formatDateTime } from "@/shared/lib/format-date-time";
 import { formatMoney } from "@/shared/lib/format-money";
 
-import {
-  CHURN_RISK_CAPTION,
-  NO_DEADLINE,
-  NO_PURCHASE,
-  RECORD_CONTACT,
-  deadline,
-  earlierContact,
-  recordContactWith,
-  recordedContact,
-} from "../types/churn-risk-messages";
 import { hasCurrentContact } from "../lib/current-contact";
+import { CHURN_RISK_CAPTION, NO_PURCHASE } from "../types/churn-risk-messages";
 import type { ChurnRiskListItem } from "../types/churn-risk";
+import { ContactState } from "./contact-state";
 
 type ChurnRiskListProps = {
   items: readonly ChurnRiskListItem[];
@@ -32,53 +21,6 @@ type ChurnRiskListProps = {
 
 // Numbers, dates and money never break in the middle (DESIGN.md).
 const FIGURE = "whitespace-nowrap tabular-nums";
-
-function ContactState({
-  item,
-  onRecordContact,
-}: {
-  item: ChurnRiskListItem;
-  onRecordContact?: (item: ChurnRiskListItem) => void;
-}) {
-  const contact = item.contato;
-  const when = contact ? formatDateTime(apiTimestamp(contact.em)) : "";
-
-  if (contact && hasCurrentContact(item)) {
-    return <span>{recordedContact(when, contact.porNome)}</span>;
-  }
-
-  return (
-    <div className="flex flex-col items-start gap-1">
-      {item.faixa === "ALTO" && item.prazoContato ? (
-        <>
-          {item.contatoAtrasado ? <RiskChip value="CONTATO_ATRASADO" /> : null}
-          <span className={FIGURE}>
-            {deadline(formatDate(item.prazoContato))}
-          </span>
-        </>
-      ) : (
-        <span>{NO_DEADLINE}</span>
-      )}
-      {contact ? (
-        <span className="text-caption text-muted">
-          {earlierContact(when, contact.porNome)}
-        </span>
-      ) : null}
-      {onRecordContact ? (
-        <Button
-          variant="secondary"
-          aria-label={recordContactWith(item.cliente.razaoSocial)}
-          onClick={() => {
-            onRecordContact(item);
-          }}
-          className="mt-1 h-10 px-3"
-        >
-          {RECORD_CONTACT}
-        </Button>
-      ) : null}
-    </div>
-  );
-}
 
 export function ChurnRiskList({
   items,

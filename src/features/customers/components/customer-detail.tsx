@@ -1,7 +1,5 @@
-import { ArrowRight } from "lucide-react";
 import { useId } from "react";
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
 
 import { BackLink } from "@/shared/components/ui/back-link";
 import { Button, ButtonLink } from "@/shared/components/ui/button";
@@ -38,6 +36,8 @@ type CustomerDetailProps = {
   backTo: string;
   // The screen the back link returns to. Without it: "Clientes".
   backLabel?: string;
+  // The contact state of the churn risk, given by the page (FRONT-10).
+  riskContact?: ReactNode;
   // The block "Pedidos deste cliente no portal" (CustomerOrders).
   orders: ReactNode;
 };
@@ -76,7 +76,13 @@ const overdueColumns = [
 ];
 
 // RN-20, US-004: the latest churn risk, any band, with its reason and date.
-function ChurnRiskCard({ risco }: { risco: CustomerChurnRisk | null }) {
+function ChurnRiskCard({
+  risco,
+  contact,
+}: {
+  risco: CustomerChurnRisk | null;
+  contact: ReactNode;
+}) {
   const titleId = useId();
 
   if (!risco) {
@@ -100,29 +106,19 @@ function ChurnRiskCard({ risco }: { risco: CustomerChurnRisk | null }) {
         <CardTitle id={titleId}>Risco de deixar de comprar</CardTitle>
         <RiskChip value={risco.faixa} />
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-4">
         <dl className="flex flex-col gap-1">
           <dt className="text-body font-semibold text-foreground">
             Motivo principal
           </dt>
           <dd className="text-body text-foreground">{risco.motivoPrincipal}</dd>
         </dl>
+        {contact}
       </CardContent>
-      <CardFooter className="flex-wrap justify-between gap-x-6 gap-y-2 border-t pt-4">
+      <CardFooter className="border-t pt-4">
         <p className="text-body text-muted tabular-nums">
           {`Calculado em ${formatDateTime(apiTimestamp(risco.calculadoEm))}`}
         </p>
-        {/* The deadline and the contact live on the clients at risk page,
-            which lists only the high and medium bands. */}
-        {risco.faixa !== "BAIXO" && (
-          <Link
-            to="/clientes-em-risco"
-            className="inline-flex min-h-10 items-center gap-1 text-body font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            Ver contato em Clientes em risco
-            <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
-          </Link>
-        )}
       </CardFooter>
     </Card>
   );
@@ -167,6 +163,7 @@ export function CustomerDetail({
   canStartOrders,
   backTo,
   backLabel = "Clientes",
+  riskContact,
   orders,
 }: CustomerDetailProps) {
   const dataTime = customer.ultimaSincronizacao.clientesEm;
@@ -215,7 +212,7 @@ export function CustomerDetail({
 
           {canStartOrders ? <OrderActions customer={customer} /> : null}
 
-          <ChurnRiskCard risco={customer.risco} />
+          <ChurnRiskCard risco={customer.risco} contact={riskContact} />
 
           <section className="flex flex-col gap-3">
             <h2 className="text-title-3 font-semibold">Títulos vencidos</h2>

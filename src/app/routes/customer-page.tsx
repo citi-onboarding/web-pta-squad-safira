@@ -3,6 +3,7 @@ import { useLocation, useParams } from "react-router-dom";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
 import { useSession } from "@/features/auth/queries/session-query";
+import { ProfileContact } from "@/features/churn-risk/components/profile-contact";
 import { CustomerDetail } from "@/features/customers/components/customer-detail";
 import { CustomerOrders } from "@/features/customers/components/customer-orders";
 import { customerListAddress } from "@/features/customers/lib/customer-list-address";
@@ -96,6 +97,19 @@ export function CustomerPage() {
       canStartOrders={canStartOrders}
       backTo={back.to}
       backLabel={back.label}
+      riskContact={
+        customer.data.risco && customer.data.risco.faixa !== "BAIXO" ? (
+          <ProfileContact
+            client={client}
+            customerId={customer.data.id}
+            segmento={customer.data.segmento}
+            scope={
+              role === "GERENTE" || role === "FINANCEIRO" ? "all" : "assigned"
+            }
+            canRecord={role === "GERENTE"}
+          />
+        ) : undefined
+      }
       orders={
         <CustomerOrders
           client={client}
