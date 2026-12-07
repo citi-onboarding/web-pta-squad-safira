@@ -296,10 +296,10 @@ describe("CustomerDetail: reserved blocks", () => {
       within(card).getByText("Calculado em 07/12/2026 06:00"),
     ).toBeVisible();
     expect(
-      within(card).getByRole("link", {
+      within(card).queryByRole("link", {
         name: "Ver contato em Clientes em risco",
       }),
-    ).toHaveAttribute("href", "/clientes-em-risco");
+    ).not.toBeInTheDocument();
     expect(
       within(card).queryByText(
         "O risco de deixar de comprar aparece aqui quando estiver calculado.",
@@ -325,19 +325,28 @@ describe("CustomerDetail: reserved blocks", () => {
     expect(screen.getByText("Compra no ritmo de sempre.")).toBeVisible();
   });
 
-  it("links to the contact only for bands on the clients at risk page", () => {
-    renderDetail(
-      customerProfile({
-        risco: {
-          faixa: "BAIXO",
-          motivoPrincipal: "Compra no ritmo de sempre.",
-          calculadoEm: "2026-12-07T09:00:00.000Z",
-        },
-      }),
+  it("shows the contact given by the page inside the risk card", () => {
+    render(
+      <MemoryRouter>
+        <CustomerDetail
+          customer={customerProfile({
+            risco: {
+              faixa: "ALTO",
+              motivoPrincipal: "Está há 75 dias sem comprar.",
+              calculadoEm: "2026-12-07T09:00:00.000Z",
+            },
+          })}
+          canStartOrders
+          backTo="/clientes"
+          orders={null}
+          riskContact={<p>Prazo: 14/12/2026</p>}
+        />
+      </MemoryRouter>,
     );
 
-    expect(
-      screen.queryByRole("link", { name: "Ver contato em Clientes em risco" }),
-    ).not.toBeInTheDocument();
+    const card = screen.getByRole("region", {
+      name: "Risco de deixar de comprar",
+    });
+    expect(within(card).getByText("Prazo: 14/12/2026")).toBeVisible();
   });
 });

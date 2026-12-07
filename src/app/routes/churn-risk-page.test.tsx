@@ -19,6 +19,7 @@ import {
   customerOrderPage,
   customerProfile,
 } from "@/features/customers/__tests__/customer-test-data";
+import type { CustomerChurnRisk } from "@/features/customers/types/customer";
 import { env } from "@/shared/lib/env/env";
 import { server } from "@/shared/testing/msw/server";
 
@@ -795,5 +796,146 @@ describe("from the list to the client profile", () => {
     await findRowOf("Construtora Exemplo Ltda");
     expect(router.state.location.pathname).toBe("/clientes-em-risco");
     expect(router.state.location.search).toBe("?segmento=Construtora");
+  });
+});
+
+describe("contact in the client profile", () => {
+  const PROFILE_RISK: CustomerChurnRisk = {
+    faixa: "ALTO",
+    motivoPrincipal: "Está há 75 dias sem comprar.",
+    calculadoEm: "2026-12-07T09:00:00.000Z",
+  };
+
+  function serveProfile(risco: CustomerChurnRisk | null = PROFILE_RISK) {
+    server.use(
+      http.get(`${API}/clientes/:id`, () =>
+        HttpResponse.json(customerProfile({ id: CLIENTE_ALTO_ID, risco })),
+      ),
+      http.get(`${API}/pedidos`, () =>
+        HttpResponse.json(customerOrderPage([])),
+      ),
+    );
+  }
+
+  async function findRiskCard() {
+    return within(
+      await screen.findByRole("region", { name: "Risco de deixar de comprar" }),
+    );
+  }
+
+  it("shows the deadline and the late contact of the client", async () => {
+    answerList(() => riskList([highRisk({ contatoAtrasado: true })]));
+    serveProfile();
+    renderAt(`/clientes/${CLIENTE_ALTO_ID}`);
+
+    const card = await findRiskCard();
+    expect(await card.findByText("Prazo: 14/12/2026")).toBeVisible();
+    expect(card.getByText("Contato atrasado")).toBeVisible();
+    expect(card.getByText("Contato")).toBeVisible();
+    // The segment narrows the list the profile reads.
+    expect(asked).toEqual([{ segmento: "Construtora" }]);
+  });
+
+  it("shows the contact recorded on the current calculation", async () => {
+    answerList(() =>
+      riskList([
+        highRisk({
+          contato: {
+            em: "2026-12-08T13:30:00.000Z",
+            porNome: "Fernanda Cavalcanti",
+          },
+        }),
+      ]),
+    );
+    serveProfile();
+    renderAt(`/clientes/${CLIENTE_ALTO_ID}`);
+
+    const card = await findRiskCard();
+    expect(
+      await card.findByText(
+        "Contato registrado em 08/12/2026 10:30 por Fernanda Cavalcanti",
+      ),
+    ).toBeVisible();
+    expect(
+      card.queryByRole("button", { name: /Marcar contato/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lets the manager record the contact from the profile", async () => {
+    answerList();
+    const calls: string[] = [];
+    server.use(
+      http.post(`${API}/clientes-em-risco/:riscoId/contato`, ({ params }) => {
+        calls.push(String(params.riscoId));
+        return HttpResponse.json(
+          highRisk({
+            contato: {
+              em: "2026-12-08T13:30:00.000Z",
+              porNome: "Fernanda Cavalcanti",
+            },
+          }),
+        );
+      }),
+    );
+    serveProfile();
+    renderAt(`/clientes/${CLIENTE_ALTO_ID}`);
+    const user = userEvent.setup();
+
+    const card = await findRiskCard();
+    await user.click(
+      await card.findByRole("button", {
+        name: "Marcar contato com Construtora Exemplo Ltda",
+      }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Marcar contato",
+    });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Marcar contato" }),
+    );
+
+    expect(
+      await card.findByText(
+        "Contato registrado em 08/12/2026 10:30 por Fernanda Cavalcanti",
+      ),
+    ).toBeVisible();
+    expect(calls).toEqual([RISCO_ALTO_ID]);
+    expect(
+      screen.getByText("Contato com Construtora Exemplo Ltda registrado."),
+    ).toBeVisible();
+  });
+
+  it("shows the contact without the button to finance", async () => {
+    answerList();
+    serveProfile();
+    renderAt(`/clientes/${CLIENTE_ALTO_ID}`, "FINANCEIRO");
+
+    const card = await findRiskCard();
+    expect(await card.findByText("Prazo: 14/12/2026")).toBeVisible();
+    expect(
+      card.queryByRole("button", { name: /Marcar contato/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks nothing about the contact for a low risk", async () => {
+    answerList();
+    serveProfile({ ...PROFILE_RISK, faixa: "BAIXO" });
+    renderAt(`/clientes/${CLIENTE_ALTO_ID}`);
+
+    const card = await findRiskCard();
+    expect(card.getByText("Risco baixo")).toBeVisible();
+    expect(card.queryByText("Contato")).not.toBeInTheDocument();
+    expect(asked).toEqual([]);
+  });
+
+  it("says when the contact cannot be read", async () => {
+    answerList(() => new HttpResponse(null, { status: 500 }));
+    serveProfile();
+    renderAt(`/clientes/${CLIENTE_ALTO_ID}`);
+
+    const card = await findRiskCard();
+    expect(
+      await card.findByText("Não foi possível carregar o contato."),
+    ).toBeVisible();
   });
 });
