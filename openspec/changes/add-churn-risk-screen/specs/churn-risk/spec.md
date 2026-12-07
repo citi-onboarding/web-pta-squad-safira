@@ -30,12 +30,18 @@ The page SHALL show the clients the API returns, in the order it returns them, w
 
 ### Requirement: Content of each client at risk
 
-Each client SHALL show: the company name as a link to its profile, and its ERP code; the salesperson's name, or the salesperson code when the name is null, only for GERENTE and FINANCEIRO; the band as "Risco alto" or "Risco médio" in words with an icon; the main reason; the last purchase as DD/MM/AAAA, or "Sem compras" when null; the revenue of the last 12 months as `R$ 1.234,56`, negative values with a minus sign; and the contact state. The columns SHALL be "Cliente", "Vendedor" (all-portfolio roles only), "Risco", "Motivo principal", "Última compra", "Faturamento 12 meses" and "Contato".
+Each client SHALL show: the company name as a link to its profile, and its ERP code; the salesperson's name, or the salesperson code when the name is null, only for GERENTE and FINANCEIRO; the band as "Risco alto" or "Risco médio" in words with an icon; the main reason; the last purchase as DD/MM/AAAA, or "Sem compras" when null; the revenue of the last 12 months as `R$ 1.234,56`, negative values with a minus sign; and the contact state. A profile opened from this page SHALL keep "Clientes em risco" marked in the menu and SHALL show "← Clientes em risco", which returns to the page with its filters. The columns SHALL be "Cliente", "Vendedor" (all-portfolio roles only), "Risco", "Motivo principal", "Última compra", "Faturamento 12 meses" and "Contato".
 
 #### Scenario: A high-risk client
 
 - **WHEN** a GERENTE sees "Construtora Exemplo Ltda", C9001, of Patrícia, high risk, "Está há 75 dias sem comprar.", last purchase 2026-09-23 and 4.830.000 cents
 - **THEN** the row shows a link "Construtora Exemplo Ltda" to its profile, "C9001", "Patrícia", "Risco alto", "Está há 75 dias sem comprar.", "23/09/2026" and "R$ 48.300,00"
+
+#### Scenario: Profile opened from the page
+
+- **WHEN** the GERENTE opens "Construtora Exemplo Ltda" from `/clientes-em-risco?segmento=Construtora`
+- **THEN** the menu marks "Clientes em risco", not "Clientes"
+- **AND** "← Clientes em risco" returns to `/clientes-em-risco?segmento=Construtora`
 
 #### Scenario: Salesperson without the salesperson column
 

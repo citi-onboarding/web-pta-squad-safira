@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import {
+  Link,
   matchPath,
-  NavLink,
   Outlet,
   ScrollRestoration,
   useLocation,
@@ -29,6 +29,19 @@ const ROLE_LABELS: Record<Role, string> = {
   ADMINISTRADOR: "Administrador (TI)",
 };
 
+function entryOfOrigin(role: Role, state: unknown) {
+  if (
+    typeof state !== "object" ||
+    state === null ||
+    !("from" in state) ||
+    typeof state.from !== "string" ||
+    !state.from.startsWith("/")
+  ) {
+    return undefined;
+  }
+  return menuEntryFor(role, state.from.split("?")[0] ?? "");
+}
+
 export function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -43,8 +56,12 @@ export function AppShell() {
 
   const menu = menuByRole[session.data.papel];
   // Same rule as NavLink: letter case, a trailing slash and the pages under
-  // an entry still mark it. A page outside the menu marks none.
-  const currentEntry = menuEntryFor(session.data.papel, location.pathname);
+  // an entry still mark it. A page outside the menu marks none. A page opened
+  // from another entry's list (a profile from "Clientes em risco") stays
+  // under that entry, which the list sends as `from` in the navigation state.
+  const currentEntry =
+    entryOfOrigin(session.data.papel, location.state) ??
+    menuEntryFor(session.data.papel, location.pathname);
   const onEntryPage =
     currentEntry !== undefined &&
     matchPath(
@@ -134,18 +151,19 @@ export function AppShell() {
           <ul className="hidden flex-col gap-1 md:flex">
             {menu.map((entry) => (
               <li key={entry.path}>
-                <NavLink
+                <Link
                   to={entry.path}
-                  className={({ isActive }) =>
-                    cn(
-                      "flex h-10 items-center rounded-tile px-3 font-medium text-muted transition-colors hover:bg-highlight/40 hover:text-foreground",
-                      isActive &&
-                        "bg-highlight font-semibold text-highlight-fg hover:bg-highlight hover:text-highlight-fg",
-                    )
+                  aria-current={
+                    entry.path === currentEntry?.path ? "page" : undefined
                   }
+                  className={cn(
+                    "flex h-10 items-center rounded-tile px-3 font-medium text-muted transition-colors hover:bg-highlight/40 hover:text-foreground",
+                    entry.path === currentEntry?.path &&
+                      "bg-highlight font-semibold text-highlight-fg hover:bg-highlight hover:text-highlight-fg",
+                  )}
                 >
                   {entry.label}
-                </NavLink>
+                </Link>
               </li>
             ))}
           </ul>

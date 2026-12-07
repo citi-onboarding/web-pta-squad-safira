@@ -29,6 +29,21 @@ function listAddress(state: unknown): string {
   return customerListAddress(busca, pagina);
 }
 
+// The clients at risk page sends its address, filters included, as `from`
+// (churn-risk-list.tsx), so the back link returns to it.
+function backLinkFor(state: unknown): { to: string; label: string } {
+  if (
+    typeof state === "object" &&
+    state !== null &&
+    "from" in state &&
+    typeof state.from === "string" &&
+    /^\/clientes-em-risco(\?|$)/.test(state.from)
+  ) {
+    return { to: state.from, label: "Clientes em risco" };
+  }
+  return { to: listAddress(state), label: "Clientes" };
+}
+
 // Without the client's name, the page still needs a title for screen readers;
 // on the screen the message already says what happened.
 function PageTitle() {
@@ -37,7 +52,7 @@ function PageTitle() {
 
 export function CustomerPage() {
   const { id = "" } = useParams();
-  const backTo = listAddress(useLocation().state);
+  const back = backLinkFor(useLocation().state);
   const client = useAuthApiClient();
   const session = useSession();
   const customer = useQuery(customerQueryOptions(client, id));
@@ -51,7 +66,7 @@ export function CustomerPage() {
     return (
       <div className="flex flex-col gap-6">
         <PageTitle />
-        <BackLink to={backTo} label="Clientes" />
+        <BackLink to={back.to} label={back.label} />
         <ErrorState
           message="Não foi possível carregar o cliente. Tente de novo."
           onRetry={() => void customer.refetch()}
@@ -65,7 +80,7 @@ export function CustomerPage() {
     return (
       <div className="flex flex-col gap-6">
         <PageTitle />
-        <BackLink to={backTo} label="Clientes" />
+        <BackLink to={back.to} label={back.label} />
         <EmptyState message="Cliente não encontrado." />
       </div>
     );
@@ -79,7 +94,8 @@ export function CustomerPage() {
     <CustomerDetail
       customer={customer.data}
       canStartOrders={canStartOrders}
-      backTo={backTo}
+      backTo={back.to}
+      backLabel={back.label}
       orders={
         <CustomerOrders
           client={client}

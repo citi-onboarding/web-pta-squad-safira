@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/ui/data-table";
@@ -85,6 +85,10 @@ export function ChurnRiskList({
   showSeller,
   onRecordContact,
 }: ChurnRiskListProps) {
+  // The profile goes back to this list, filters included, and keeps
+  // "Clientes em risco" marked in the menu.
+  const location = useLocation();
+  const from = `${location.pathname}${location.search}`;
   const columns: DataTableColumn<ChurnRiskListItem>[] = [
     {
       key: "cliente",
@@ -93,6 +97,7 @@ export function ChurnRiskList({
         <span className="flex flex-col">
           <Link
             to={`/clientes/${item.cliente.id}`}
+            state={{ from }}
             className="font-semibold text-primary underline-offset-4 hover:underline"
           >
             {item.cliente.razaoSocial}

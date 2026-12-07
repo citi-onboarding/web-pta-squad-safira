@@ -36,6 +36,8 @@ type CustomerDetailProps = {
   canStartOrders: boolean;
   // The list address to return to, with the search the person came from.
   backTo: string;
+  // The screen the back link returns to. Without it: "Clientes".
+  backLabel?: string;
   // The block "Pedidos deste cliente no portal" (CustomerOrders).
   orders: ReactNode;
 };
@@ -164,6 +166,7 @@ export function CustomerDetail({
   customer,
   canStartOrders,
   backTo,
+  backLabel = "Clientes",
   orders,
 }: CustomerDetailProps) {
   const dataTime = customer.ultimaSincronizacao.clientesEm;
@@ -177,7 +180,7 @@ export function CustomerDetail({
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink to={backTo} label="Clientes" />
+      <BackLink to={backTo} label={backLabel} />
 
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
