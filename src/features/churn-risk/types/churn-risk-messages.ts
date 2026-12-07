@@ -91,3 +91,17 @@ export function contactNotice(
       return riskOutdated(company);
   }
 }
+
+// The block on the salesperson's initial page (E02, US-028).
+export const SELLER_BLOCK_TEXT =
+  "Clientes da sua carteira com risco alto de deixar de comprar.";
+export const SELLER_BLOCK_LIST = "Clientes da sua carteira em risco alto";
+export const SELLER_NOBODY_AT_HIGH_RISK =
+  "Nenhum cliente da sua carteira em risco alto.";
+export const SEE_ALL_AT_RISK = "Ver todos os clientes em risco";
+export const SELLER_RISKS_LOAD_FAILED =
+  "Não foi possível carregar os clientes em risco.";
+
+export function contactUntil(date: string): string {
+  return `Contato até ${date}`;
+}

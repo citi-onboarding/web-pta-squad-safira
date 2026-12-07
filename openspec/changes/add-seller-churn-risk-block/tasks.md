@@ -11,10 +11,10 @@
 
 ## 3. Green
 
-- [ ] 3.1 Add the default MSW answer "no calculation" for `GET /clientes-em-risco`.
-- [ ] 3.2 Add the block and its messages to `features/churn-risk`.
-- [ ] 3.3 Render it in the client list page for VENDEDOR only.
-- [ ] 3.4 Run the focused tests until they pass.
+- [x] 3.1 Add the default MSW answer "no calculation" for `GET /clientes-em-risco`.
+- [x] 3.2 Add the block and its messages to `features/churn-risk`.
+- [x] 3.3 Render it in the client list page for VENDEDOR only.
+- [x] 3.4 Run the focused tests until they pass.
 
 ## 4. Refactor
 
