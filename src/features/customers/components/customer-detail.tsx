@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import { DataTable } from "@/shared/components/ui/data-table";
+import { RiskChip } from "@/shared/components/ui/risk-chip";
 import { StatusChip } from "@/shared/components/ui/status-chip";
 import { parseAbsolute } from "@/shared/lib/datetime";
 import { formatCnpj } from "@/shared/lib/format-cnpj";
@@ -19,6 +20,7 @@ import { formatMoney } from "@/shared/lib/format-money";
 
 import type {
   ClientStatus,
+  CustomerChurnRisk,
   CustomerProfile,
   OverdueReceivable,
 } from "../types/customer";
@@ -67,6 +69,34 @@ const overdueColumns = [
     cell: (t: OverdueReceivable) => formatMoney(t.valorCentavos),
   },
 ];
+
+// RN-20, US-004: the latest churn risk, any band, with its reason and date.
+function ChurnRiskCard({ risco }: { risco: CustomerChurnRisk | null }) {
+  const titleId = useId();
+
+  return (
+    <Card aria-labelledby={titleId}>
+      <CardHeader>
+        <CardTitle id={titleId}>Risco de deixar de comprar</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col items-start gap-2">
+        {risco ? (
+          <>
+            <RiskChip value={risco.faixa} />
+            <p className="text-body font-semibold">{risco.motivoPrincipal}</p>
+            <p className="text-caption text-muted tabular-nums">
+              {`Calculado em ${formatDateTime(parseAbsolute(risco.calculadoEm))}`}
+            </p>
+          </>
+        ) : (
+          <p className="text-body text-muted">
+            O risco de deixar de comprar aparece aqui quando estiver calculado.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 function OrderActions({ customer }: { customer: CustomerProfile }) {
   const reasonId = useId();
@@ -154,17 +184,7 @@ export function CustomerDetail({
 
           {canStartOrders ? <OrderActions customer={customer} /> : null}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Risco de deixar de comprar</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-body text-muted">
-                O risco de deixar de comprar aparece aqui quando estiver
-                calculado.
-              </p>
-            </CardContent>
-          </Card>
+          <ChurnRiskCard risco={customer.risco} />
 
           <section className="flex flex-col gap-3">
             <h2 className="text-title-3 font-semibold">Títulos vencidos</h2>

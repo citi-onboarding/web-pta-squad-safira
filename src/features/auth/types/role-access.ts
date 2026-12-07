@@ -7,21 +7,26 @@ export type MenuEntry = {
   label: string;
 };
 
-// The first entry of each role is its initial page.
+// The first entry of each role is its initial page. "Clientes em risco"
+// (FRONT-10) follows the prototype's place for the manager and the
+// salesperson; finance gets it after "Clientes".
 export const menuByRole: Record<Role, readonly MenuEntry[]> = {
   VENDEDOR: [
     { path: "/clientes", label: "Clientes" },
+    { path: "/clientes-em-risco", label: "Clientes em risco" },
     { path: "/pedidos", label: "Meus pedidos" },
   ],
   // Prototype menus and PRD 4.2: manager and finance see every client.
   GERENTE: [
     { path: "/painel", label: "Painel do comercial" },
+    { path: "/clientes-em-risco", label: "Clientes em risco" },
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Pedidos" },
   ],
   FINANCEIRO: [
     { path: "/fila", label: "Fila do financeiro" },
     { path: "/clientes", label: "Clientes" },
+    { path: "/clientes-em-risco", label: "Clientes em risco" },
     { path: "/pedidos", label: "Pedidos" },
   ],
   // Provisional: the squad manager has not confirmed the administrator's initial page.

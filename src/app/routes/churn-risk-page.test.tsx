@@ -580,8 +580,11 @@ describe("churn risk page: recording the contact", () => {
     return calls;
   }
 
-  function contactButton(name = "Construtora Exemplo Ltda") {
-    return screen.findByRole("button", { name: `Marcar contato com ${name}` });
+  // In the table: the phone cards repeat the same button.
+  async function contactButton(name = "Construtora Exemplo Ltda") {
+    return within(await findTable()).findByRole("button", {
+      name: `Marcar contato com ${name}`,
+    });
   }
 
   it("records the contact after the confirmation", async () => {

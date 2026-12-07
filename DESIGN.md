@@ -320,6 +320,10 @@ Live in `src/shared/components/ui/`. Features and screens use them; they never r
 | Order/credit | Bloqueado por crédito    | as in the prototype | Bruma fill, warning triangle ("Barrado: crédito")     |
 | Order/credit | Rascunho, Enviando       | as in the prototype | Dashed outline, pencil                                |
 | Order/credit | Erro de envio, Recusado  | as in the prototype | Pitanga outline and text on Pitanga light, cross      |
+| Churn risk   | Risco alto               | "Risco alto"        | Filled Marinho, warning triangle                      |
+| Churn risk   | Risco médio              | "Risco médio"       | Bruma fill, downward trend                            |
+| Churn risk   | Risco baixo              | "Risco baixo"       | Solid Marinho outline, check                          |
+| Churn risk   | Contato atrasado         | "Contato atrasado"  | Bruma fill, clock (a deadline, not an error)          |
 
 - **Banner:** information (Bruma background, info icon) and error (Pitanga light background, Pitanga outline and icon, announced to screen readers). Always icon plus text.
 - **Card:** only when it groups something.

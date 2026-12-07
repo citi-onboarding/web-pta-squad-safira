@@ -5,17 +5,17 @@
 
 ## 2. Red
 
-- [ ] 2.1 Developer writes the tests before the code: schemas and API functions (list, contact, problem codes), the shared risk chip, the page (content per role, deadline and contact states, filters in the address, states, contact record and its answers), the menu, and the profile risk card. Use MSW only for HTTP.
-- [ ] 2.2 Add Playwright + axe tests for the page and the profile risk card, in both themes, at desktop and 390 px.
-- [ ] 2.3 Run the new tests and confirm they fail for the expected reason.
+- [x] 2.1 Developer writes the tests before the code: schemas and API functions (list, contact, problem codes), the shared risk chip, the page (content per role, deadline and contact states, filters in the address, states, contact record and its answers), the menu, and the profile risk card. Use MSW only for HTTP.
+- [x] 2.2 Add Playwright + axe tests for the page and the profile risk card, in both themes, at desktop and 390 px.
+- [x] 2.3 Run the new tests and confirm they fail for the expected reason.
 
 ## 3. Green
 
-- [ ] 3.1 Add the shared risk chip and its DESIGN.md row.
-- [ ] 3.2 Add `features/churn-risk`: schemas, `getChurnRiskList`, `recordChurnRiskContact`, query options, the list, the filters and the contact dialog.
-- [ ] 3.3 Add the route, the menu entries and the page in `src/app`.
-- [ ] 3.4 Add `risco` to the profile schema and fill the profile risk card.
-- [ ] 3.5 Run the focused tests until they pass.
+- [x] 3.1 Add the shared risk chip and its DESIGN.md row.
+- [x] 3.2 Add `features/churn-risk`: schemas, `getChurnRiskList`, `recordChurnRiskContact`, query options, the list, the filters and the contact dialog.
+- [x] 3.3 Add the route, the menu entries and the page in `src/app`.
+- [x] 3.4 Add `risco` to the profile schema and fill the profile risk card.
+- [x] 3.5 Run the focused tests until they pass.
 
 ## 4. Refactor
 

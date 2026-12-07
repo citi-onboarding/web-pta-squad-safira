@@ -1,0 +1,58 @@
+import {
+  queryOptions,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+
+import type { ApiClient } from "@/shared/lib/api/create-client";
+
+import { getChurnRiskList } from "../api/get-churn-risk-list";
+import { recordChurnRiskContact } from "../api/record-churn-risk-contact";
+import type {
+  ChurnRiskFilters,
+  ChurnRiskList,
+  ChurnRiskScope,
+} from "../types/churn-risk";
+
+const LIST_KEY = ["churn-risk", "list"] as const;
+
+// The list of one scope and filters. Read again every time it is shown,
+// because the weekly calculation and other managers' contacts change it.
+export function churnRiskListQueryOptions(
+  client: ApiClient,
+  filters: ChurnRiskFilters,
+  scope: ChurnRiskScope,
+) {
+  return queryOptions({
+    queryKey: [...LIST_KEY, scope, filters] as const,
+    queryFn: () => getChurnRiskList(client, filters),
+    staleTime: 0,
+  });
+}
+
+// Records the contact. A recorded contact replaces the item in every list
+// kept in the cache, so another filter does not show it without the
+// contact; a refusal reads the lists again.
+export function useRecordChurnRiskContact(client: ApiClient) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (riscoId: string) => recordChurnRiskContact(client, riscoId),
+    onSuccess: async (result) => {
+      if (result.kind === "recorded") {
+        queryClient.setQueriesData<ChurnRiskList>(
+          { queryKey: LIST_KEY },
+          (list) =>
+            list && {
+              ...list,
+              itens: list.itens.map((item) =>
+                item.riscoId === result.item.riscoId ? result.item : item,
+              ),
+            },
+        );
+        return;
+      }
+      await queryClient.invalidateQueries({ queryKey: LIST_KEY });
+    },
+  });
+}

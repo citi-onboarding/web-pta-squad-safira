@@ -43,6 +43,14 @@ export const overdueReceivableSchema = z.object({
   diasEmAtraso: z.int(),
 });
 
+// The client's latest churn risk, any band (S3T05 contract, backend PR #48,
+// merged into develop as commit 948f349); null until one is calculated.
+export const customerChurnRiskSchema = z.object({
+  faixa: z.enum(["ALTO", "MEDIO", "BAIXO"]),
+  motivoPrincipal: z.string(),
+  calculadoEm: z.iso.datetime({ offset: true }),
+});
+
 export const customerProfileSchema = z.object({
   id: z.uuid(),
   codigoErp: z.string(),
@@ -57,6 +65,7 @@ export const customerProfileSchema = z.object({
   credito: creditPositionSchema,
   titulosVencidos: z.array(overdueReceivableSchema),
   ultimoPedidoEm: z.iso.datetime({ offset: true }).nullable(),
+  risco: customerChurnRiskSchema.nullable(),
   ultimaSincronizacao: z.object({
     clientesEm: z.iso.datetime({ offset: true }).nullable(),
     titulosEm: z.iso.datetime({ offset: true }).nullable(),
@@ -99,4 +108,5 @@ export type CustomerListItem = z.infer<typeof customerListItemSchema>;
 export type CustomerPage = z.infer<typeof customerPageSchema>;
 export type CreditPosition = z.infer<typeof creditPositionSchema>;
 export type OverdueReceivable = z.infer<typeof overdueReceivableSchema>;
+export type CustomerChurnRisk = z.infer<typeof customerChurnRiskSchema>;
 export type CustomerProfile = z.infer<typeof customerProfileSchema>;

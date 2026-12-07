@@ -1,4 +1,5 @@
 import { http, HttpResponse } from "msw";
+import type { JsonBodyType } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
@@ -16,7 +17,7 @@ import {
   riskList,
 } from "./churn-risk-test-data";
 
-function answerList(body: unknown = riskList(), status = 200) {
+function answerList(body: JsonBodyType = riskList(), status = 200) {
   const asked: URLSearchParams[] = [];
   server.use(
     http.get(`${API_URL}/clientes-em-risco`, ({ request }) => {
@@ -99,7 +100,7 @@ describe("churnRiskListQueryOptions", () => {
 });
 
 describe("recordChurnRiskContact", () => {
-  function answerContact(body: unknown, status = 200) {
+  function answerContact(body: JsonBodyType, status = 200) {
     const calls: { method: string; body: string }[] = [];
     server.use(
       http.post(

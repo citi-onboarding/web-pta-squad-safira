@@ -128,7 +128,7 @@ async function simulateApi(page: Page) {
     if (url.pathname === "/clientes-em-risco") {
       const vendedor = url.searchParams.get("vendedor");
       const segmento = url.searchParams.get("segmento");
-      const itens = [{ ...high, contato }, medium].filter(
+      const itens = [{ ...high, contato: contact }, medium].filter(
         (item) =>
           (!vendedor || item.codigoVendedor === vendedor) &&
           (!segmento || item.cliente.segmento === segmento),
@@ -231,7 +231,10 @@ for (const viewport of VIEWPORTS) {
         await expect(
           page.getByRole("link", { name: "Construtora Exemplo Ltda" }),
         ).toBeVisible();
-        await expect(page.getByText("Contato atrasado").first()).toBeVisible();
+        // The table on the desktop, the cards on the phone: the visible one.
+        await expect(
+          page.getByText("Contato atrasado").filter({ visible: true }).first(),
+        ).toBeVisible();
         await expectNoHorizontalScroll(page);
         await expectNoAccessibilityViolations(page);
       });
@@ -309,9 +312,11 @@ test.describe("clients at risk, recording a contact", () => {
       .click();
 
     await expect(
-      page.getByText(
-        "Contato registrado em 08/12/2026 10:30 por Fernanda Cavalcanti",
-      ),
+      page
+        .getByRole("table", { name: "Clientes em risco" })
+        .getByText(
+          "Contato registrado em 08/12/2026 10:30 por Fernanda Cavalcanti",
+        ),
     ).toBeVisible();
     await expect(
       page.getByText("Contato com Construtora Exemplo Ltda registrado."),

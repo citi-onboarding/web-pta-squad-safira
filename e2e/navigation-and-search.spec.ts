@@ -147,6 +147,7 @@ test.describe("menu always in view, at a laptop size", () => {
     await expect(
       page.getByRole("navigation", { name: "Menu" }).getByRole("link", {
         name: "Clientes",
+        exact: true,
       }),
     ).toBeInViewport({ ratio: 1 });
   });
