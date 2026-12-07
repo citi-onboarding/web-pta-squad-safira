@@ -96,16 +96,16 @@ function ChurnRiskCard({ risco }: { risco: CustomerChurnRisk | null }) {
 
   return (
     <Card aria-labelledby={titleId}>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+      <CardHeader className="flex-row flex-wrap items-center gap-x-3 gap-y-2">
         <CardTitle id={titleId}>Risco de deixar de comprar</CardTitle>
         <RiskChip value={risco.faixa} />
       </CardHeader>
       <CardContent>
         <dl className="flex flex-col gap-1">
-          <dt className="text-body text-foreground">Motivo principal</dt>
-          <dd className="text-title-3 font-semibold text-foreground">
-            {risco.motivoPrincipal}
-          </dd>
+          <dt className="text-body font-semibold text-foreground">
+            Motivo principal
+          </dt>
+          <dd className="text-body text-foreground">{risco.motivoPrincipal}</dd>
         </dl>
       </CardContent>
       <CardFooter className="flex-wrap justify-between gap-x-6 gap-y-2 border-t pt-4">
