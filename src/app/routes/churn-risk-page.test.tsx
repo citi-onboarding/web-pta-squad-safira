@@ -15,6 +15,10 @@ import {
   riskList,
 } from "@/features/churn-risk/__tests__/churn-risk-test-data";
 import type { ChurnRiskList } from "@/features/churn-risk/types/churn-risk";
+import {
+  customerOrderPage,
+  customerProfile,
+} from "@/features/customers/__tests__/customer-test-data";
 import { env } from "@/shared/lib/env/env";
 import { server } from "@/shared/testing/msw/server";
 
@@ -729,5 +733,67 @@ describe("churn risk page: recording the contact", () => {
 
     expect(await contactButton()).toBeInTheDocument();
     expect(await contactButton("Elétrica Exemplo Ltda")).toBeInTheDocument();
+  });
+});
+
+describe("from the list to the client profile", () => {
+  function serveProfile() {
+    server.use(
+      http.get(`${API}/clientes/:id`, () =>
+        HttpResponse.json(customerProfile({ id: CLIENTE_ALTO_ID })),
+      ),
+      http.get(`${API}/pedidos`, () =>
+        HttpResponse.json(customerOrderPage([])),
+      ),
+    );
+  }
+
+  async function openProfile(path: string) {
+    answerList();
+    serveProfile();
+    const rendered = renderAt(path);
+    const row = await findRowOf("Construtora Exemplo Ltda");
+    await userEvent
+      .setup()
+      .click(row.getByRole("link", { name: "Construtora Exemplo Ltda" }));
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Construtora Exemplo Ltda",
+      }),
+    ).toBeInTheDocument();
+    return rendered;
+  }
+
+  it("keeps Clientes em risco marked in the menu", async () => {
+    await openProfile("/clientes-em-risco");
+
+    const menu = screen.getByRole("navigation", { name: "Menu" });
+    expect(
+      within(menu).getByRole("link", { name: "Clientes em risco" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(
+      within(menu).getByRole("link", { name: "Clientes" }),
+    ).not.toHaveAttribute("aria-current");
+    expect(
+      within(within(menu).getByRole("combobox", { name: "Ir para" })).getByRole(
+        "option",
+        { selected: true },
+      ),
+    ).toHaveTextContent("Dentro de Clientes em risco");
+  });
+
+  it("goes back to the list with its filters", async () => {
+    const router = await openProfile("/clientes-em-risco?segmento=Construtora");
+
+    await userEvent
+      .setup()
+      .click(
+        screen.getByRole("link", { name: "Voltar para Clientes em risco" }),
+      );
+
+    await findRowOf("Construtora Exemplo Ltda");
+    expect(router.state.location.pathname).toBe("/clientes-em-risco");
+    expect(router.state.location.search).toBe("?segmento=Construtora");
   });
 });
