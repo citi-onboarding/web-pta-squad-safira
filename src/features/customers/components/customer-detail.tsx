@@ -83,7 +83,10 @@ function ChurnRiskCard({ risco }: { risco: CustomerChurnRisk | null }) {
         {risco ? (
           <>
             <RiskChip value={risco.faixa} />
-            <p className="text-body font-semibold">{risco.motivoPrincipal}</p>
+            <dl className="flex flex-col gap-1 text-body">
+              <dt className="text-muted">Motivo principal</dt>
+              <dd className="font-semibold">{risco.motivoPrincipal}</dd>
+            </dl>
             <p className="text-caption text-muted tabular-nums">
               {`Calculado em ${formatDateTime(apiTimestamp(risco.calculadoEm))}`}
             </p>
