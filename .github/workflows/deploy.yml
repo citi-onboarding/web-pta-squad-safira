@@ -21,9 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # Project token (Railway → Project Settings → Tokens, environment
-      # production), stored as the RAILWAY_TOKEN repository secret.
-      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      # Account token (railway.com/account/tokens) of someone with access to
+      # the project, stored as the RAILWAY_API_TOKEN repository secret. It is
+      # not scoped to one project, so --project and --environment are explicit.
+      RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -31,4 +32,4 @@ jobs:
           node-version: 22
       # Builds with the repository's Dockerfile and the service's variables;
       # --ci streams the build logs and fails the job when the build fails.
-      - run: npx --yes @railway/cli@5.75.0 up --ci --service 5fcb8e8c-5ede-45b4-b07b-afbf98506c51
+      - run: npx --yes @railway/cli@5.75.0 up --ci --project 7b40d529-6e62-497d-85b1-1c2fb38b629e --environment ea91949c-5055-4221-8880-89af95478cf3 --service 5fcb8e8c-5ede-45b4-b07b-afbf98506c51
