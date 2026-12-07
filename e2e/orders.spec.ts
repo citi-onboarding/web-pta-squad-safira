@@ -113,6 +113,7 @@ const profile = {
   credito: order.credito,
   titulosVencidos: [],
   ultimoPedidoEm: "2026-11-20T00:00:00.000Z",
+  risco: null,
   ultimaSincronizacao: {
     clientesEm: "2026-12-03T11:00:00.000Z",
     titulosEm: null,

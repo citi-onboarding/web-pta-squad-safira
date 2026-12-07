@@ -35,6 +35,7 @@ function profileOf(client: (typeof portfolio)[number]) {
     },
     titulosVencidos: [],
     ultimoPedidoEm: null,
+    risco: null,
     ultimaSincronizacao: {
       clientesEm: "2026-12-02T13:00:00.000Z",
       titulosEm: "2026-12-02T13:00:00.000Z",

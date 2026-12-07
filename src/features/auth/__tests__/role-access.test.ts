@@ -8,6 +8,7 @@ describe("role access table", () => {
       "VENDEDOR",
       [
         { path: "/clientes", label: "Clientes" },
+        { path: "/clientes-em-risco", label: "Clientes em risco" },
         { path: "/pedidos", label: "Meus pedidos" },
       ],
     ],
@@ -15,6 +16,7 @@ describe("role access table", () => {
       "GERENTE",
       [
         { path: "/painel", label: "Painel do comercial" },
+        { path: "/clientes-em-risco", label: "Clientes em risco" },
         { path: "/clientes", label: "Clientes" },
         { path: "/pedidos", label: "Pedidos" },
       ],
@@ -24,6 +26,7 @@ describe("role access table", () => {
       [
         { path: "/fila", label: "Fila do financeiro" },
         { path: "/clientes", label: "Clientes" },
+        { path: "/clientes-em-risco", label: "Clientes em risco" },
         { path: "/pedidos", label: "Pedidos" },
       ],
     ],
@@ -61,6 +64,11 @@ describe("role access table", () => {
     ["FINANCEIRO", "/clientes/0f8b3c2a-1d4e-4f5a-8b9c-0d1e2f3a4b5c", true],
     ["ADMINISTRADOR", "/clientes", false],
     ["ADMINISTRADOR", "/clientes/0f8b3c2a-1d4e-4f5a-8b9c-0d1e2f3a4b5c", false],
+    // The clients at risk (FRONT-10): every role but the administrator.
+    ["VENDEDOR", "/clientes-em-risco", true],
+    ["GERENTE", "/clientes-em-risco", true],
+    ["FINANCEIRO", "/clientes-em-risco", true],
+    ["ADMINISTRADOR", "/clientes-em-risco", false],
     // A path that only starts with the same letters is not below the entry.
     ["VENDEDOR", "/clientes-antigos", false],
     // New order and triage, for the roles that create orders (PRD 4.2).

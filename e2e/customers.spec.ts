@@ -68,6 +68,7 @@ function profileOf(client: (typeof CLIENTS)[number]) {
       },
     ],
     ultimoPedidoEm: null,
+    risco: null,
     ultimaSincronizacao: {
       clientesEm: "2026-11-28T13:00:00.000Z",
       titulosEm: "2026-11-28T13:00:00.000Z",

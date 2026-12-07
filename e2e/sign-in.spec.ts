@@ -108,20 +108,20 @@ const roles = [
     email: "patricia@distrilux.test",
     path: "/clientes",
     page: "Clientes",
-    menu: ["Clientes", "Meus pedidos"],
+    menu: ["Clientes", "Clientes em risco", "Meus pedidos"],
   },
   {
     email: "fernanda@distrilux.test",
     path: "/painel",
     page: "Painel do comercial",
     // FRONT-03: manager and finance also see "Clientes" (prototype menus).
-    menu: ["Painel do comercial", "Clientes", "Pedidos"],
+    menu: ["Painel do comercial", "Clientes em risco", "Clientes", "Pedidos"],
   },
   {
     email: "sergio@distrilux.test",
     path: "/fila",
     page: "Fila do financeiro",
-    menu: ["Fila do financeiro", "Clientes", "Pedidos"],
+    menu: ["Fila do financeiro", "Clientes", "Clientes em risco", "Pedidos"],
   },
   {
     email: "lucas@distrilux.test",
