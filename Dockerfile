@@ -23,7 +23,10 @@ RUN pnpm rebuild && pnpm build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS runner
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# The entrypoint renders the template into conf.d with these values; hosts
+# override them (on Railway: the back end's private URL and resolver [fd12::10]).
+ENV API_UPSTREAM=http://127.0.0.1:3001 NGINX_RESOLVER=127.0.0.11
+COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=builder /app/dist /usr/share/nginx/html
 
 EXPOSE 8080
