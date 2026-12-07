@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 
 import { BackLink } from "@/shared/components/ui/back-link";
 import { Button, ButtonLink } from "@/shared/components/ui/button";
@@ -90,6 +91,16 @@ function ChurnRiskCard({ risco }: { risco: CustomerChurnRisk | null }) {
             <p className="text-caption text-muted tabular-nums">
               {`Calculado em ${formatDateTime(apiTimestamp(risco.calculadoEm))}`}
             </p>
+            {/* The deadline and the contact live on the clients at risk page,
+                which lists only the high and medium bands. */}
+            {risco.faixa !== "BAIXO" && (
+              <Link
+                to="/clientes-em-risco"
+                className="text-body font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                Ver contato em Clientes em risco
+              </Link>
+            )}
           </>
         ) : (
           <p className="text-body text-muted">
