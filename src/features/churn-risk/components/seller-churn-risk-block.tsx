@@ -12,15 +12,11 @@ import {
 } from "@/shared/components/ui/card";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
-import { RiskChip } from "@/shared/components/ui/risk-chip";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { apiTimestamp } from "@/shared/lib/datetime";
-import { formatDate } from "@/shared/lib/format-date";
 import { formatDateTime } from "@/shared/lib/format-date-time";
 
-import { hasCurrentContact } from "../lib/current-contact";
 import { churnRiskListQueryOptions } from "../queries/churn-risk-query";
-import type { ChurnRiskListItem } from "../types/churn-risk";
 import {
   CHURN_RISK_TITLE,
   LOADING_RISKS,
@@ -30,38 +26,11 @@ import {
   SELLER_NOBODY_AT_HIGH_RISK,
   SELLER_RISKS_LOAD_FAILED,
   calculatedAt,
-  contactUntil,
-  recordedContact,
 } from "../types/churn-risk-messages";
+import { SellerContact } from "./seller-contact";
 
 // Numbers and dates never break in the middle (DESIGN.md).
 const FIGURE = "whitespace-nowrap tabular-nums";
-
-// The contact of one high-risk client, as the salesperson sees it: they do
-// not record it (the manager does, US-027).
-function SellerContact({ item }: { item: ChurnRiskListItem }) {
-  if (item.contato && hasCurrentContact(item)) {
-    return (
-      <span className="text-muted">
-        {recordedContact(
-          formatDateTime(apiTimestamp(item.contato.em)),
-          item.contato.porNome,
-        )}
-      </span>
-    );
-  }
-  if (item.contatoAtrasado) {
-    return <RiskChip value="CONTATO_ATRASADO" />;
-  }
-  if (item.prazoContato) {
-    return (
-      <span className={FIGURE}>
-        {contactUntil(formatDate(item.prazoContato))}
-      </span>
-    );
-  }
-  return null;
-}
 
 // E02 (US-028): the high-risk clients of the salesperson's own portfolio, on
 // their initial page. The server keeps the list to the session's portfolio

@@ -18,7 +18,7 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Review names, messages and component boundaries; run the focused tests again.
+- [x] 4.1 Review names, messages and component boundaries; run the focused tests again. Moved the salesperson's contact text to `seller-contact.tsx`, beside `contact-state.tsx`, and made `e2e/customers.spec.ts` answer "no calculation" for the risk list, so it checks only the client list.
 
 ## 5. Consolidation
 
