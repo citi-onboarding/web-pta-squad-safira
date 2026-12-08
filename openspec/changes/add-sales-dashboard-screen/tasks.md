@@ -23,6 +23,6 @@
 ## 6. Review fixes
 
 - [x] 6.1 Update the delta: the week navigation stays while another week loads or fails, and each notice states its date once.
-- [ ] 6.2 Red: page tests for pressing "‹" twice while a week loads, a past week that fails, and the notice texts; run them and confirm they fail.
+- [x] 6.2 Red: page tests for pressing "‹" twice while a week loads, a past week that fails, and the notice texts; run them and confirm they fail (2026-12-08: the 3 tests failed, 37 passed).
 - [ ] 6.3 Green: keep the previous week while the next one loads, name the chosen week from the address, and write the notice status with its date.
 - [ ] 6.4 Rerun the gates and the e2e, and record the results.

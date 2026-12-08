@@ -266,6 +266,59 @@ describe("sales dashboard: week navigation", () => {
     ).toBeEnabled();
   });
 
+  it("keeps the navigation and the focus while the earlier weeks load", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get(`${API}/painel/semana`, async ({ request }) => {
+        const query = new URL(request.url).searchParams;
+        weekAsked.push(Object.fromEntries(query));
+        if (query.get("data") !== null) {
+          await delay("infinite");
+        }
+        return json(weeklySummary());
+      }),
+    );
+    const router = renderAt("/painel");
+    const previous = await screen.findByRole("button", {
+      name: "Semana anterior",
+    });
+
+    await user.click(previous);
+    await user.click(previous);
+
+    expect(address(router)).toBe("/painel?data=2026-11-23");
+    expect(
+      screen.getByRole("heading", { name: "Semana de 23/11 a 29/11" }),
+    ).toBeVisible();
+    expect(previous).toBeInTheDocument();
+    expect(previous).toHaveFocus();
+    expect(
+      screen.getByRole("button", { name: "Próxima semana" }),
+    ).toBeEnabled();
+    const sales = screen.getByRole("region", { name: "Vendas da semana" });
+    expect(sales.closest("[aria-busy='true']")).not.toBeNull();
+  });
+
+  it("shows the error of a past week under the navigation", async () => {
+    const user = userEvent.setup();
+    answerWeek((data) => (data === null ? weeklySummary() : failure()));
+    renderAt("/painel");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Semana anterior" }),
+    );
+
+    expect(
+      await screen.findByText("Não foi possível carregar a semana."),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Semana de 30/11 a 06/12" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Próxima semana" }),
+    ).toBeEnabled();
+  });
+
   it("opens a past week from the address", async () => {
     renderAt("/painel?data=2026-11-18");
 
@@ -684,11 +737,14 @@ describe("sales dashboard: contract notices", () => {
     const items = notices.getAllByRole("listitem");
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent("Alfa Materiais Ltda");
-    expect(items[0]).toHaveTextContent("Contrato CT-2026-014");
-    expect(items[0]).toHaveTextContent("Data limite do aviso: 02/12/2026");
-    expect(items[0]).toHaveTextContent("Prazo de aviso vencido");
+    expect(items[0]).toHaveTextContent(
+      "Contrato CT-2026-014 · Prazo de aviso vencido em 02/12/2026",
+    );
     expect(items[1]).toHaveTextContent("Delta Construções Ltda");
-    expect(items[1]).toHaveTextContent("Avisar até 20/12/2026");
+    expect(items[1]).toHaveTextContent(
+      "Contrato CT-2026-020 · Avisar até 20/12/2026",
+    );
+    expect(notices.queryByText(/Data limite do aviso/)).not.toBeInTheDocument();
     expect(
       notices.getAllByText("Ao vencer, o cliente fica bloqueado no ERP."),
     ).toHaveLength(2);
