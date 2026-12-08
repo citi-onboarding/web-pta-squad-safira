@@ -51,7 +51,10 @@ export function SyncRunList({ page, hrefForPage }: SyncRunListProps) {
         caption={SYNC_LOG_CAPTION}
         columns={columns}
         rows={page.itens}
-        getRowKey={(run) => `${run.iniciouEm}-${run.tipo}`}
+        // The contract has no cycle id; two cycles may share start and type.
+        getRowKey={(run, index) =>
+          `${String(index)}-${run.iniciouEm}-${run.tipo}`
+        }
       />
       <Pagination
         page={page.pagina}

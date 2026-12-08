@@ -30,3 +30,10 @@
 - [x] 5.2 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, `openspec validate --strict`, skills), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`. Record the results.
   - Results in `docs/changes/add-erp-sync-log-screen.md`. `pnpm test:coverage` failed on pre-existing timing-sensitive tests of `customer-pages.test.tsx`, which also fail on `develop` with coverage.
 - [x] 5.3 Write `docs/changes/add-erp-sync-log-screen.md` from the template and evaluate the ADR.
+
+## 6. Review fixes
+
+- [x] 6.1 Red: two cycles of the same type that start at the same instant must both render without a duplicate key.
+  - `pnpm exec vitest run src/features/erp-sync/__tests__/sync-runs.test.tsx`: 1 failed, 13 passed. React warned about two children with the same key (`iniciouEm` and `tipo`).
+- [x] 6.2 Green: make the row key unique.
+  - `DataTable` passes the row position to `getRowKey` as an optional second argument; the sync log key adds it. `pnpm exec vitest run src/features/erp-sync src/shared/components/ui` passed 122 tests in 19 files; `pnpm exec tsc --noEmit` and `pnpm lint` passed.
