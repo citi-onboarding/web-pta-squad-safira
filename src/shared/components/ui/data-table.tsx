@@ -26,7 +26,8 @@ type DataTableProps<Row> = {
   caption: string;
   columns: readonly DataTableColumn<Row>[];
   rows: readonly Row[];
-  getRowKey: (row: Row) => string;
+  // The row's position on the page helps when the data has no unique id.
+  getRowKey: (row: Row, index: number) => string;
   mobileAction?: { key: string; beside: string };
   // Extra classes for each row and phone card, such as `relative` for a link
   // whose clickable area covers the whole row.
@@ -69,8 +70,8 @@ export function DataTable<Row>({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((row) => (
-              <TableRow key={getRowKey(row)} className={rowClassName}>
+            {rows.map((row, index) => (
+              <TableRow key={getRowKey(row, index)} className={rowClassName}>
                 {columns.map((column) => (
                   <TableCell
                     key={column.key}
@@ -89,9 +90,9 @@ export function DataTable<Row>({
       </div>
 
       <ul aria-label={caption} className="flex flex-col gap-2 md:hidden">
-        {rows.map((row) => (
+        {rows.map((row, index) => (
           <li
-            key={getRowKey(row)}
+            key={getRowKey(row, index)}
             className={cn(
               "rounded-tile border bg-surface px-4",
               action ? "py-2" : "py-3",

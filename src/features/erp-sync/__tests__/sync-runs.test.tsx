@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { ApiContractError } from "@/shared/lib/api/errors";
@@ -138,6 +138,22 @@ describe("SyncRunList", () => {
       expect(card.getByText(label)).toBeInTheDocument();
     }
     expect(card.getByText("08/12/2026 10:05")).toBeInTheDocument();
+  });
+
+  it("shows two cycles of the same type that started at the same instant", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderList(
+      syncRunPage([
+        syncRun({ detalhe: "Rodada pela agenda" }),
+        syncRun({ detalhe: "Rodada pelo administrador" }),
+      ]),
+    );
+    const table = within(screen.getByRole("table"));
+
+    expect(table.getByText("Rodada pela agenda")).toBeVisible();
+    expect(table.getByText("Rodada pelo administrador")).toBeVisible();
+    expect(errors.mock.calls.flat().join(" ")).not.toMatch(/same key/);
+    errors.mockRestore();
   });
 
   it("shows the empty message when there is no cycle", () => {
