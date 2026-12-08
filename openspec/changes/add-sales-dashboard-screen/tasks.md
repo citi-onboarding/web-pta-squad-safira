@@ -13,7 +13,7 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Review names (English only), comments (only where needed), and duplication, keeping the behavior; rerun the tests.
+- [x] 4.1 Review names (English only), comments (only where needed), and duplication, keeping the behavior; rerun the tests (one unused class helper removed from the page; 38 page tests passed).
 
 ## 5. Consolidation
 

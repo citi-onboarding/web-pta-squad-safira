@@ -32,7 +32,6 @@ import {
 } from "@/features/dashboard/types/dashboard-messages";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
-import { cn } from "@/shared/lib/cn";
 import { apiTimestamp } from "@/shared/lib/datetime";
 import { formatDateTime } from "@/shared/lib/format-date-time";
 
@@ -86,10 +85,10 @@ export function SalesDashboardPage() {
         className="flex flex-col gap-4"
       >
         <Tabs.List className="flex border-b" aria-label={DASHBOARD_TITLE}>
-          <Tabs.Trigger value="semana" className={cn(TAB_CLASS)}>
+          <Tabs.Trigger value="semana" className={TAB_CLASS}>
             {WEEK_TAB}
           </Tabs.Trigger>
-          <Tabs.Trigger value="atraso" className={cn(TAB_CLASS)}>
+          <Tabs.Trigger value="atraso" className={TAB_CLASS}>
             {OVERDUE_TAB}
           </Tabs.Trigger>
         </Tabs.List>
