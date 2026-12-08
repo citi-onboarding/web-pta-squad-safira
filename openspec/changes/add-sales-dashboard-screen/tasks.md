@@ -17,5 +17,5 @@
 
 ## 5. Consolidation
 
-- [ ] 5.1 Write `docs/changes/add-sales-dashboard-screen.md` from the template and evaluate an ADR.
-- [ ] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, and record the results with the date.
+- [x] 5.1 Write `docs/changes/add-sales-dashboard-screen.md` from the template and evaluate an ADR.
+- [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, and record the results with the date (2026-12-08, all passed; see the change summary).
