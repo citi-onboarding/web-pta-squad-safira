@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -34,6 +34,8 @@ type Sent = { method: string; path: string; body: unknown };
 let users: User[] = [];
 let sent: Sent[] = [];
 let listReads = 0;
+let salespeopleReads = 0;
+let queryClient: QueryClient;
 
 // Answers the users routes like the server, keeping the users in `users`.
 // `refuse` answers every write with that code instead.
@@ -64,6 +66,7 @@ function serveUsers({
       return HttpResponse.json(users);
     }),
     http.get(`${API}/users/vendedores-erp`, () => {
+      salespeopleReads += 1;
       return salespeople instanceof Response
         ? salespeople
         : HttpResponse.json(salespeople);
@@ -121,6 +124,7 @@ beforeEach(() => {
   users = [administrator, seller, inactiveManager];
   sent = [];
   listReads = 0;
+  salespeopleReads = 0;
 });
 
 function renderAt(path: string, role: Role = "ADMINISTRADOR") {
@@ -130,7 +134,7 @@ function renderAt(path: string, role: Role = "ADMINISTRADOR") {
     ),
   );
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  const queryClient = new QueryClient({
+  queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
 
@@ -188,6 +192,16 @@ async function fillRegistration(
   if (senha) {
     await user.type(dialog.getByLabelText("Senha inicial"), senha);
   }
+}
+
+// The variables of every mutation the query client still holds.
+function heldMutationVariables() {
+  return JSON.stringify(
+    queryClient
+      .getMutationCache()
+      .getAll()
+      .map((mutation) => mutation.state.variables),
+  );
 }
 
 describe("users page", () => {
@@ -588,6 +602,106 @@ describe("users page", () => {
       ).toBeVisible();
     });
 
+    it("shows why it does not send when the ERP salespeople failed to load", async () => {
+      serveUsers({
+        salespeople: HttpResponse.json({ status: 500 }, { status: 500 }),
+      });
+      renderAt("/usuarios");
+      const user = userEvent.setup();
+
+      const dialog = await openRegistration(user);
+      await fillRegistration(user, dialog);
+      await dialog.findByText(
+        "Não foi possível carregar os vendedores do ERP.",
+      );
+      await user.click(dialog.getByRole("button", { name: "Cadastrar" }));
+
+      expect(
+        await dialog.findByText("Escolha o vendedor do ERP."),
+      ).toBeVisible();
+      expect(sent).toEqual([]);
+    });
+
+    it("keeps the loaded ERP salespeople when reading them again fails", async () => {
+      let fail = false;
+      serveUsers();
+      server.use(
+        http.get(`${API}/users/vendedores-erp`, () =>
+          fail
+            ? HttpResponse.json({ status: 500 }, { status: 500 })
+            : HttpResponse.json(erpSalespeople),
+        ),
+      );
+      renderAt("/usuarios");
+      const user = userEvent.setup();
+
+      const dialog = await openRegistration(user);
+      await fillRegistration(user, dialog);
+      await user.selectOptions(
+        await dialog.findByRole("combobox", { name: "Vendedor no ERP" }),
+        "Juliana Freitas",
+      );
+      fail = true;
+      await act(async () => {
+        await queryClient.refetchQueries({
+          queryKey: ["users", "erp-salespeople"],
+        });
+        // The query client tells the screen on its next tick.
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(
+        queryClient.getQueryState(["users", "erp-salespeople"])?.status,
+      ).toBe("error");
+
+      expect(
+        dialog.getByRole("combobox", { name: "Vendedor no ERP" }),
+      ).toHaveValue("Juliana Freitas");
+      expect(
+        dialog.queryByText("Não foi possível carregar os vendedores do ERP."),
+      ).not.toBeInTheDocument();
+    });
+
+    it("reads the ERP salespeople again after a save", async () => {
+      serveUsers();
+      renderAt("/usuarios");
+      const user = userEvent.setup();
+
+      let dialog = await openRegistration(user);
+      await fillRegistration(user, dialog);
+      await user.selectOptions(
+        await dialog.findByRole("combobox", { name: "Vendedor no ERP" }),
+        "Juliana Freitas",
+      );
+      const readsBefore = salespeopleReads;
+      await user.click(dialog.getByRole("button", { name: "Cadastrar" }));
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+
+      dialog = await openRegistration(user);
+      await dialog.findByRole("option", { name: "Juliana Freitas" });
+      expect(salespeopleReads).toBeGreaterThan(readsBefore);
+    });
+
+    it("keeps no password in the portal after a registration closes, sent or refused", async () => {
+      serveUsers({ refuse: "EMAIL_JA_CADASTRADO" });
+      renderAt("/usuarios");
+      const user = userEvent.setup();
+
+      const dialog = await openRegistration(user);
+      await fillRegistration(user, dialog, { papel: "Financeiro" });
+      await user.click(dialog.getByRole("button", { name: "Cadastrar" }));
+      await waitFor(() => {
+        expect(sent).toHaveLength(1);
+      });
+      expect(heldMutationVariables()).toContain("senha-inicial");
+      await user.click(dialog.getByRole("button", { name: "Cancelar" }));
+
+      await waitFor(() => {
+        expect(heldMutationVariables()).not.toContain("senha-inicial");
+      });
+    });
+
     it("does not keep the password after the form closes", async () => {
       serveUsers();
       renderAt("/usuarios");
@@ -657,6 +771,58 @@ describe("users page", () => {
       expect(
         await (await table()).findByText("Patrícia Lins Souza"),
       ).toBeVisible();
+    });
+
+    it("shows the current ERP salesperson while the list loads", async () => {
+      serveUsers();
+      server.use(
+        http.get(`${API}/users/vendedores-erp`, async () => {
+          await delay("infinite");
+          return HttpResponse.json(erpSalespeople);
+        }),
+      );
+      renderAt("/usuarios");
+      const user = userEvent.setup();
+
+      await user.click(
+        await (
+          await table()
+        ).findByRole("button", { name: "Editar Patrícia Lins" }),
+      );
+      const dialog = within(
+        screen.getByRole("dialog", { name: "Editar Patrícia Lins" }),
+      );
+
+      expect(
+        dialog.getByRole("combobox", { name: "Vendedor no ERP" }),
+      ).toHaveValue("Patrícia Lins");
+    });
+
+    it("shows and keeps the current ERP salesperson when the ERP list omits it", async () => {
+      serveUsers({
+        salespeople: erpSalespeople.filter(
+          (each) => each.codigoVendedor !== "Patrícia Lins",
+        ),
+      });
+      renderAt("/usuarios");
+      const user = userEvent.setup();
+
+      await user.click(
+        await (
+          await table()
+        ).findByRole("button", { name: "Editar Patrícia Lins" }),
+      );
+      const dialog = within(
+        screen.getByRole("dialog", { name: "Editar Patrícia Lins" }),
+      );
+      await dialog.findByRole("option", { name: "Juliana Freitas" });
+
+      expect(
+        dialog.getByRole("combobox", { name: "Vendedor no ERP" }),
+      ).toHaveValue("Patrícia Lins");
+      expect(
+        dialog.getByRole("option", { name: "Patrícia Lins" }),
+      ).toBeEnabled();
     });
 
     it("asks before deactivating and sends only after Desativar", async () => {
@@ -792,6 +958,9 @@ describe("users page", () => {
       );
       dialog = within(screen.getByRole("dialog"));
       expect(dialog.getByLabelText("Nova senha")).toHaveValue("");
+      await waitFor(() => {
+        expect(heldMutationVariables()).not.toContain("12345678");
+      });
     });
 
     it("shows its own message when the reset fails", async () => {

@@ -31,3 +31,16 @@
   - Results are recorded in `docs/changes/add-user-management-screen.md`. The only failures are pre-existing timing waits in `customer-pages.test.tsx` and `order-editor.test.tsx`, which this change does not touch and which pass alone.
 - [x] 5.3 Write `docs/changes/add-user-management-screen.md` from the template and evaluate the ADR.
   - No ADR: one feature, one optional select property, and one shared list-state component; reversible and without a cross-cutting pattern.
+
+## 6. Review fixes
+
+- [x] 6.1 Red: tests for the code review findings on the "Vendedor no ERP" field and for two requirements without a direct test.
+  - `pnpm exec vitest run src/app/routes/users-page.test.tsx`: 4 failed, 31 passed.
+    - "shows why it does not send when the ERP salespeople failed to load": the field hid "Escolha o vendedor do ERP." under the load failure.
+    - "keeps the loaded ERP salespeople when reading them again fails": a failed read replaced the loaded select with the load failure.
+    - "shows the current ERP salesperson while the list loads" and "shows and keeps the current ERP salesperson when the ERP list omits it": the select showed no value while the form kept the old name.
+  - "reads the ERP salespeople again after a save" and "keeps no password in the portal after a registration closes, sent or refused" (plus the same check after a reset) passed already: they cover existing behavior that had no direct test.
+- [x] 6.2 Green: fix the field.
+  - The load failure shows only while no names were loaded, and it shows the field message under "Tentar de novo". The chosen name stays an option while the list loads or when the ERP no longer lists it.
+  - `pnpm exec vitest run src/app/routes/users-page.test.tsx src/features/users src/shared src/features/erp-sync src/app/routes/sync-page.test.tsx` passed 272 tests in 38 files; `pnpm exec tsc --noEmit` and `pnpm lint` passed.
+- [ ] 6.3 Refactor: align `design.md` with the reset (it changes no list, so it invalidates nothing) and the test names with what they check.

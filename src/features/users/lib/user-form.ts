@@ -103,12 +103,19 @@ export function codeError(codigo: UserErrorCode): UserFormErrors {
 
 // The ERP names as options. A name held by another user is unavailable and
 // says who holds it; the edited user's own name stays available.
+// The chosen name stays an option even while the list loads or when the ERP
+// no longer lists it, so the select shows what a save sends.
 export function erpSalespersonOptions(
   salespeople: readonly ErpSalesperson[],
   editedUserId?: string,
+  chosen = "",
 ): SelectOption[] {
+  const missing =
+    chosen !== "" &&
+    !salespeople.some(({ codigoVendedor }) => codigoVendedor === chosen);
   return [
     { value: "", label: CHOOSE_ERP_SALESPERSON },
+    ...(missing ? [{ value: chosen, label: chosen }] : []),
     ...salespeople.map(({ codigoVendedor, usuario }) =>
       usuario === null || usuario.id === editedUserId
         ? { value: codigoVendedor, label: codigoVendedor }
