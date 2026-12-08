@@ -24,9 +24,9 @@ Replace the `/painel` placeholder with the sales dashboard, so the sales manager
 
 ## Resulting behavior
 
-- Week tab: sales of the week ("Pedidos feitos na semana") against the previous week with arrow and spoken text, the gauge, today's overdue and high-risk counts, and bars by salesperson and by state; "‹" and "›" move the week, "›" is disabled on the current week by the server's clock.
+- Week tab: sales of the week ("Pedidos feitos na semana") against the previous week with arrow and spoken text, the gauge, today's overdue and high-risk counts, and bars by salesperson and by state; "‹" and "›" move the week, "›" is disabled on the current week by the server's clock; while another week loads the heading already names it, the buttons keep their place and focus, and the numbers on screen stay visible, marked busy.
 - Overdue tab: the list in the server's order, the salesperson filter (by ERP name, labelled with the portal name), 25 per page; a client opens its overdue receivables in place.
-- The GERENTE sees "{n} aviso(s) pedem ação" with contracts in "Avisar" or "Prazo de aviso vencido" and the blocking warning; FINANCEIRO does not, and the page does not ask for contracts.
+- The GERENTE sees "{n} aviso(s) pedem ação" with each contract as "Avisar até {data}" or "Prazo de aviso vencido em {data}" and the blocking warning; FINANCEIRO does not, and the page does not ask for contracts.
 - Every block has its loading and error states; the dashboard reads the server again every minute and on window focus.
 
 ## Impact
@@ -47,6 +47,13 @@ Replace the `/painel` placeholder with the sales dashboard, so the sales manager
 - `pnpm build`: passed.
 - `pnpm test:e2e`: 115 passed, including axe in desktop and 390 px, light and dark.
 - `openspec validate add-sales-dashboard-screen --strict`: valid.
+
+Review fixes, 2026-12-08:
+
+- Red (0c202f4): the 3 new or changed page tests failed (two clicks on "‹" while loading, a past week that fails, the notice texts); 37 passed.
+- Green (d1cb5e0): 40 page tests passed.
+- `pnpm format:check`, `pnpm verify` (800 tests, OpenSpec 12/12), `pnpm test:coverage` (800 passed, 98.55% statements), `pnpm build`: passed.
+- `pnpm test:e2e`: 115 passed.
 
 ## Related artifacts
 
