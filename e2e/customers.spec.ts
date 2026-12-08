@@ -120,6 +120,16 @@ async function simulateApi(page: Page) {
       return;
     }
 
+    // E02: the salesperson's high-risk block is out of this file's scope.
+    if (url.pathname === "/clientes-em-risco") {
+      await route.fulfill({
+        status: 200,
+        headers,
+        json: { calculadoEm: null, segmentos: [], vendedores: [], itens: [] },
+      });
+      return;
+    }
+
     if (url.pathname === "/clientes") {
       const busca = url.searchParams.get("busca") ?? "";
       const itens = CLIENTS.filter((client) => matches(client, busca));
