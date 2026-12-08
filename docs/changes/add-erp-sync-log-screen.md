@@ -56,7 +56,7 @@ Red, Green, and Refactor evidence is in `tasks.md` (27 failing tests in Red; 152
 ## Related artifacts
 
 - Proposal: [proposal.md](../../openspec/changes/add-erp-sync-log-screen/proposal.md)
-- Specifications: [erp-sync](../../openspec/changes/add-erp-sync-log-screen/specs/erp-sync/spec.md), [auth](../../openspec/changes/add-erp-sync-log-screen/specs/auth/spec.md)
+- Specifications: [erp-sync](../../openspec/changes/add-erp-sync-log-screen/specs/erp-sync/spec.md), [auth](../../openspec/changes/add-erp-sync-log-screen/specs/auth/spec.md), [customers](../../openspec/changes/add-erp-sync-log-screen/specs/customers/spec.md)
 - Design: [design.md](../../openspec/changes/add-erp-sync-log-screen/design.md)
 - Tasks: [tasks.md](../../openspec/changes/add-erp-sync-log-screen/tasks.md)
 - ADR: Not applicable. The change is local to two screens and reversible, adds no dependency, and sets no cross-cutting pattern.
