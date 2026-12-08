@@ -5,11 +5,11 @@
 
 ## 2. Red
 
-- [ ] 2.1 The developer writes the tests: `sales-gauge.test.ts` (ported from the app), `dashboard-api.test.ts` (schemas and query parameters), `sales-dashboard-page.test.tsx` (every scenario of the `sales-dashboard` delta, with MSW), `role-access.test.ts` and `auth-routes.test.tsx` (finance menu), `data-table.test.tsx` (row detail), and `e2e/dashboard.spec.ts` (manager and finance, desktop and 390 px, both themes, axe). Run them and confirm they fail for the missing behavior.
+- [x] 2.1 The developer writes the tests: `sales-gauge.test.ts` (ported from the app), `dashboard-api.test.ts` (schemas and query parameters), `sales-dashboard-page.test.tsx` (every scenario of the `sales-dashboard` delta, with MSW), `role-access.test.ts` and `auth-routes.test.tsx` (finance menu), `data-table.test.tsx` (row detail), and `e2e/dashboard.spec.ts` (manager and finance, desktop and 390 px, both themes, axe). Run them and confirm they fail for the missing behavior (2026-12-08: the 38 page tests, the feature tests that cannot import, 2 role-access and 2 DataTable tests failed; the finance case of `auth-routes.test.tsx` was missed in Red and updated in Green).
 
 ## 3. Green
 
-- [ ] 3.1 Create the `dashboard` feature (types, api, queries, lib, components), the page, the finance menu entry, the row detail of `DataTable`, and the default MSW handlers for `/painel/semana`, `/painel/clientes-em-atraso` and `/contratos`; rerun the tests until they pass.
+- [x] 3.1 Create the `dashboard` feature (types, api, queries, lib, components), the page, the finance menu entry, the row detail of `DataTable`, and the default MSW handlers for `/painel/semana`, `/painel/clientes-em-atraso` and `/contratos`; rerun the tests until they pass (798 unit tests and the dashboard and sign-in e2e passed).
 
 ## 4. Refactor
 

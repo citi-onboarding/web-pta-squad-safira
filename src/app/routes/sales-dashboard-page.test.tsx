@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -437,7 +437,9 @@ describe("sales dashboard: sales by salesperson and by state", () => {
     expect(items[0]).toHaveTextContent("R$ 800,00");
     const states = await findRegion("Por estado");
     expect(
-      states.getAllByRole("listitem").map((item) => item.textContent),
+      states
+        .getAllByRole("listitem")
+        .map((item) => item.textContent?.replace(/\s/g, " ")),
     ).toEqual(["PER$ 900,00", "PBR$ 225,00"]);
   });
 
@@ -641,7 +643,7 @@ describe("sales dashboard: overdue receivables of a client", () => {
 
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     const receivables = within(
-      await screen.findByRole("table", {
+      await table.findByRole("table", {
         name: "Títulos vencidos de Delta Construções Ltda",
       }),
     );
@@ -659,18 +661,15 @@ describe("sales dashboard: overdue receivables of a client", () => {
     answerProfile(() => failure());
     renderAt("/painel?aba=atraso");
 
+    const table = await findOverdueTable();
     await user.click(
-      (await findOverdueTable()).getByRole("button", {
-        name: "Delta Construções Ltda",
-      }),
+      table.getByRole("button", { name: "Delta Construções Ltda" }),
     );
 
     expect(
-      await screen.findByText("Não foi possível carregar os títulos vencidos."),
+      await table.findByText("Não foi possível carregar os títulos vencidos."),
     ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Tentar de novo" }),
-    ).toBeVisible();
+    expect(table.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
   });
 });
 
@@ -768,7 +767,12 @@ describe("sales dashboard: loading, errors and refresh", () => {
   });
 
   it("shows a loading state while the week loads", async () => {
-    answerWeek(() => new Promise(() => undefined) as never);
+    server.use(
+      http.get(`${API}/painel/semana`, async () => {
+        await delay("infinite");
+        return json(weeklySummary());
+      }),
+    );
     renderAt("/painel");
 
     expect(await screen.findByText("Carregando a semana...")).toBeVisible();

@@ -23,6 +23,7 @@ export const menuByRole: Record<Role, readonly MenuEntry[]> = {
     { path: "/fila", label: "Fila do financeiro" },
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Pedidos" },
+    { path: "/painel", label: "Painel do comercial" },
   ],
   // Provisional: the squad manager has not confirmed the administrator's initial page.
   ADMINISTRADOR: [{ path: "/usuarios", label: "Usuários" }],

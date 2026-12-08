@@ -19,7 +19,9 @@ import {
 } from "./dashboard-test-data";
 
 const API = env.VITE_API_URL;
-const client = createApiClient({ baseUrl: API });
+function client() {
+  return createApiClient({ baseUrl: API });
+}
 
 let asked: Record<string, string>[] = [];
 
@@ -27,7 +29,7 @@ beforeEach(() => {
   asked = [];
 });
 
-function answer(path: string, body: unknown) {
+function answer(path: string, body: object) {
   server.use(
     http.get(`${API}/${path}`, ({ request }) => {
       asked.push(Object.fromEntries(new URL(request.url).searchParams));
@@ -40,7 +42,7 @@ describe("getWeeklySummary", () => {
   it("asks for the current week without a date", async () => {
     answer("painel/semana", weeklySummary());
 
-    await expect(getWeeklySummary(client, undefined)).resolves.toEqual(
+    await expect(getWeeklySummary(client(), undefined)).resolves.toEqual(
       weeklySummary(),
     );
     expect(asked).toEqual([{}]);
@@ -49,7 +51,7 @@ describe("getWeeklySummary", () => {
   it("sends the chosen date", async () => {
     answer("painel/semana", weeklySummary({}, "2026-11-18"));
 
-    await getWeeklySummary(client, "2026-11-18");
+    await getWeeklySummary(client(), "2026-11-18");
 
     expect(asked).toEqual([{ data: "2026-11-18" }]);
   });
@@ -58,7 +60,7 @@ describe("getWeeklySummary", () => {
     const { vendasCentavos, ...rest } = weeklySummary();
     answer("painel/semana", { ...rest, faturamentoCentavos: vendasCentavos });
 
-    await expect(getWeeklySummary(client, undefined)).rejects.toBeInstanceOf(
+    await expect(getWeeklySummary(client(), undefined)).rejects.toBeInstanceOf(
       ApiContractError,
     );
   });
@@ -68,8 +70,8 @@ describe("getOverdueClients", () => {
   it("sends the salesperson code only when there is one", async () => {
     answer("painel/clientes-em-atraso", overdueList());
 
-    await getOverdueClients(client, undefined);
-    await getOverdueClients(client, "Patrícia Lins");
+    await getOverdueClients(client(), undefined);
+    await getOverdueClients(client(), "Patrícia Lins");
 
     expect(asked).toEqual([{}, { vendedor: "Patrícia Lins" }]);
   });
@@ -81,7 +83,7 @@ describe("getOverdueClients", () => {
     );
     answer("painel/clientes-em-atraso", { itens: [withoutCode] });
 
-    await expect(getOverdueClients(client, undefined)).rejects.toBeInstanceOf(
+    await expect(getOverdueClients(client(), undefined)).rejects.toBeInstanceOf(
       ApiContractError,
     );
   });
@@ -91,7 +93,7 @@ describe("getContracts", () => {
   it("reads every contract without filters", async () => {
     answer("contratos", contractList());
 
-    await expect(getContracts(client)).resolves.toEqual(contractList());
+    await expect(getContracts(client())).resolves.toEqual(contractList());
     expect(asked).toEqual([{}]);
   });
 });
@@ -100,7 +102,7 @@ describe("getOverdueReceivables", () => {
   it("reads only the overdue receivables of the client profile", async () => {
     answer(`clientes/${DELTA_ID}`, deltaProfile);
 
-    await expect(getOverdueReceivables(client, DELTA_ID)).resolves.toEqual(
+    await expect(getOverdueReceivables(client(), DELTA_ID)).resolves.toEqual(
       deltaProfile.titulosVencidos,
     );
   });
