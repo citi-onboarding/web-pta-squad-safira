@@ -161,3 +161,41 @@ it("adds the row classes to each table row and each phone card", () => {
     expect(card).toHaveClass("relative");
   }
 });
+
+describe("DataTable row detail", () => {
+  function renderWithDetail() {
+    render(
+      <DataTable
+        caption="Clientes"
+        columns={COLUMNS}
+        rows={ROWS}
+        getRowKey={(row) => row.code}
+        rowDetail={(row) =>
+          row.code === "C0012" ? <p>Títulos de {row.name}</p> : null
+        }
+      />,
+    );
+  }
+
+  it("shows the detail of a row in a full-width row right below it", () => {
+    renderWithDetail();
+
+    const table = screen.getByRole("table", { name: "Clientes" });
+    const bodyRows = within(table).getAllByRole("row").slice(1);
+    expect(bodyRows).toHaveLength(3);
+    expect(within(bodyRows[0] as HTMLElement).getByText("C0012")).toBeVisible();
+    const detailCell = within(bodyRows[1] as HTMLElement).getByRole("cell");
+    expect(detailCell).toHaveAttribute("colspan", "3");
+    expect(detailCell).toHaveTextContent("Títulos de Indústria Apipucos Ltda");
+  });
+
+  it("shows the detail inside the phone card of the row", () => {
+    renderWithDetail();
+
+    const [first, second] = within(
+      screen.getByRole("list", { name: "Clientes" }),
+    ).getAllByRole("listitem");
+    expect(first).toHaveTextContent("Títulos de Indústria Apipucos Ltda");
+    expect(second).not.toHaveTextContent("Títulos de");
+  });
+});

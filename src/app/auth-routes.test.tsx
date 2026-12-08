@@ -199,7 +199,7 @@ describe("menu by role", () => {
     [
       "sergio@distrilux.test",
       "/fila",
-      ["Fila do financeiro", "Clientes", "Pedidos"],
+      ["Fila do financeiro", "Clientes", "Pedidos", "Painel do comercial"],
     ],
     ["lucas@distrilux.test", "/usuarios", ["Usuários"]],
   ])("shows %s only the entries of their role", async (email, path, items) => {
