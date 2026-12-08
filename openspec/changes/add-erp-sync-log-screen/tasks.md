@@ -25,6 +25,7 @@
 
 ## 5. Consolidation
 
-- [ ] 5.1 Add `e2e/sync.spec.ts` with axe at desktop and 390 px, in both themes, and the finance initial page.
-- [ ] 5.2 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, `openspec validate --strict`, skills), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`. Record the results.
-- [ ] 5.3 Write `docs/changes/add-erp-sync-log-screen.md` from the template and evaluate the ADR.
+- [x] 5.1 Add `e2e/sync.spec.ts` with axe at desktop and 390 px, in both themes, and the finance initial page.
+- [x] 5.2 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, `openspec validate --strict`, skills), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`. Record the results.
+  - Results in `docs/changes/add-erp-sync-log-screen.md`. `pnpm test:coverage` failed on pre-existing timing-sensitive tests of `customer-pages.test.tsx`, which also fail on `develop` with coverage.
+- [x] 5.3 Write `docs/changes/add-erp-sync-log-screen.md` from the template and evaluate the ADR.
