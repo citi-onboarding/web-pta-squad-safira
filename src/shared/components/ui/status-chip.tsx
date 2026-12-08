@@ -104,20 +104,18 @@ const APPEARANCE_CLASSES: Record<Appearance, string> = {
 };
 
 type StatusChipProps = (
-  | { status: ChipStatus; label?: never }
+  | { status: ChipStatus; label?: undefined }
   | { status: SyncResultStatus; label: string }
 ) & {
   className?: string;
 };
 
+// A portal status names itself; a sync result shows the server's text.
 function chipFor(props: StatusChipProps) {
   if (props.label === undefined) {
-    return CHIPS[props.status as ChipStatus];
+    return CHIPS[props.status];
   }
-  return {
-    ...SYNC_RESULT_CHIPS[props.status as SyncResultStatus],
-    text: props.label,
-  };
+  return { ...SYNC_RESULT_CHIPS[props.status], text: props.label };
 }
 
 export function StatusChip(props: StatusChipProps) {

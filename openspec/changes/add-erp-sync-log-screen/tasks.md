@@ -19,7 +19,9 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Improve names and structure without changing behavior; keep the tests green.
+- [x] 4.1 Improve names and structure without changing behavior; keep the tests green.
+  - `StatusChip` narrows the status by `label` instead of casting. `syncLogAddress` moved to `erp-sync/lib` with its own test. The rule that moves a page past the last one to the last page moved to `src/shared/lib/past-last-page.ts` (`pageToMoveTo`, with tests) and now serves `/sync` and `/pedidos`.
+  - `pnpm exec tsc --noEmit` and `pnpm lint` passed. `pnpm exec vitest run src/shared src/features/erp-sync src/app/routes/sync-page.test.tsx src/app/routes/my-orders-page.test.tsx src/features/auth src/app/auth-routes.test.tsx` passed 360 tests in 46 files.
 
 ## 5. Consolidation
 

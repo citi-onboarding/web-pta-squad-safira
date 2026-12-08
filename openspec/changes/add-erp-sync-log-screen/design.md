@@ -28,7 +28,7 @@ Alternative rejected: a separate chip inside `erp-sync`. `DESIGN.md` routes ever
 
 ### Page in the address
 
-`/sync?pagina=N`, read with the shared `parsePage`. Page 1 has no parameter. When the server answers a page past the last with no cycle, the page replaces the address with the last page, as `/pedidos` does.
+`/sync?pagina=N`, read with the shared `parsePage`. Page 1 has no parameter. When the server answers a page past the last with no cycle, the page replaces the address with the last page. That rule was copied in `/pedidos`; the Refactor moved it to `src/shared/lib/past-last-page.ts`, which both lists use, as the task asks for what the lists share.
 
 ### Interface texts
 
