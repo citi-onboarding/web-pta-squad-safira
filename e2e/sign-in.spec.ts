@@ -121,7 +121,7 @@ const roles = [
     email: "sergio@distrilux.test",
     path: "/fila",
     page: "Fila do financeiro",
-    menu: ["Fila do financeiro", "Clientes", "Pedidos"],
+    menu: ["Fila do financeiro", "Clientes", "Pedidos", "Painel do comercial"],
   },
   {
     email: "lucas@distrilux.test",
