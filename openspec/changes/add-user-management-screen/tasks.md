@@ -26,6 +26,8 @@
 
 ## 5. Consolidation
 
-- [ ] 5.1 Add `e2e/users.spec.ts` with axe at desktop and 390 px, in both themes.
-- [ ] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`. Record the results.
-- [ ] 5.3 Write `docs/changes/add-user-management-screen.md` from the template and evaluate the ADR.
+- [x] 5.1 Add `e2e/users.spec.ts` with axe at desktop and 390 px, in both themes.
+- [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`. Record the results.
+  - Results are recorded in `docs/changes/add-user-management-screen.md`. The only failures are pre-existing timing waits in `customer-pages.test.tsx` and `order-editor.test.tsx`, which this change does not touch and which pass alone.
+- [x] 5.3 Write `docs/changes/add-user-management-screen.md` from the template and evaluate the ADR.
+  - No ADR: one feature, one optional select property, and one shared list-state component; reversible and without a cross-cutting pattern.

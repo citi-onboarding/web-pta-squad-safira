@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                     | Title                                                                          | Status      | Related ADRs |
 | ----------------------------- | ------------------------------------------------------------------------------ | ----------- | ------------ |
+| add-user-management-screen    | User management screen (FRONT-12)                                              | in-progress | —            |
 | add-erp-sync-log-screen       | ERP synchronization log and finance initial page (FRONT-11)                    | in-progress | —            |
 | adjust-order-screen           | New order screen adjustments (FRONT-04)                                        | in-progress | ADR-002      |
 | add-all-orders-for-managers   | Orders for sales managers and finance (FRONT-17)                               | in-progress | —            |
