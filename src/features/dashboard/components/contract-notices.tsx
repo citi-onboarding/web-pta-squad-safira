@@ -25,7 +25,7 @@ import {
 function statusText(contract: ContractListItem): string {
   return contract.situacao === "AVISAR"
     ? `Avisar até ${formatDate(contract.dataLimiteAviso)}`
-    : "Prazo de aviso vencido";
+    : `Prazo de aviso vencido em ${formatDate(contract.dataLimiteAviso)}`;
 }
 
 export function ContractNotices({ client }: { client: ApiClient }) {
@@ -63,7 +63,7 @@ export function ContractNotices({ client }: { client: ApiClient }) {
                 {contract.cliente.razaoSocial}
               </span>
               <span className="text-body text-muted">
-                {`Contrato ${contract.numero} · Data limite do aviso: ${formatDate(contract.dataLimiteAviso)} · ${statusText(contract)}`}
+                {`Contrato ${contract.numero} · ${statusText(contract)}`}
               </span>
               <span className="text-caption">{BLOCKING_WARNING}</span>
             </li>

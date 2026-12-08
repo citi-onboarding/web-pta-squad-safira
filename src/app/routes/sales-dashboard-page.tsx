@@ -15,7 +15,11 @@ import {
   dashboardAddress,
   parseDashboardAddress,
 } from "@/features/dashboard/lib/dashboard-address";
-import { addDays, isCurrentWeek } from "@/features/dashboard/lib/week";
+import {
+  addDays,
+  isCurrentWeek,
+  mondayOf,
+} from "@/features/dashboard/lib/week";
 import { weeklySummaryQueryOptions } from "@/features/dashboard/queries/dashboard-query";
 import type {
   DashboardAddress,
@@ -53,9 +57,18 @@ export function SalesDashboardPage() {
   const go = (next: DashboardAddress) => {
     void navigate(dashboardAddress(next), { preventScrollReset: true });
   };
+  const shownWeek =
+    week.data && !week.isPlaceholderData
+      ? week.data.semana
+      : address.data
+        ? {
+            inicio: mondayOf(address.data),
+            fim: addDays(mondayOf(address.data), 6),
+          }
+        : undefined;
   const goToWeek = (days: number) => {
-    if (week.data) {
-      go({ ...address, data: addDays(week.data.semana.inicio, days) });
+    if (shownWeek) {
+      go({ ...address, data: addDays(shownWeek.inicio, days) });
     }
   };
   const goToTab = (aba: DashboardTab) => {
@@ -94,31 +107,27 @@ export function SalesDashboardPage() {
         </Tabs.List>
 
         <Tabs.Content value="semana" className="flex flex-col gap-4">
-          {week.data === undefined ? (
-            week.isError && !week.isFetching ? (
-              <ErrorState
-                message={WEEK_FAILED}
-                onRetry={() => void week.refetch()}
-              />
-            ) : (
-              <LoadingState label={LOADING_WEEK} />
-            )
+          {shownWeek ? (
+            <WeekNavigation
+              week={shownWeek}
+              isCurrent={isCurrentWeek(shownWeek.fim, client.serverNow())}
+              onPrevious={() => goToWeek(-7)}
+              onNext={() => goToWeek(7)}
+            />
+          ) : null}
+          {week.data ? (
+            <WeekPanel
+              summary={week.data}
+              isLoading={week.isPlaceholderData}
+              onOpenOverdue={() => goToTab("atraso")}
+            />
+          ) : week.isError && !week.isFetching ? (
+            <ErrorState
+              message={WEEK_FAILED}
+              onRetry={() => void week.refetch()}
+            />
           ) : (
-            <>
-              <WeekNavigation
-                summary={week.data}
-                isCurrent={isCurrentWeek(
-                  week.data.semana.fim,
-                  client.serverNow(),
-                )}
-                onPrevious={() => goToWeek(-7)}
-                onNext={() => goToWeek(7)}
-              />
-              <WeekPanel
-                summary={week.data}
-                onOpenOverdue={() => goToTab("atraso")}
-              />
-            </>
+            <LoadingState label={LOADING_WEEK} />
           )}
         </Tabs.Content>
 

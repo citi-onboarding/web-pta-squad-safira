@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
+import { cn } from "@/shared/lib/cn";
 import { apiTimestamp } from "@/shared/lib/datetime";
 import { formatDay } from "@/shared/lib/format-date-time";
 import { formatMoney } from "@/shared/lib/format-money";
@@ -37,19 +38,19 @@ import { SalesBars } from "./sales-bars";
 import { SalesGauge } from "./sales-gauge";
 
 type WeekNavigationProps = {
-  summary: WeeklySummary;
+  week: WeeklySummary["semana"];
   isCurrent: boolean;
   onPrevious: () => void;
   onNext: () => void;
 };
 
 export function WeekNavigation({
-  summary,
+  week,
   isCurrent,
   onPrevious,
   onNext,
 }: WeekNavigationProps) {
-  const { inicio, fim } = summary.semana;
+  const { inicio, fim } = week;
   const heading = `Semana de ${dayAndMonth(inicio)} a ${dayAndMonth(fim)}`;
 
   return (
@@ -133,15 +134,23 @@ function PanelCard({
 
 export function WeekPanel({
   summary,
+  isLoading,
   onOpenOverdue,
 }: {
   summary: WeeklySummary;
+  isLoading: boolean;
   onOpenOverdue: () => void;
 }) {
   const { clientesEmAtraso: overdue, clientesEmRisco: risk } = summary;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div
+      aria-busy={isLoading}
+      className={cn(
+        "grid gap-4 transition-opacity lg:grid-cols-2",
+        isLoading && "opacity-60",
+      )}
+    >
       <PanelCard title={WEEK_SALES}>
         <p className="text-body text-muted">{WEEK_SALES_SUBTITLE}</p>
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-end">

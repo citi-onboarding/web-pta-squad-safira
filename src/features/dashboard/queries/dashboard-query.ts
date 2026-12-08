@@ -21,6 +21,7 @@ export function weeklySummaryQueryOptions(
   return queryOptions({
     queryKey: ["dashboard", "week", data ?? "current"] as const,
     queryFn: () => getWeeklySummary(client, data),
+    placeholderData: (previous) => previous,
     ...LIVE,
   });
 }
