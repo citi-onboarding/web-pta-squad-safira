@@ -19,6 +19,10 @@ export const handlers: HttpHandler[] = [
   http.get("*/sync/registros", () =>
     HttpResponse.json({ itens: [], total: 0, pagina: 1, tamanhoPagina: 20 }),
   ),
+  // GET /users (BACK-01) and GET /users/vendedores-erp (BACK-14, PR #57):
+  // no user and no ERP salesperson, until a test gives the ones it needs.
+  http.get("*/users", () => HttpResponse.json([])),
+  http.get("*/users/vendedores-erp", () => HttpResponse.json([])),
   // GET /clientes (BACK-05): an empty portfolio.
   http.get("*/clientes", () =>
     HttpResponse.json({ itens: [], total: 0, pagina: 1, tamanhoPagina: 60 }),
