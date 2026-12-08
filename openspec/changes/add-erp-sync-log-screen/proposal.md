@@ -18,6 +18,7 @@ None.
 
 - `erp-sync`: the administrator's synchronization log page.
 - `auth`: the FINANCEIRO menu and initial page, and the ADMINISTRADOR menu. The `Menu by role` requirement is also modified by the active change `add-all-orders-for-managers`; this delta keeps its entries.
+- `customers`: "Clientes" is the first FINANCEIRO menu entry, followed by "Pedidos", instead of coming after "Fila do financeiro".
 
 ## Impact
 

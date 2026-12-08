@@ -2,6 +2,7 @@
 
 - [x] 1.1 Read the task, the current `erp-sync` and `auth` specs, `DESIGN.md`, and the `SyncRunPage` contract of `openapi.json` (`develop`, commit `5d2aaef`).
 - [x] 1.2 Write the proposal, the `erp-sync` and `auth` deltas, the design, and these tasks. Run `openspec validate add-erp-sync-log-screen --strict`.
+- [x] 1.3 Add the `customers` delta found in review: the main spec still placed "Clientes" after "Fila do financeiro". The finance menu scenario is covered by the existing menu tests in `role-access.test.ts` and `app-shell.test.tsx`; no code changed.
 
 ## 2. Red
 
