@@ -19,3 +19,10 @@
 
 - [x] 5.1 Write `docs/changes/add-sales-dashboard-screen.md` from the template and evaluate an ADR.
 - [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, and record the results with the date (2026-12-08, all passed; see the change summary).
+
+## 6. Review fixes
+
+- [x] 6.1 Update the delta: the week navigation stays while another week loads or fails, and each notice states its date once.
+- [ ] 6.2 Red: page tests for pressing "‹" twice while a week loads, a past week that fails, and the notice texts; run them and confirm they fail.
+- [ ] 6.3 Green: keep the previous week while the next one loads, name the chosen week from the address, and write the notice status with its date.
+- [ ] 6.4 Rerun the gates and the e2e, and record the results.

@@ -21,7 +21,7 @@ The "Painel do comercial" page SHALL be open to GERENTE and FINANCEIRO. It SHALL
 
 ### Requirement: Week navigation
 
-The "Semana" tab SHALL show "Semana de {dd/mm} a {dd/mm}" for the week the server answered, with "‹" for the previous week and "›" for the next one. Without `data` in the address the page SHALL ask for the current week. "‹" and "›" SHALL put the Monday of the chosen week in the address as `data=AAAA-MM-DD`, so the link opens the same week. When the week ends today or later by the server's clock, "›" SHALL be disabled and the heading SHALL say "(semana atual, até hoje)".
+The "Semana" tab SHALL show "Semana de {dd/mm} a {dd/mm}" for the week the server answered, with "‹" for the previous week and "›" for the next one. Without `data` in the address the page SHALL ask for the current week. "‹" and "›" SHALL put the Monday of the chosen week in the address as `data=AAAA-MM-DD`, so the link opens the same week. When the week ends today or later by the server's clock, "›" SHALL be disabled and the heading SHALL say "(semana atual, até hoje)". While another week loads, the heading SHALL already name the chosen week, "‹" and "›" SHALL stay in place, and the numbers of the week on screen SHALL stay visible and be marked busy; if that week fails, its error SHALL appear under the navigation.
 
 #### Scenario: Current week
 
@@ -32,6 +32,16 @@ The "Semana" tab SHALL show "Semana de {dd/mm} a {dd/mm}" for the week the serve
 
 - **WHEN** the manager presses "‹" twice
 - **THEN** the address has the Monday two weeks earlier as `data` and the numbers of that week are shown
+
+#### Scenario: Pressing "‹" while a week loads
+
+- **WHEN** the manager presses "‹" twice before the previous week answers
+- **THEN** the address has the Monday two weeks earlier, the heading names that week, the pressed button keeps the focus, and the current numbers stay visible and marked busy
+
+#### Scenario: A past week fails
+
+- **WHEN** the manager presses "‹" and that week answers an error
+- **THEN** the heading names that week, "›" is still offered, and the error with "Tentar de novo" is shown under it
 
 #### Scenario: Past week from the address
 
@@ -145,12 +155,12 @@ Opening a client of the overdue list SHALL show, below it on the same screen, it
 
 ### Requirement: Contract notices
 
-For a GERENTE the page SHALL show, above the tabs, "{n} aviso(s) pedem ação" with the contracts in "Avisar" or "Prazo de aviso vencido": client, contract number, notice deadline and status, and the text "Ao vencer, o cliente fica bloqueado no ERP.". Without such contracts the box SHALL NOT be shown. A FINANCEIRO SHALL NOT see the box and the page SHALL NOT ask for contracts. The box SHALL NOT offer "Marcar como tratado".
+For a GERENTE the page SHALL show, above the tabs, "{n} aviso(s) pedem ação" with the contracts in "Avisar" or "Prazo de aviso vencido": client, then "Contrato {número} · Avisar até {data limite do aviso}" or "Contrato {número} · Prazo de aviso vencido em {data limite do aviso}", so the date appears once, and the text "Ao vencer, o cliente fica bloqueado no ERP.". Without such contracts the box SHALL NOT be shown. A FINANCEIRO SHALL NOT see the box and the page SHALL NOT ask for contracts. The box SHALL NOT offer "Marcar como tratado".
 
 #### Scenario: Manager with notices
 
 - **WHEN** a GERENTE opens the dashboard and two contracts need action
-- **THEN** the box shows "2 avisos pedem ação" with both contracts and the blocking text
+- **THEN** the box shows "2 avisos pedem ação" with both contracts, each with its status and date once, and the blocking text
 
 #### Scenario: No notices
 
