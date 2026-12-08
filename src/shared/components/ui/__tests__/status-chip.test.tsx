@@ -45,6 +45,56 @@ describe("StatusChip", () => {
     expect(errors).toEqual(["ERRO_DE_ENVIO", "RECUSADO"]);
   });
 
+  // FRONT-11: the result of an ERP synchronization cycle. The server writes
+  // the text; the code alone decides the look.
+  it.each([
+    ["SUCESSO", "Concluída", "filled"],
+    [
+      "PARCIAL",
+      "Limite de uso atingido (429) · aguardou 60 s e continuou",
+      "tinted",
+    ],
+    ["FALHA", "ERP fora do ar", "error"],
+    ["EM_ANDAMENTO", "Em andamento", "outline"],
+  ] as const)(
+    "shows the server text of %s with the %s look and an icon",
+    (status, text, appearance) => {
+      const { container } = render(<StatusChip status={status} label={text} />);
+
+      expect(screen.getByText(text)).toBeVisible();
+      expect(container.firstElementChild).toHaveAttribute(
+        "data-appearance",
+        appearance,
+      );
+      expect(container.querySelector("svg")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+    },
+  );
+
+  it("keeps the look of the result code whatever the text says", () => {
+    const { container } = render(
+      <StatusChip status="SUCESSO" label="Falha corrigida" />,
+    );
+
+    expect(container.firstElementChild).toHaveAttribute(
+      "data-appearance",
+      "filled",
+    );
+  });
+
+  it("lets a long server text wrap instead of overflowing", () => {
+    const { container } = render(
+      <StatusChip
+        status="PARCIAL"
+        label="Limite de uso atingido (429) · aguardou 60 s e continuou"
+      />,
+    );
+
+    expect(container.firstElementChild).not.toHaveClass("whitespace-nowrap");
+  });
+
   it("draws an active client differently from a sent order", () => {
     render(
       <>

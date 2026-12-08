@@ -18,6 +18,7 @@ import { NotFoundPage } from "./routes/not-found-page";
 import { OrderPage } from "./routes/order-page";
 import { RouteErrorPage } from "./routes/route-error-page";
 import { SalesDashboardPage } from "./routes/sales-dashboard-page";
+import { SyncPage } from "./routes/sync-page";
 import { TriagePage } from "./routes/triage-page";
 import { UsersPage } from "./routes/users-page";
 
@@ -50,6 +51,7 @@ export const routes: RouteObject[] = [
                   { path: "/painel", element: <SalesDashboardPage /> },
                   { path: "/fila", element: <FinanceQueuePage /> },
                   { path: "/usuarios", element: <UsersPage /> },
+                  { path: "/sync", element: <SyncPage /> },
                 ],
               },
             ],

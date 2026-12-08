@@ -119,15 +119,15 @@ const roles = [
   },
   {
     email: "sergio@distrilux.test",
-    path: "/fila",
-    page: "Fila do financeiro",
-    menu: ["Fila do financeiro", "Clientes", "Pedidos"],
+    path: "/clientes",
+    page: "Clientes",
+    menu: ["Clientes", "Pedidos"],
   },
   {
     email: "lucas@distrilux.test",
     path: "/usuarios",
     page: "Usuários",
-    menu: ["Usuários"],
+    menu: ["Usuários", "Sincronização com o ERP"],
   },
 ];
 

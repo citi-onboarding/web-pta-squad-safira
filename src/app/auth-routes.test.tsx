@@ -111,7 +111,7 @@ describe("sign-in and redirection", () => {
   it.each([
     ["patricia@distrilux.test", "Clientes"],
     ["fernanda@distrilux.test", "Painel do comercial"],
-    ["sergio@distrilux.test", "Fila do financeiro"],
+    ["sergio@distrilux.test", "Clientes"],
     ["lucas@distrilux.test", "Usuários"],
   ])("sends %s to the initial page %s", async (email, page) => {
     renderApp(["/entrar"]);
@@ -196,12 +196,12 @@ describe("menu by role", () => {
       "/painel",
       ["Painel do comercial", "Clientes", "Pedidos"],
     ],
+    ["sergio@distrilux.test", "/clientes", ["Clientes", "Pedidos"]],
     [
-      "sergio@distrilux.test",
-      "/fila",
-      ["Fila do financeiro", "Clientes", "Pedidos"],
+      "lucas@distrilux.test",
+      "/usuarios",
+      ["Usuários", "Sincronização com o ERP"],
     ],
-    ["lucas@distrilux.test", "/usuarios", ["Usuários"]],
   ])("shows %s only the entries of their role", async (email, path, items) => {
     signInAs(email);
     renderApp([path]);
@@ -307,7 +307,7 @@ describe("root address", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Fila do financeiro",
+        name: "Clientes",
       }),
     ).toBeInTheDocument();
   });

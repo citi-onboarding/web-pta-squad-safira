@@ -1,0 +1,28 @@
+## 1. SDD
+
+- [x] 1.1 Read the task, the current `erp-sync` and `auth` specs, `DESIGN.md`, and the `SyncRunPage` contract of `openapi.json` (`develop`, commit `5d2aaef`).
+- [x] 1.2 Write the proposal, the `erp-sync` and `auth` deltas, the design, and these tasks. Run `openspec validate add-erp-sync-log-screen --strict`.
+
+## 2. Red
+
+- [x] 2.1 Developer writes the tests before production code: `role-access.test.ts` (ADMINISTRADOR menu with `/sync`, `/sync` denied to the other roles, FINANCEIRO initial page `/clientes`, `/fila` denied to every role), `status-chip.test.tsx` (the four result codes with the server text and their looks), and `erp-sync` tests with MSW (rows and Recife time, each chip, pagination in the address, past-last page, loading, error and retry, empty, and the cards list).
+- [x] 2.2 Run the narrow tests and confirm they fail for the missing behavior.
+  - `pnpm exec vitest run src/features/auth/__tests__/role-access.test.ts src/shared/components/ui/__tests__/status-chip.test.tsx src/features/erp-sync src/app/routes/sync-page.test.tsx src/app/auth-routes.test.tsx src/app/layout/app-shell.test.tsx`: 5 files failed and 2 passed, with 27 failing tests. The `erp-sync` suite failed to resolve `../api/get-sync-runs`; the chip had no result codes (`CHIPS[status]` undefined); the menus still listed "Fila do financeiro" and lacked `/sync`; `/sync` had no page; and the past-last address stayed at `/sync?pagina=9`.
+
+## 3. Green
+
+- [x] 3.1 Add the result codes to `StatusChip`.
+- [x] 3.2 Add the schema, `getSyncRuns`, `syncRunsQueryOptions`, the messages, and `SyncRunList` in `erp-sync`.
+- [x] 3.3 Add `sync-page.tsx`, the `/sync` route, the menu changes, and the MSW handler for `GET /sync/registros`.
+- [x] 3.4 Run the narrow tests until they pass.
+  - The same narrow command passed 152 tests in 7 files. `pnpm verify` passed with 783 tests in 75 files, typecheck, lint, 12 strict OpenSpec items, and the skills check. A first run failed two `order-editor` tests on a timing wait ("Unable to find role=table"); they passed alone (48 tests) and in the second full run, without any change.
+
+## 4. Refactor
+
+- [ ] 4.1 Improve names and structure without changing behavior; keep the tests green.
+
+## 5. Consolidation
+
+- [ ] 5.1 Add `e2e/sync.spec.ts` with axe at desktop and 390 px, in both themes, and the finance initial page.
+- [ ] 5.2 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, `openspec validate --strict`, skills), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`. Record the results.
+- [ ] 5.3 Write `docs/changes/add-erp-sync-log-screen.md` from the template and evaluate the ADR.
