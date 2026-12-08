@@ -12,8 +12,8 @@ import {
   SYNC_LOG_TITLE,
   SYNC_RUNS_LOAD_FAILED,
 } from "@/features/erp-sync/types/sync-messages";
-import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
+import { RemoteContent } from "@/shared/components/ui/remote-content";
 import { parsePage } from "@/shared/lib/paginate";
 import { pageToMoveTo } from "@/shared/lib/past-last-page";
 
@@ -44,20 +44,21 @@ export function SyncPage() {
         <h1 className="text-title-2 font-bold">{SYNC_LOG_TITLE}</h1>
         <p className="text-body text-muted">{SYNC_LOG_TEXT}</p>
       </div>
-      {runs.data === undefined ? (
-        runs.isFetching ? (
-          <LoadingState label={LOADING_SYNC_RUNS} />
-        ) : (
-          <ErrorState
-            message={SYNC_RUNS_LOAD_FAILED}
-            onRetry={() => void runs.refetch()}
-          />
-        )
-      ) : moveTo !== null ? (
-        <LoadingState label={LOADING_SYNC_RUNS} />
-      ) : (
-        <SyncRunList page={runs.data} hrefForPage={syncLogAddress} />
-      )}
+      <RemoteContent
+        data={runs.data}
+        isFetching={runs.isFetching}
+        loadingLabel={LOADING_SYNC_RUNS}
+        errorMessage={SYNC_RUNS_LOAD_FAILED}
+        onRetry={() => void runs.refetch()}
+      >
+        {(page) =>
+          moveTo !== null ? (
+            <LoadingState label={LOADING_SYNC_RUNS} />
+          ) : (
+            <SyncRunList page={page} hrefForPage={syncLogAddress} />
+          )
+        }
+      </RemoteContent>
     </div>
   );
 }

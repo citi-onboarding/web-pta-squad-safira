@@ -18,8 +18,7 @@ import {
 } from "@/features/users/types/user-messages";
 import type { User } from "@/features/users/types/users";
 import { Button } from "@/shared/components/ui/button";
-import { ErrorState } from "@/shared/components/ui/error-state";
-import { LoadingState } from "@/shared/components/ui/loading-state";
+import { RemoteContent } from "@/shared/components/ui/remote-content";
 import { paginate, parsePage } from "@/shared/lib/paginate";
 
 // The administrator's users (FRONT-12, US-001). Pages of 25, like the other
@@ -59,27 +58,26 @@ export function UsersPage() {
           {REGISTER_USER}
         </Button>
       </div>
-      {users.data === undefined ? (
-        users.isFetching ? (
-          <LoadingState label={LOADING_USERS} />
-        ) : (
-          <ErrorState
-            message={USERS_LOAD_FAILED}
-            onRetry={() => void users.refetch()}
+      <RemoteContent
+        data={users.data}
+        isFetching={users.isFetching}
+        loadingLabel={LOADING_USERS}
+        errorMessage={USERS_LOAD_FAILED}
+        onRetry={() => void users.refetch()}
+      >
+        {(list) => (
+          <UserList
+            page={paginate(list, pagina, USERS_PER_PAGE)}
+            hrefForPage={userListAddress}
+            onEdit={(user) => {
+              setForm({ kind: "edit", user });
+            }}
+            onResetPassword={(user) => {
+              setForm({ kind: "reset", user });
+            }}
           />
-        )
-      ) : (
-        <UserList
-          page={paginate(users.data, pagina, USERS_PER_PAGE)}
-          hrefForPage={userListAddress}
-          onEdit={(user) => {
-            setForm({ kind: "edit", user });
-          }}
-          onResetPassword={(user) => {
-            setForm({ kind: "reset", user });
-          }}
-        />
-      )}
+        )}
+      </RemoteContent>
       {form?.kind === "register" ? (
         <UserForm client={client} onClose={close} />
       ) : null}

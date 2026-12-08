@@ -1,21 +1,11 @@
-import { useState } from "react";
-
 import { Banner } from "@/shared/components/ui/banner";
 import { Modal } from "@/shared/components/ui/modal";
 import { SelectField } from "@/shared/components/ui/select-field";
 import { TextField } from "@/shared/components/ui/text-field";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
-import { userErrorCode } from "../lib/user-error-code";
-import {
-  codeError,
-  needsErpSalesperson,
-  newUserBody,
-  userChangesBody,
-  validateUserForm,
-} from "../lib/user-form";
-import type { UserFormErrors, UserFormValues } from "../lib/user-form";
-import { useCreateUser, useUpdateUser } from "../queries/users-query";
+import { needsErpSalesperson } from "../lib/user-form";
+import { useUserForm } from "../queries/use-user-form";
 import {
   BACK,
   DEACTIVATE,
@@ -24,7 +14,6 @@ import {
   REGISTER_USER,
   ROLE_LABELS,
   SAVE,
-  SAVE_FAILED,
   deactivateTitle,
   editUserLabel,
 } from "../types/user-messages";
@@ -43,17 +32,6 @@ const SITUATION_OPTIONS = [
   { value: "inativo", label: "Inativo" },
 ];
 
-function initialValues(user: User | undefined): UserFormValues {
-  return {
-    nome: user?.nome ?? "",
-    email: user?.email ?? "",
-    papel: user?.papel ?? "VENDEDOR",
-    senha: "",
-    codigoVendedor: user?.codigoVendedor ?? "",
-    ativo: user?.ativo ?? true,
-  };
-}
-
 type UserFormProps = {
   client: ApiClient;
   // The user to edit; without one the form registers a new user.
@@ -64,68 +42,27 @@ type UserFormProps = {
 // "Cadastrar usuário" and "Editar {nome}". Deactivating asks first, inside
 // the same dialog. The typed password lives only in this form's state.
 export function UserForm({ client, user, onClose }: UserFormProps) {
-  const [values, setValues] = useState(() => initialValues(user));
-  const [errors, setErrors] = useState<UserFormErrors>({});
-  const [confirming, setConfirming] = useState(false);
-  const create = useCreateUser(client);
-  const update = useUpdateUser(client, user?.id ?? "");
-  const pending = create.isPending || update.isPending;
-
-  function change(next: Partial<UserFormValues>) {
-    setValues((current) => ({ ...current, ...next }));
-  }
-
-  function refused(error: unknown) {
-    const codigo = userErrorCode(error);
-    setConfirming(false);
-    setErrors(codigo === null ? { form: SAVE_FAILED } : codeError(codigo));
-  }
-
-  function send() {
-    if (user === undefined) {
-      create.mutate(newUserBody(values), {
-        onSuccess: () => {
-          create.reset();
-          onClose();
-        },
-        onError: refused,
-      });
-      return;
-    }
-    update.mutate(userChangesBody(values), {
-      onSuccess: onClose,
-      onError: refused,
-    });
-  }
-
-  function submit() {
-    const found = validateUserForm(
-      values,
-      user === undefined ? "create" : "edit",
-    );
-    setErrors(found);
-    if (Object.keys(found).length > 0) {
-      return;
-    }
-    if (user?.ativo === true && !values.ativo) {
-      setConfirming(true);
-      return;
-    }
-    send();
-  }
+  const {
+    values,
+    errors,
+    confirming,
+    pending,
+    change,
+    submit,
+    confirm,
+    backFromConfirmation,
+  } = useUserForm(client, user, onClose);
 
   if (confirming && user !== undefined) {
     return (
       <Modal
         open
-        onOpenChange={() => {
-          setConfirming(false);
-        }}
+        onOpenChange={backFromConfirmation}
         title={deactivateTitle(user.nome)}
         description={DEACTIVATE_TEXT}
         cancelLabel={BACK}
         actionLabel={DEACTIVATE}
-        onAction={send}
+        onAction={confirm}
         actionLoading={pending}
       />
     );

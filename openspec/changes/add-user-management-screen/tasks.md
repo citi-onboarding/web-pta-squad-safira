@@ -20,7 +20,9 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Improve names and structure without changing behavior, moving what the sync and users lists share to `src/shared`; keep the tests green.
+- [x] 4.1 Improve names and structure without changing behavior, moving what the sync and users lists share to `src/shared`; keep the tests green.
+  - `RemoteContent` (`src/shared/components/ui/remote-content.tsx`, with tests) holds the loading and error-with-retry states that `/sync` and `/usuarios` repeated. `useUserForm` (`users/queries/use-user-form.ts`) holds the checks, the deactivation step, the send, and the code messages, so `user-form.tsx` only renders. The mutations moved to `users/queries/user-mutations.ts`.
+  - `pnpm exec tsc --noEmit` and `pnpm lint` passed. `pnpm exec vitest run src/shared src/features/users src/features/erp-sync src/app/routes/users-page.test.tsx src/app/routes/sync-page.test.tsx` passed 265 tests in 38 files.
 
 ## 5. Consolidation
 

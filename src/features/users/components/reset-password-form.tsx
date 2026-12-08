@@ -6,7 +6,7 @@ import { TextField } from "@/shared/components/ui/text-field";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { passwordError } from "../lib/user-form";
-import { useResetUserPassword } from "../queries/users-query";
+import { useResetUserPassword } from "../queries/user-mutations";
 import {
   RESET_FAILED,
   RESET_PASSWORD,
