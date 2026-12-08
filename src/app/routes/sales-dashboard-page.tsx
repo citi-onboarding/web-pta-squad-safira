@@ -19,6 +19,7 @@ import {
   addDays,
   isCurrentWeek,
   mondayOf,
+  recifeDate,
 } from "@/features/dashboard/lib/week";
 import { weeklySummaryQueryOptions } from "@/features/dashboard/queries/dashboard-query";
 import type {
@@ -52,18 +53,25 @@ export function SalesDashboardPage() {
     () => parseDashboardAddress(new URLSearchParams(query)),
     [query],
   );
-  const week = useQuery(weeklySummaryQueryOptions(client, address.data));
+  // A week after today has no sales yet; the current week is shown instead.
+  const today = recifeDate(client.serverNow());
+  const requested =
+    address.data && address.data <= today ? address.data : undefined;
+  const week = useQuery(weeklySummaryQueryOptions(client, requested));
 
   const go = (next: DashboardAddress) => {
     void navigate(dashboardAddress(next), { preventScrollReset: true });
   };
+  // Without data, the requested week, or the current one after a failure, so
+  // the manager can still move to another week.
+  const fallbackDay = requested ?? (week.isError ? today : undefined);
   const shownWeek =
     week.data && !week.isPlaceholderData
       ? week.data.semana
-      : address.data
+      : fallbackDay
         ? {
-            inicio: mondayOf(address.data),
-            fim: addDays(mondayOf(address.data), 6),
+            inicio: mondayOf(fallbackDay),
+            fim: addDays(mondayOf(fallbackDay), 6),
           }
         : undefined;
   const goToWeek = (days: number) => {

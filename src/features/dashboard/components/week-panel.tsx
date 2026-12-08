@@ -100,7 +100,7 @@ function Variation({ summary }: { summary: WeeklySummary }) {
   const difference = Math.abs(
     summary.vendasCentavos - semanaAnterior.vendasCentavos,
   );
-  const comparison = `${formatPercent(variation)}% · ${formatMoney(difference)}`;
+  const comparison = `${formatPercent(shown)}% · ${formatMoney(difference)}`;
   const arrow = shown > 0 ? "▲ " : shown < 0 ? "▼ " : "";
   const spoken =
     shown > 0 ? "alta de " : shown < 0 ? "queda de " : "sem variação, ";

@@ -319,6 +319,32 @@ describe("sales dashboard: week navigation", () => {
     ).toBeEnabled();
   });
 
+  it.each(["2026-13-01", "2026-02-30", "2030-01-07"])(
+    "shows the current week for the date %s, impossible or after today",
+    async (data) => {
+      renderAt(`/painel?data=${data}`);
+
+      expect(
+        await screen.findByRole("heading", {
+          name: "Semana de 07/12 a 13/12 (semana atual, até hoje)",
+        }),
+      ).toBeVisible();
+      expect(weekAsked).toEqual([{}]);
+    },
+  );
+
+  it("keeps the navigation when the current week fails", async () => {
+    answerWeek(() => failure());
+    renderAt("/painel");
+
+    expect(
+      await screen.findByText("Não foi possível carregar a semana."),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Semana anterior" }),
+    ).toBeEnabled();
+  });
+
   it("opens a past week from the address", async () => {
     renderAt("/painel?data=2026-11-18");
 
@@ -385,6 +411,16 @@ describe("sales dashboard: weekly sales", () => {
     const sales = await findRegion("Vendas da semana");
     expect(sales.getByText("0,0% · R$ 0,04")).toBeVisible();
     expect(sales.getByText("sem variação, 0,0% · R$ 0,04")).toBeInTheDocument();
+  });
+
+  it("shows no arrow and no change for a fall that rounds to zero", async () => {
+    answerWeek(() =>
+      weeklySummary({ vendasCentavos: 99_950, variacaoPercentual: -0.05 }),
+    );
+    renderAt("/painel");
+
+    const sales = await findRegion("Vendas da semana");
+    expect(sales.getByText("sem variação, 0,0% · R$ 0,50")).toBeInTheDocument();
   });
 
   it("says there is nothing to compare without sales in the previous week", async () => {

@@ -6,6 +6,15 @@ export const DASHBOARD_PATH = "/painel";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+// A real calendar day: 2026-13-01 or 2026-02-30 would crash the week helpers.
+function isCalendarDate(value: string): boolean {
+  if (!ISO_DATE.test(value)) return false;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return (
+    !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value
+  );
+}
+
 export function parseDashboardAddress(
   query: URLSearchParams,
 ): DashboardAddress {
@@ -13,7 +22,7 @@ export function parseDashboardAddress(
   const vendedor = query.get("vendedor")?.trim();
 
   return {
-    data: data && ISO_DATE.test(data) ? data : undefined,
+    data: data && isCalendarDate(data) ? data : undefined,
     aba: query.get("aba") === "atraso" ? "atraso" : "semana",
     vendedor: vendedor || undefined,
     pagina: parsePage(query.get("pagina")),
