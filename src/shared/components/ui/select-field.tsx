@@ -6,7 +6,8 @@ import { cn } from "@/shared/lib/cn";
 
 import { FieldMessage } from "./field-message";
 
-export type SelectOption = { value: string; label: string };
+// An unavailable option stays readable but cannot be chosen.
+export type SelectOption = { value: string; label: string; disabled?: boolean };
 
 type SelectFieldProps = Omit<ComponentProps<"select">, "id" | "children"> & {
   label: string;
@@ -48,7 +49,11 @@ export function SelectField({
           {...props}
         >
           {options.map((option) => (
-            <option key={option.value} value={option.value}>
+            <option
+              key={option.value}
+              value={option.value}
+              disabled={option.disabled}
+            >
               {option.label}
             </option>
           ))}
