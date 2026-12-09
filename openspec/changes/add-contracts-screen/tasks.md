@@ -19,7 +19,7 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Improve names and structure without changing behavior; keep the tests green.
+- [x] 4.1 Improve names and structure without changing behavior; keep the tests green. Done: the notice and lead limits are shared by the form and the preview, the status filter is one function used by the list and the page, and the review form test lost an unused import. 474 narrow tests pass; typecheck and lint are clean.
 
 ## 5. Consolidation
 

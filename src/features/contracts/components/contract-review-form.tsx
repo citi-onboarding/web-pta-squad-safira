@@ -12,6 +12,7 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { createContract } from "../api/create-contract";
 import {
   initialFormValues,
+  MIN_LEAD_DAYS,
   newContractBody,
   parseWholeDays,
   validateContractForm,
@@ -252,7 +253,7 @@ export function ContractReviewForm({
           {
             numeric: true,
             hint:
-              leadDays === null || leadDays < 30
+              leadDays === null || leadDays < MIN_LEAD_DAYS
                 ? undefined
                 : leadTimeHint(leadDays),
           },

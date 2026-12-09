@@ -10,7 +10,11 @@ import { formatDate } from "@/shared/lib/format-date";
 import { paginate } from "@/shared/lib/paginate";
 
 import { DEFAULT_LEAD_DAYS } from "../lib/contract-form";
-import { CONTRACT_STATUSES, parseContractStatus } from "../lib/contract-status";
+import {
+  CONTRACT_STATUSES,
+  contractsWithStatus,
+  parseContractStatus,
+} from "../lib/contract-status";
 import type {
   ContractList as ContractListData,
   ContractListItem,
@@ -150,13 +154,11 @@ export function ContractList({
   onFilter,
   hrefForPage,
 }: ContractListProps) {
-  const chosen =
-    situacao === null
-      ? contracts.contratos
-      : contracts.contratos.filter(
-          (contract) => contract.situacao === situacao,
-        );
-  const results = paginate(chosen, page, CONTRACTS_PER_PAGE);
+  const results = paginate(
+    contractsWithStatus(contracts.contratos, situacao),
+    page,
+    CONTRACTS_PER_PAGE,
+  );
   const { resumo } = contracts;
   const total =
     resumo.emDia + resumo.avisar + resumo.prazoDeAvisoVencido + resumo.vencido;

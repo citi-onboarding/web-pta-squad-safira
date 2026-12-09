@@ -1,6 +1,10 @@
-import { displayDate, parseDisplayDate, parseWholeDays } from "./contract-form";
+import {
+  displayDate,
+  MAX_NOTICE_DAYS,
+  parseDisplayDate,
+  parseWholeDays,
+} from "./contract-form";
 
-const MAX_NOTICE_DAYS = 3650;
 const DAY_MS = 86_400_000;
 
 // The end date minus the notice period in calendar days (RN-11), counted in

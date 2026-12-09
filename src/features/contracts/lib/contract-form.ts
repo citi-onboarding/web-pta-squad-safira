@@ -3,8 +3,8 @@ import { formatDate } from "@/shared/lib/format-date";
 import type { ContractClient, CreateContract } from "../types/contracts";
 
 // The server's limits (CreateContract in openapi.json, develop 088715e).
-const MAX_NOTICE_DAYS = 3650;
-const MIN_LEAD_DAYS = 30;
+export const MAX_NOTICE_DAYS = 3650;
+export const MIN_LEAD_DAYS = 30;
 const MAX_LEAD_DAYS = 3650;
 const MAX_INT = 2_147_483_647;
 

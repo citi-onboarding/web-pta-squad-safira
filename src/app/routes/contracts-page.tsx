@@ -7,7 +7,10 @@ import {
   CONTRACTS_PER_PAGE,
   ContractList,
 } from "@/features/contracts/components/contract-list";
-import { parseContractStatus } from "@/features/contracts/lib/contract-status";
+import {
+  contractsWithStatus,
+  parseContractStatus,
+} from "@/features/contracts/lib/contract-status";
 import { contractsQueryOptions } from "@/features/contracts/queries/contracts-query";
 import type { ContractNoticeStatus } from "@/features/contracts/types/contracts";
 import { ButtonLink } from "@/shared/components/ui/button";
@@ -45,10 +48,10 @@ export function ContractsPage() {
   const contracts = useQuery(contractsQueryOptions(client));
 
   // A page past the last shows the last one and moves the address to it.
-  const shownCount =
-    contracts.data?.contratos.filter(
-      (contract) => situacao === null || contract.situacao === situacao,
-    ).length ?? 0;
+  const shownCount = contractsWithStatus(
+    contracts.data?.contratos ?? [],
+    situacao,
+  ).length;
   const lastPage = Math.max(1, Math.ceil(shownCount / CONTRACTS_PER_PAGE));
   const pastLast = contracts.data !== undefined && pagina > lastPage;
   useEffect(() => {

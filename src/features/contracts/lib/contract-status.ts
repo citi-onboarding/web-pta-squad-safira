@@ -1,4 +1,7 @@
-import type { ContractNoticeStatus } from "../types/contracts";
+import type {
+  ContractListItem,
+  ContractNoticeStatus,
+} from "../types/contracts";
 
 export const CONTRACT_STATUSES: readonly ContractNoticeStatus[] = [
   "EM_DIA",
@@ -13,4 +16,15 @@ export function parseContractStatus(
   value: string | null,
 ): ContractNoticeStatus | null {
   return CONTRACT_STATUSES.find((status) => status === value) ?? null;
+}
+
+// The contracts of the chosen status, in the server's order; every contract
+// when none is chosen.
+export function contractsWithStatus(
+  contracts: readonly ContractListItem[],
+  situacao: ContractNoticeStatus | null,
+): readonly ContractListItem[] {
+  return situacao === null
+    ? contracts
+    : contracts.filter((contract) => contract.situacao === situacao);
 }

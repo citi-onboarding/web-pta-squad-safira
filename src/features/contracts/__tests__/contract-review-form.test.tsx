@@ -10,12 +10,7 @@ import { server } from "@/shared/testing/msw/server";
 
 import { ContractReviewForm } from "../components/contract-review-form";
 import type { ContractReviewValues } from "../lib/contract-form";
-import {
-  CLIENT_C9001,
-  CLIENT_C9002,
-  clientPage,
-  contractDetail,
-} from "./contract-test-data";
+import { CLIENT_C9001, clientPage, contractDetail } from "./contract-test-data";
 
 const API_URL = "http://api.test";
 
@@ -516,6 +511,3 @@ describe("contract review form", () => {
     });
   });
 });
-
-// The second seed client is in the list the form searches.
-void CLIENT_C9002;
