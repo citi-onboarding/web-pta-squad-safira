@@ -49,9 +49,10 @@ read this repository's own rules instead of restating them: `citi-playbook`
 routes, `citi-task-spec` bounds the demand, `openspec-propose` creates the
 planning artifacts, `citi-tdd-cycle` implements, `citi-verify-scope` runs the
 right gates, `citi-close-change` writes the change summary and evaluates the
-ADR, `citi-review-change` reviews, `citi-prepare-pr` writes the pull request,
-and `openspec-archive-change` archives. They work in Claude Code (`/name`) and
-in Codex (`$name`).
+ADR, `citi-review-change` reviews, `citi-understanding-check` has the developer
+explain the task before every pull request, `citi-prepare-pr` writes the pull
+request, and `openspec-archive-change` archives. They work in Claude Code
+(`/name`) and in Codex (`$name`).
 
 The skills live in `.agents/skills/`; `.claude/skills/` mirrors them for Claude
 Code. After editing one, run `pnpm skills:sync`. When regenerating the
