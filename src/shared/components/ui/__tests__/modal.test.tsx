@@ -10,9 +10,11 @@ import { Modal } from "../modal";
 function Harness({
   onAction = vi.fn(),
   actionLoading = false,
+  onCloseFocus,
 }: {
   onAction?: () => void;
   actionLoading?: boolean;
+  onCloseFocus?: () => boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -29,10 +31,14 @@ function Harness({
         actionLabel="Recusar pedido"
         onAction={onAction}
         actionLoading={actionLoading}
+        onCloseFocus={onCloseFocus}
       >
         <label htmlFor="motivo">Motivo</label>
         <textarea id="motivo" />
       </Modal>
+      <p id="outcome" tabIndex={-1}>
+        Pedido recusado.
+      </p>
     </>
   );
 }
@@ -101,5 +107,30 @@ describe("Modal", () => {
     expect(dialog).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Voltar" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Fechar" })).toBeDisabled();
+  });
+
+  it("lets the screen move the focus elsewhere when it closes", async () => {
+    render(
+      <Harness
+        onCloseFocus={() => {
+          document.getElementById("outcome")?.focus();
+          return true;
+        }}
+      />,
+    );
+    const user = await openModal();
+
+    await user.keyboard("{Escape}");
+
+    expect(screen.getByText("Pedido recusado.")).toHaveFocus();
+  });
+
+  it("gives the focus back to the opener when the screen does not move it", async () => {
+    render(<Harness onCloseFocus={() => false} />);
+    const user = await openModal();
+
+    await user.keyboard("{Escape}");
+
+    expect(screen.getByRole("button", { name: "Recusar" })).toHaveFocus();
   });
 });

@@ -16,6 +16,10 @@ type ModalProps = {
   onAction: () => void;
   actionDisabled?: boolean;
   actionLoading?: boolean;
+  // Moves the focus when the modal closes and returns true, for when the
+  // button that opened it no longer exists (a recorded contact replaces it).
+  // Returning false gives the focus back to that button.
+  onCloseFocus?: () => boolean;
 };
 
 // Radix keeps the focus inside and closes on Esc. The screen controls the
@@ -32,6 +36,7 @@ export function Modal({
   onAction,
   actionDisabled = false,
   actionLoading = false,
+  onCloseFocus,
 }: ModalProps) {
   const returnFocusTo = useRef<HTMLElement | null>(null);
 
@@ -53,7 +58,9 @@ export function Modal({
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            returnFocusTo.current?.focus();
+            if (!onCloseFocus?.()) {
+              returnFocusTo.current?.focus();
+            }
           }}
           className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-tile border bg-surface p-6 text-foreground shadow-lg"
         >
