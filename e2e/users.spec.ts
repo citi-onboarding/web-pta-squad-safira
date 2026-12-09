@@ -161,6 +161,9 @@ async function simulateApi(page: Page) {
 }
 
 async function expectNoAccessibilityViolations(page: Page) {
+  // A button that turns enabled fades its colors (transition-colors); axe
+  // must measure the final colors, not a frame of the transition.
+  await page.waitForFunction(() => document.getAnimations().length === 0);
   const accessibility = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
