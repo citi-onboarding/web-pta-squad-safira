@@ -8,6 +8,7 @@ import {
   sessionQueryKey,
   useSession,
 } from "@/features/auth/queries/session-query";
+import { useSignOut } from "@/features/auth/queries/sign-out-mutation";
 import { ResetPasswordForm } from "@/features/users/components/reset-password-form";
 import { UserForm } from "@/features/users/components/user-form";
 import { UserList } from "@/features/users/components/user-list";
@@ -45,6 +46,7 @@ export function UsersPage() {
   const session = useSession();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const signOut = useSignOut();
   const close = () => {
     setForm(null);
   };
@@ -69,17 +71,24 @@ export function UsersPage() {
       return;
     }
     if (!saved.ativo) {
-      queryClient.clear();
-      void navigate("/entrar", { replace: true });
+      // Like "Sair": the cookie goes too, so a reactivation later does not
+      // reopen this browser without a password.
+      signOut.mutate(undefined, {
+        onSettled: () => {
+          queryClient.clear();
+          void navigate("/entrar", { replace: true });
+        },
+      });
       return;
     }
-    void queryClient
-      .invalidateQueries({ queryKey: sessionQueryKey })
-      .then(() => {
-        if (saved.papel !== "ADMINISTRADOR") {
-          void navigate("/", { replace: true });
-        }
-      });
+    if (saved.papel !== "ADMINISTRADOR") {
+      // Without a kept session the protected route waits for the new one,
+      // instead of showing the old page's access denial for a moment.
+      queryClient.removeQueries({ queryKey: sessionQueryKey });
+      void navigate("/", { replace: true });
+      return;
+    }
+    void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
   }
 
   return (

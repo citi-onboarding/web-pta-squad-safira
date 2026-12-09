@@ -29,7 +29,7 @@ See `proposal.md` for the motivation. `/usuarios` is a placeholder inside the ro
 
 The form shows "Vendedor no ERP" only for Vendedor, so only a salesperson keeps a link. A registration of another role omits `codigoVendedor`. An edit that saves another role sends `codigoVendedor: null`, which frees the name. This is how the administrator frees the name of an inactive user, as the task asks. An edit that keeps Vendedor sends the chosen name. The user's own current name stays available in its options.
 
-The chosen name is always an option, so the select shows what a save sends. While the ERP names load it reads as the name alone, and "Cadastrar" or "Salvar" is unavailable: the form reads the same query as the field and disables its action while that query has no data and is fetching. A failed load does not disable it, so a send still shows why it cannot go. When the loaded list omits the name, it reads "{name} (não está mais no ERP)" (PM review of PR #36).
+The chosen name is always an option, so the select shows what a save sends. While the ERP names load it reads as the name alone, and "Cadastrar" or "Salvar" is unavailable: the form reads the same query as the field and disables its action while that query has no data and is fetching. A failed load disables it too: the field then shows only the failure and "Tentar de novo", so a send would carry a name the screen does not show (local code review). The readiness comes from `useErpSalespeopleReady` in `queries/`, so the component only renders. When the loaded list omits the name, it reads "{name} (não está mais no ERP)" (PM review of PR #36).
 
 Alternative rejected: keep the link of a user who leaves the Vendedor role. The name would stay occupied by someone the form no longer shows as a salesperson, and the administrator could not free it.
 
@@ -43,7 +43,7 @@ The role names live once, in `src/shared/lib/role-labels.ts`, used by the shell 
 
 ### Editing one's own account
 
-The form gives the saved user to `onSaved`. `UsersPage`, in `src/app`, knows the session: when the saved user is the signed-in one, it reads the session again (`["auth", "session"]`), so the menu and permissions follow at once. When the saved role is not ADMINISTRADOR it goes to `/`, which sends the person to the initial page of the new role. When the account was deactivated it clears the query client and goes to `/entrar`; the server already refuses that account on the next request. The users feature stays apart from the auth feature, which only `src/app` joins.
+The form gives the saved user to `onSaved`. `UsersPage`, in `src/app`, knows the session: when the saved user is the signed-in one, it reads the session again (`["auth", "session"]`), so the menu and permissions follow at once. When the saved role is not ADMINISTRADOR it goes to `/`, which sends the person to the initial page of the new role. When the account was deactivated it signs out with the same mutation as "Sair" (`POST /auth/logout` clears the cookie and needs no session) and goes to `/entrar`. Clearing only the cache would leave the cookie, which would work again if another administrator reactivated the account. For a role change it removes the session query before going to `/`, so the protected route waits for the new session instead of showing the access denial of the old page for a moment. The users feature stays apart from the auth feature, which only `src/app` joins.
 
 ### Unavailable options in the shared select
 

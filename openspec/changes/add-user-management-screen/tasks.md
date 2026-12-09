@@ -58,3 +58,12 @@
 - [x] 7.6 Refactor: one role-name map in `src/shared`, `use-user-form.ts` in `lib/`.
   - `ROLE_LABELS` moved to `src/shared/lib/role-labels.ts` and serves the header, the list, the form, and the occupant text. `useUserForm` moved to `users/lib/use-user-form.ts`.
   - `pnpm exec vitest run src/app/routes/users-page.test.tsx src/app/layout src/features/users src/app/auth-routes.test.tsx` passed 90 tests in 4 files; `pnpm exec tsc --noEmit` and `pnpm exec eslint src/features/users src/app src/shared/lib` passed.
+
+## 8. Local code review fixes
+
+- [x] 8.1 Update the `users` delta and the design: no send while the ERP names cannot load, and sign out after deactivating one's own account.
+- [x] 8.2 Red: "sends nothing while the ERP salespeople failed to load", "keeps Salvar unavailable when the ERP names of a salesperson fail to load", and "signs out after deactivating their own account".
+  - `pnpm exec vitest run src/app/routes/users-page.test.tsx`: 3 failed and 37 passed. "Cadastrar" and "Salvar" stayed enabled after the load failure, and `POST /auth/logout` was never called.
+- [x] 8.3 Green: `useErpSalespeopleReady` (in `queries/`) disables "Cadastrar" and "Salvar" until the names load; an own deactivation signs out with `useSignOut` before `/entrar`; an own role change removes the session query and goes to `/`; "Tentar de novo" points to the field message.
+  - `pnpm exec vitest run src/app/routes/users-page.test.tsx src/features/users src/app/layout` passed 69 tests; `pnpm exec tsc --noEmit` and `pnpm exec eslint src/features/users src/app/routes/users-page.tsx` passed.
+- [x] 8.4 Refactor: clear the query client even when the sign-out request fails, and order the `role-labels` imports with their neighbors.

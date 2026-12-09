@@ -34,10 +34,10 @@ Let the administrator create and maintain every portal account from the screen (
 - The administrator opens "Usuários" and sees "Não há autocadastro. Cada vendedor é ligado ao vendedor do ERP, que define a carteira." and the users with Nome, E-mail, Papel, Vendedor no ERP ("—" when there is none), Situação (Ativo or Inativo), and the actions "Editar" and "Redefinir senha".
 - Pages of 25 with the page in the address (`/usuarios?pagina=2`); a page past the last moves the address to the last page. Loading, error with "Tentar de novo", and "Nenhum usuário cadastrado ainda." states. At 390 px each user is a card.
 - "Cadastrar usuário" opens the form with Nome, E-mail, Papel, and Senha inicial (at least 8 characters).
-  - For Vendedor it adds "Vendedor no ERP". Names already linked are unavailable and read "ligado a {nome}, {papel}" or "ligado a {nome}, {papel}, inativo". While the names load, the field shows the chosen name and "Cadastrar" or "Salvar" is unavailable. A name the ERP no longer lists reads "{nome} (não está mais no ERP)".
+  - For Vendedor it adds "Vendedor no ERP". Names already linked are unavailable and read "ligado a {nome}, {papel}" or "ligado a {nome}, {papel}, inativo". While the names load, the field shows the chosen name; while they load or cannot load, "Cadastrar" or "Salvar" is unavailable. A name the ERP no longer lists reads "{nome} (não está mais no ERP)".
   - Any role can be created, including another administrator.
 - "Editar {nome}" changes the name, role, ERP salesperson, and situation. Saving an active user as Inativo first asks "Desativar {nome}?" with "A pessoa perde o acesso ao portal.", "Desativar", and "Voltar".
-- An administrator who changes their own account sees it at once: the session is read again, another role goes to its initial page, and deactivating their own account goes to the sign-in page.
+- An administrator who changes their own account sees it at once: the session is read again, another role goes to its initial page, and deactivating their own account signs them out, cookie included, and goes to the sign-in page.
 - "Redefinir senha de {nome}" sets a new password of at least 8 characters and shows "A pessoa passa a entrar só com a nova senha.".
 - A refusal shows the message of its `codigo`:
   - `EMAIL_JA_CADASTRADO`;

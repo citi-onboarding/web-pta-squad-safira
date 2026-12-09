@@ -1,15 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
-
 import { Banner } from "@/shared/components/ui/banner";
 import { Modal } from "@/shared/components/ui/modal";
 import { SelectField } from "@/shared/components/ui/select-field";
 import { TextField } from "@/shared/components/ui/text-field";
-import { ROLE_LABELS } from "@/shared/lib/role-labels";
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { ROLE_LABELS } from "@/shared/lib/role-labels";
 
-import { needsErpSalesperson } from "../lib/user-form";
-import { erpSalespeopleQueryOptions } from "../queries/users-query";
 import { useUserForm } from "../lib/use-user-form";
+import { needsErpSalesperson } from "../lib/user-form";
+import { useErpSalespeopleReady } from "../queries/users-query";
 import {
   BACK,
   DEACTIVATE,
@@ -60,15 +58,11 @@ export function UserForm({ client, user, onClose, onSaved }: UserFormProps) {
     onClose();
     onSaved?.(saved);
   });
-  // The same query as the field: no send while the ERP names load.
-  const salespeople = useQuery({
-    ...erpSalespeopleQueryOptions(client),
-    enabled: needsErpSalesperson(values.papel),
-  });
-  const namesLoading =
-    needsErpSalesperson(values.papel) &&
-    salespeople.data === undefined &&
-    salespeople.isFetching;
+  // No send until the ERP names are shown: the field reads the same query.
+  const namesReady = useErpSalespeopleReady(
+    client,
+    needsErpSalesperson(values.papel),
+  );
 
   if (confirming && user !== undefined) {
     return (
@@ -92,7 +86,7 @@ export function UserForm({ client, user, onClose, onSaved }: UserFormProps) {
       title={user === undefined ? REGISTER_USER : editUserLabel(user.nome)}
       actionLabel={user === undefined ? REGISTER : SAVE}
       onAction={submit}
-      actionDisabled={namesLoading}
+      actionDisabled={!namesReady}
       actionLoading={pending}
     >
       <div className="flex flex-col gap-4">

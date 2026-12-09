@@ -44,7 +44,7 @@ The list SHALL show 25 users per page with the portal's pagination, with the pag
 
 ### Requirement: User registration
 
-"+ Cadastrar usuário" SHALL open a form with Nome, E-mail, Papel, and Senha inicial. "Vendedor no ERP" SHALL appear only when Papel is Vendedor. Its options SHALL be the ERP salesperson names from the server. A name already linked to a user SHALL be unavailable and SHALL read "{name} (ligado a {user}, {role})", or "{name} (ligado a {user}, {role}, inativo)" when that user is inactive, where {role} is the role in Portuguese, because a person who leaves the Vendedor role keeps the name. While the names load, the field SHALL show the chosen name, and "Cadastrar" or "Salvar" SHALL be unavailable. Every role SHALL be available, including Administrador. Before sending, the form SHALL require a name ("Informe o nome."), a valid e-mail ("Informe um e-mail válido."), a password of at least 8 characters ("A senha precisa ter pelo menos 8 caracteres."), and, for Vendedor, an ERP salesperson ("Escolha o vendedor do ERP."). A user of any other role SHALL be created without an ERP salesperson. When the ERP salespeople cannot load, the field SHALL show "Não foi possível carregar os vendedores do ERP." with "Tentar de novo". After a successful registration, the form SHALL close, and the list and the ERP salespeople SHALL be read again.
+"+ Cadastrar usuário" SHALL open a form with Nome, E-mail, Papel, and Senha inicial. "Vendedor no ERP" SHALL appear only when Papel is Vendedor. Its options SHALL be the ERP salesperson names from the server. A name already linked to a user SHALL be unavailable and SHALL read "{name} (ligado a {user}, {role})", or "{name} (ligado a {user}, {role}, inativo)" when that user is inactive, where {role} is the role in Portuguese, because a person who leaves the Vendedor role keeps the name. While the names load, the field SHALL show the chosen name. While the names load or cannot load, "Cadastrar" or "Salvar" SHALL be unavailable, so the form never sends a name the field does not show. Every role SHALL be available, including Administrador. Before sending, the form SHALL require a name ("Informe o nome."), a valid e-mail ("Informe um e-mail válido."), a password of at least 8 characters ("A senha precisa ter pelo menos 8 caracteres."), and, for Vendedor, an ERP salesperson ("Escolha o vendedor do ERP."). A user of any other role SHALL be created without an ERP salesperson. When the ERP salespeople cannot load, the field SHALL show "Não foi possível carregar os vendedores do ERP." with "Tentar de novo", and the form SHALL send nothing until the names load. After a successful registration, the form SHALL close, and the list and the ERP salespeople SHALL be read again.
 
 #### Scenario: Salesperson linked to an ERP salesperson
 
@@ -74,7 +74,7 @@ The list SHALL show 25 users per page with the portal's pagination, with the pag
 #### Scenario: ERP salespeople fail to load
 
 - **WHEN** the administrator chooses Vendedor and the ERP salespeople fail to load, then load after "Tentar de novo"
-- **THEN** the field shows "Não foi possível carregar os vendedores do ERP." and then the names
+- **THEN** the field shows "Não foi possível carregar os vendedores do ERP.", "Cadastrar" is unavailable, and then the names show and "Cadastrar" is available again
 
 #### Scenario: Short password
 
@@ -107,7 +107,7 @@ The list SHALL show 25 users per page with the portal's pagination, with the pag
 
 ### Requirement: Editing one's own account
 
-When the administrator saves a change to their own account, the portal SHALL read the session again, so the menu, the header, and the permissions follow the saved role and name at once. When the saved role is not ADMINISTRADOR, the portal SHALL take them to the initial page of the new role. When they deactivated their own account, the portal SHALL forget the session and take them to the sign-in page.
+When the administrator saves a change to their own account, the portal SHALL read the session again, so the menu, the header, and the permissions follow the saved role and name at once. When the saved role is not ADMINISTRADOR, the portal SHALL take them to the initial page of the new role. When they deactivated their own account, the portal SHALL sign them out, clearing the session cookie as "Sair" does, and take them to the sign-in page, so a later reactivation does not reopen that browser without a password.
 
 #### Scenario: Own role changed
 
@@ -117,7 +117,7 @@ When the administrator saves a change to their own account, the portal SHALL rea
 #### Scenario: Own account deactivated
 
 - **WHEN** the signed-in administrator sets their own account to Inativo and confirms, with another active administrator
-- **THEN** the portal shows the sign-in page
+- **THEN** the portal signs them out and shows the sign-in page
 
 #### Scenario: Another user's account
 

@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
@@ -21,4 +21,17 @@ export function erpSalespeopleQueryOptions(client: ApiClient) {
     queryKey: [...USERS_KEY, "erp-salespeople"] as const,
     queryFn: () => listErpSalespeople(client),
   });
+}
+
+// Whether the form may send: while a form shows "Vendedor no ERP", only after
+// the names loaded, because a failed or pending load hides the chosen name.
+export function useErpSalespeopleReady(
+  client: ApiClient,
+  needed: boolean,
+): boolean {
+  const salespeople = useQuery({
+    ...erpSalespeopleQueryOptions(client),
+    enabled: needed,
+  });
+  return !needed || salespeople.data !== undefined;
 }

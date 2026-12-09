@@ -45,6 +45,7 @@ export function ErpSalespersonField({
         <Button
           variant="text"
           className="self-start"
+          aria-describedby={error ? messageId : undefined}
           onClick={() => void salespeople.refetch()}
         >
           {TRY_AGAIN}

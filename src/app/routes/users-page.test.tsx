@@ -630,7 +630,7 @@ describe("users page", () => {
       ).toBeVisible();
     });
 
-    it("shows why it does not send when the ERP salespeople failed to load", async () => {
+    it("sends nothing while the ERP salespeople failed to load", async () => {
       serveUsers({
         salespeople: HttpResponse.json({ status: 500 }, { status: 500 }),
       });
@@ -642,12 +642,31 @@ describe("users page", () => {
       await dialog.findByText(
         "Não foi possível carregar os vendedores do ERP.",
       );
-      await user.click(dialog.getByRole("button", { name: "Cadastrar" }));
 
-      expect(
-        await dialog.findByText("Escolha o vendedor do ERP."),
-      ).toBeVisible();
+      expect(dialog.getByRole("button", { name: "Cadastrar" })).toBeDisabled();
       expect(sent).toEqual([]);
+    });
+
+    it("keeps Salvar unavailable when the ERP names of a salesperson fail to load", async () => {
+      serveUsers({
+        salespeople: HttpResponse.json({ status: 500 }, { status: 500 }),
+      });
+      renderAt("/usuarios");
+      const user = userEvent.setup();
+
+      await user.click(
+        await (
+          await table()
+        ).findByRole("button", { name: "Editar Patrícia Lins" }),
+      );
+      const dialog = within(
+        screen.getByRole("dialog", { name: "Editar Patrícia Lins" }),
+      );
+      await dialog.findByText(
+        "Não foi possível carregar os vendedores do ERP.",
+      );
+
+      expect(dialog.getByRole("button", { name: "Salvar" })).toBeDisabled();
     });
 
     it("keeps the loaded ERP salespeople when reading them again fails", async () => {
@@ -1009,10 +1028,17 @@ describe("users page", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("goes to the sign-in page after deactivating their own account", async () => {
+    it("signs out after deactivating their own account", async () => {
       serveUsers();
       const router = renderAt("/usuarios");
       serveSessionFromUsers();
+      let signedOut = 0;
+      server.use(
+        http.post(`${API}/auth/logout`, () => {
+          signedOut += 1;
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
       const user = userEvent.setup();
 
       let dialog = await editSelf(user);
@@ -1033,6 +1059,7 @@ describe("users page", () => {
         }),
       ).toBeVisible();
       expect(router.state.location.pathname).toBe("/entrar");
+      expect(signedOut).toBe(1);
     });
 
     it("stays on Usuários after saving another user's account", async () => {
