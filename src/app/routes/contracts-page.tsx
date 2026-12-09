@@ -11,8 +11,8 @@ import {
   contractsWithStatus,
   parseContractStatus,
 } from "@/features/contracts/lib/contract-status";
-import { contractsQueryOptions } from "@/features/contracts/queries/contracts-query";
-import type { ContractNoticeStatus } from "@/features/contracts/types/contracts";
+import { contractListQueryOptions } from "@/shared/lib/contract-list";
+import type { ContractNoticeStatus } from "@/shared/lib/contract-list";
 import { ButtonLink } from "@/shared/components/ui/button";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
@@ -45,7 +45,7 @@ export function ContractsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const situacao = parseContractStatus(searchParams.get("situacao"));
   const pagina = parsePage(searchParams.get("pagina"));
-  const contracts = useQuery(contractsQueryOptions(client));
+  const contracts = useQuery(contractListQueryOptions(client));
 
   // A page past the last shows the last one and moves the address to it.
   const shownCount = contractsWithStatus(

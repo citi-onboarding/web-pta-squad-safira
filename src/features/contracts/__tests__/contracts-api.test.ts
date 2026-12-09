@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
+import {
+  contractListQueryOptions,
+  listContracts,
+} from "@/shared/lib/contract-list";
 import { server } from "@/shared/testing/msw/server";
 
 import { createContract } from "../api/create-contract";
-import { listContracts } from "../api/list-contracts";
 import { contractSaveProblem } from "../lib/contract-save-problem";
-import { contractsQueryOptions } from "../queries/contracts-query";
 import {
   contractDetail,
   contractItem,
@@ -67,7 +69,7 @@ describe("listContracts", () => {
   });
 
   it("keys the query without inputs", () => {
-    expect(contractsQueryOptions(api()).queryKey).toEqual([
+    expect(contractListQueryOptions(api()).queryKey).toEqual([
       "contracts",
       "list",
     ]);

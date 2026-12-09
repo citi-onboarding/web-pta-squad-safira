@@ -92,7 +92,7 @@ The list SHALL show 25 contracts per page with the portal's pagination and the p
 
 ### Requirement: Contract review form
 
-The portal SHALL offer a contract review form, opened with initial values, with the fields Número do contrato, Cliente, Início da vigência, Fim da vigência, Aviso prévio (dias), Avisar com antecedência de (dias), Renovação automática (Sim or Não), Prazo de pagamento (dias, optional), Volume mínimo mensal (R$, optional), and Tem aditivo (Sim or Não). Dates SHALL read and be typed as `dd/mm/aaaa`, with a keyboard that has the slash on the phone; an initial date that is not `AAAA-MM-DD` SHALL show as it came, for the manager to correct. An excerpt with only spaces SHALL show nothing. Cliente SHALL be searched by company name, ERP code, or CNPJ, as in the client list, showing at most 8 matches and "Mostrando 8 de {n} clientes. Refine a busca para ver mais." when there are more, and SHALL show the chosen client as "{razão social} · {código}". When the initial values bring the contract excerpt a value came from, the field SHALL show "Do contrato: {excerpt}" below it.
+The portal SHALL offer a contract review form, opened with initial values, with the fields Número do contrato, Cliente, Início da vigência, Fim da vigência, Aviso prévio (dias), Avisar com antecedência de (dias), Renovação automática (Sim or Não), Prazo de pagamento (dias, optional), Volume mínimo mensal (R$, optional), and Tem aditivo (Sim or Não). Dates SHALL read and be typed as `dd/mm/aaaa`, with a keyboard that has the slash on the phone; an initial date that is not `AAAA-MM-DD` SHALL show as it came, for the manager to correct. An excerpt with only spaces SHALL show nothing. Cliente SHALL be searched by company name, ERP code, or CNPJ, as in the client list, showing at most 8 matches and "Mostrando 8 de {n} clientes. Refine a busca para ver mais." when there are more, and SHALL show the chosen client as "{razão social} · {código}". A portfolio already read SHALL stay searchable when a later read fails. A portfolio too large to load SHALL show "A carteira tem mais clientes do que o portal consegue buscar. Avise a equipe de TI." without "Tentar de novo". When the initial values bring the contract excerpt a value came from, the field SHALL show "Do contrato: {excerpt}" below it.
 
 #### Scenario: Initial values
 
@@ -108,6 +108,16 @@ The portal SHALL offer a contract review form, opened with initial values, with 
 
 - **WHEN** the manager types a client's code in Cliente and chooses the match
 - **THEN** the field shows "{razão social} · {código}" as the chosen client
+
+#### Scenario: A new read of the portfolio fails
+
+- **WHEN** the portfolio was read, the manager typed a code, and a later read fails
+- **THEN** Cliente still shows the matches and no failure message
+
+#### Scenario: Portfolio too large
+
+- **WHEN** the portfolio has more pages than the portal loads
+- **THEN** Cliente shows "A carteira tem mais clientes do que o portal consegue buscar. Avise a equipe de TI." and no "Tentar de novo"
 
 ### Requirement: Notice lead time
 
@@ -173,12 +183,22 @@ Before sending, the form SHALL require the number ("Informe o número do contrat
 
 ### Requirement: Saving a contract
 
-"Confirmar e salvar contrato" SHALL send the contract to the server with the number, the client, the dates as `AAAA-MM-DD`, the notice period, the notice lead time, automatic renewal, amendment, and the PDF file name and document id of the initial values. The minimum monthly volume SHALL be sent in cents. An empty payment term or minimum monthly volume SHALL be left out of the request, and the request SHALL never carry the notice deadline. While saving, the action SHALL show it is in progress. After the server saves the contract, the portal SHALL show the contract list with the saved contract and the notice deadline the server computed.
+"Confirmar e salvar contrato" SHALL send the contract to the server with the number, the client, the dates as `AAAA-MM-DD`, the notice period, the notice lead time, automatic renewal, amendment, and the PDF file name and document id of the initial values. The minimum monthly volume SHALL be sent in cents. An empty payment term or minimum monthly volume SHALL be left out of the request, and the request SHALL never carry the notice deadline. While saving, the action SHALL show it is in progress. After the server saves the contract, the portal SHALL show the contract list with the saved contract and the notice deadline the server computed. The contract list and the dashboard's contract notices SHALL read `GET /contratos` through one shared module, under one query key, so a saved contract reaches both. The list SHALL accept `avisoTratadoEm` as null or as a time.
 
 #### Scenario: Contract saved
 
 - **WHEN** the manager saves a valid contract with a minimum monthly volume of 12.500,00 and no payment term
 - **THEN** the server receives `volumeMinimoCentavos` 1250000, no `prazoPagamentoDias`, no `dataLimiteAviso`, and the file name and document id of the initial values, and the portal shows the contract list with the new contract
+
+#### Scenario: A notice already handled
+
+- **WHEN** the server lists a contract with `avisoTratadoEm` "2026-12-09T13:00:00.000Z"
+- **THEN** the list reads it instead of failing
+
+#### Scenario: One read for the list and the notices
+
+- **WHEN** the contract list and the dashboard's notices read the contracts
+- **THEN** both use the query key `["contracts", "list"]`
 
 #### Scenario: Notice deadline from the server
 
@@ -187,7 +207,7 @@ Before sending, the form SHALL require the number ("Informe o número do contrat
 
 ### Requirement: Contract save errors
 
-The portal SHALL choose the message of a refused save by the server's `codigo`, never by its text: `CONTRATO_JA_CADASTRADO` shows "Já existe um contrato com este número." on Número do contrato; `CLIENTE_NAO_ENCONTRADO` shows "O cliente escolhido não foi encontrado. Escolha o cliente de novo." in a banner, clears the chosen client, and marks Cliente with "Escolha o cliente."; `DOCUMENTO_NAO_ENCONTRADO` shows "O PDF deste contrato não foi encontrado. Envie o contrato de novo pela triagem." in a banner. A refusal with status 400 that names the end date or the notice period (the server reports a notice deadline before the year 1 on `avisoPrevioDias`) SHALL show "Confira o fim da vigência: ele não pode ser antes do início, nem deixar a data limite antes do ano 1." on Fim da vigência. Any other failure SHALL show "Não foi possível salvar o contrato. Tente de novo." in a banner. The form SHALL stay open with what was typed.
+The portal SHALL choose the message of a refused save by the server's `codigo`, never by its text: `CONTRATO_JA_CADASTRADO` shows "Já existe um contrato com este número." on Número do contrato; `CLIENTE_NAO_ENCONTRADO` shows "O cliente escolhido não foi encontrado. Escolha o cliente de novo." in a banner, clears the chosen client, marks Cliente with "Escolha o cliente.", and reads the portfolio again; `DOCUMENTO_NAO_ENCONTRADO` shows "O PDF deste contrato não foi encontrado. Envie o contrato de novo pela triagem." in a banner. A refusal with status 400 that names the end date or the notice period (the server reports a notice deadline before the year 1 on `avisoPrevioDias`) SHALL show "Confira o fim da vigência: ele não pode ser antes do início, nem deixar a data limite antes do ano 1." on Fim da vigência. Any other failure SHALL show "Não foi possível salvar o contrato. Tente de novo." in a banner. The form SHALL stay open with what was typed.
 
 #### Scenario: Each code shows its message
 
@@ -198,6 +218,11 @@ The portal SHALL choose the message of a refused save by the server's `codigo`, 
 
 - **WHEN** the server answers 400 with an error on `fim` or on `avisoPrevioDias`
 - **THEN** Fim da vigência shows "Confira o fim da vigência: ele não pode ser antes do início, nem deixar a data limite antes do ano 1."
+
+#### Scenario: Client not found reads the portfolio again
+
+- **WHEN** the server answers 422 `CLIENTE_NAO_ENCONTRADO`
+- **THEN** the portal reads the client portfolio again
 
 #### Scenario: Unexpected failure
 

@@ -115,7 +115,7 @@ const roles = [
     path: "/painel",
     page: "Painel do comercial",
     // FRONT-03: manager and finance also see "Clientes" (prototype menus).
-    menu: ["Painel do comercial", "Clientes", "Pedidos", "Contratos e avisos"],
+    menu: ["Painel do comercial", "Contratos e avisos", "Clientes", "Pedidos"],
   },
   {
     email: "sergio@distrilux.test",

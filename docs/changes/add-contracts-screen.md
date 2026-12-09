@@ -26,7 +26,8 @@ Show the sales manager every supply contract with the status of its notice deadl
 - `src/app/routes/contracts-page.tsx` composes `/contratos`. The status and the page live in the address (`?situacao=AVISAR&pagina=2`), and the portal filters and pages the one list it reads.
 - The client portfolio (`GET /clientes`) and the client search move from `features/customers` to `src/shared/lib/client-portfolio.ts` and `src/shared/lib/client-search.ts`, so the form searches clients like the client list does (ADR-003). The client list behaves the same.
 - `StatusChip` gains the four contract statuses. The screen passes the text, so "Avisar" can carry its date. Each status has its own icon and look, all blue and none red. `DESIGN.md` records them.
-- The GERENTE menu gets "Contratos e avisos" after "Pedidos".
+- The GERENTE menu gets "Contratos e avisos" right after "Painel do comercial", as in the prototype.
+- `GET /contratos` is read through `src/shared/lib/contract-list.ts` by the contracts page and the dashboard's notices, under one key (`["contracts", "list"]`), following ADR-003. The dashboard's own copy and `features/contracts/api/list-contracts.ts` are gone.
 - The default MSW handlers answer `POST /contratos` with 404.
 
 ## Resulting behavior
@@ -61,7 +62,7 @@ Show the sales manager every supply contract with the status of its notice deadl
 - Nothing in the app opens the review form yet. IA-04 opens it from the triage with the values read from the PDF.
 - `role-access.ts` and `StatusChip` are also changed by S3T05 (#33) and S3T08 (#35). The second to merge keeps every entry.
 - `src/shared/lib` now holds an API call (ADR-003).
-- The dashboard keeps its own contract query (`["dashboard", "contracts"]`, 60 s stale time). A contract saved from the form reaches the dashboard notices when that query is read again.
+- The dashboard's notices read the contracts list key with their own 60 s refresh and a `select`; saving a contract invalidates `["contracts"]`, so the notices follow.
 
 ## Validations executed
 
@@ -114,6 +115,7 @@ After merging develop with #35 and #36 (9b6aafa):
 
 ## Implementation notes
 
-- `avisoTratadoEm` is `null` in the contract. E03 will fill it in, and then the strict schema must change together with the backend.
+- `avisoTratadoEm` is `null` in the contract today; the shared schema also accepts a time, so the list keeps loading when E03 fills it in.
+- PM review of 09/12: the manager menu order, the one read of `GET /contratos`, `avisoTratadoEm`, the client search that keeps a portfolio already read after a failed reload and explains a portfolio too large to search, and the portfolio read again after `CLIENTE_NAO_ENCONTRADO`.
 - The portfolio and search tests stay in `features/customers/__tests__`, beside the 122-client test data they use.
 - Out of scope: "Marcar como tratado" and the menu count (E03), and opening the form from the triage (IA-04).

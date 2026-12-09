@@ -19,7 +19,7 @@ import type {
   ContractList as ContractListData,
   ContractListItem,
   ContractNoticeStatus,
-} from "../types/contracts";
+} from "@/shared/lib/contract-list";
 
 // About one or two laptop screens of rows, like the client list.
 export const CONTRACTS_PER_PAGE = 25;

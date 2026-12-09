@@ -14,13 +14,13 @@ export const menuByRole: Record<Role, readonly MenuEntry[]> = {
     { path: "/pedidos", label: "Meus pedidos" },
   ],
   // Prototype menus and PRD 4.2: manager and finance see every client.
-  // FRONT-09: "Contratos e avisos" goes after the existing entries until the
-  // squad orders the manager's menu (S3T05).
+  // FRONT-09: "Contratos e avisos" right after "Painel do comercial", the
+  // prototype's order; "Clientes em risco" (S3T05) goes between the two.
   GERENTE: [
     { path: "/painel", label: "Painel do comercial" },
+    { path: "/contratos", label: "Contratos e avisos" },
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Pedidos" },
-    { path: "/contratos", label: "Contratos e avisos" },
   ],
   // "Fila do financeiro" (/fila) returns with US-008 (docs/extra.md, E07);
   // until then no menu lists it, and the router sends /fila to the initial

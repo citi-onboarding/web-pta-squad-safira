@@ -1,7 +1,7 @@
 import type {
   ContractListItem,
   ContractNoticeStatus,
-} from "../types/contracts";
+} from "@/shared/lib/contract-list";
 
 export const CONTRACT_STATUSES: readonly ContractNoticeStatus[] = [
   "EM_DIA",

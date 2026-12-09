@@ -2,7 +2,7 @@
 
 ### Requirement: Menu by role
 
-The menu SHALL list the entries of the signed-in role, followed by "Sair". VENDEDOR sees "Clientes" and "Meus pedidos". GERENTE sees "Painel do comercial", "Clientes", "Pedidos", and "Contratos e avisos". FINANCEIRO sees "Fila do financeiro", "Clientes", "Pedidos", and "Painel do comercial". ADMINISTRADOR sees "Usuários". The initial page of each role SHALL retain its current destination.
+The menu SHALL list the entries of the signed-in role, followed by "Sair". VENDEDOR sees "Clientes" and "Meus pedidos". GERENTE sees "Painel do comercial", "Contratos e avisos", "Clientes", and "Pedidos" (the prototype's order). FINANCEIRO sees "Fila do financeiro", "Clientes", "Pedidos", and "Painel do comercial". ADMINISTRADOR sees "Usuários". The initial page of each role SHALL retain its current destination.
 
 #### Scenario: Each role sees its own menu
 

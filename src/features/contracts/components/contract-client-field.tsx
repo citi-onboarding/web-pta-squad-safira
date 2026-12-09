@@ -5,11 +5,14 @@ import { Button } from "@/shared/components/ui/button";
 import { FieldMessage } from "@/shared/components/ui/field-message";
 import { TextField } from "@/shared/components/ui/text-field";
 import type { ApiClient } from "@/shared/lib/api/create-client";
-import { clientPortfolioQueryOptions } from "@/shared/lib/client-portfolio";
+import {
+  PortfolioTooLargeError,
+  clientPortfolioQueryOptions,
+} from "@/shared/lib/client-portfolio";
 import { createClientSearch } from "@/shared/lib/client-search";
 
 import { clientLabel, excerptText } from "../lib/contract-messages";
-import type { ContractClient } from "../types/contracts";
+import type { ContractClient } from "@/shared/lib/contract-list";
 
 // As many matches as the review shows before asking for a narrower term.
 const MAX_MATCHES = 8;
@@ -41,7 +44,10 @@ export function ContractClientField({
   const chosenId = `${id}-chosen`;
   const excerptId = `${id}-excerpt`;
 
-  const matches = term.trim() === "" ? [] : search(term);
+  const matches = useMemo(
+    () => (term.trim() === "" ? [] : search(term)),
+    [search, term],
+  );
   const shown = matches.slice(0, MAX_MATCHES);
 
   return (
@@ -72,11 +78,18 @@ export function ContractClientField({
           {excerptText(excerpt)}
         </p>
       ) : null}
+      {/* A portfolio already read stays searchable when a new read fails. */}
       {term.trim() === "" ? null : portfolio.isPending ? (
         <p role="status" className="text-caption text-muted">
           Carregando clientes…
         </p>
-      ) : portfolio.isError ? (
+      ) : portfolio.data === undefined &&
+        portfolio.error instanceof PortfolioTooLargeError ? (
+        <FieldMessage id={`${id}-load-error`}>
+          A carteira tem mais clientes do que o portal consegue buscar. Avise a
+          equipe de TI.
+        </FieldMessage>
+      ) : portfolio.data === undefined ? (
         <div className="flex flex-wrap items-center gap-3">
           <FieldMessage id={`${id}-load-error`}>
             Não foi possível carregar os clientes.

@@ -4,7 +4,7 @@ Two of the six current DistriLux contracts passed their notice deadline without 
 
 ## What Changes
 
-- New page "Contratos de fornecimento" at `/contratos`, only for GERENTE, listed as "Contratos e avisos" at the end of the manager's menu (after "Painel do comercial"; "Clientes em risco" from PR #33 is not on `develop` yet).
+- New page "Contratos de fornecimento" at `/contratos`, only for GERENTE, listed as "Contratos e avisos" right after "Painel do comercial" in the manager's menu, as in the prototype ("Clientes em risco" from PR #33 goes between them when it reaches `develop`).
 - The list shows each contract with its client, tags ("com aditivo", "renov. automática", "avisa {n} dias antes"), end date, notice period, notice deadline, and the deadline status the API returns, in the API's order. Avisar and Prazo de aviso vencido carry "Ao vencer, o cliente fica bloqueado no ERP."; Vencido carries "Contrato vencido: o cliente fica bloqueado no ERP.".
 - A status filter with the summary counts ("Avisar (2)"), kept in the address; pages of 25 in the browser; cards at 390 px; loading, error with retry, and empty states; a legend of the statuses; "+ Cadastrar contrato pela triagem" leading to `/triagem`.
 - Four new contract status chips in the shared status chip, drawn with blues only and an icon, never red.

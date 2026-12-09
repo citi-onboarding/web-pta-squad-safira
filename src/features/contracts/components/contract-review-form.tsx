@@ -8,6 +8,8 @@ import { Button } from "@/shared/components/ui/button";
 import { SelectField } from "@/shared/components/ui/select-field";
 import { TextField } from "@/shared/components/ui/text-field";
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { clientPortfolioQueryOptions } from "@/shared/lib/client-portfolio";
+import { CONTRACTS_KEY } from "@/shared/lib/contract-list";
 
 import { createContract } from "../api/create-contract";
 import {
@@ -31,7 +33,6 @@ import {
 } from "../lib/contract-messages";
 import { contractSaveProblem } from "../lib/contract-save-problem";
 import { noticeDeadlinePreview } from "../lib/notice-deadline-preview";
-import { CONTRACTS_KEY } from "../queries/contracts-query";
 import { ContractClientField } from "./contract-client-field";
 
 const CONTRACTS_PATH = "/contratos";
@@ -92,7 +93,11 @@ export function ContractReviewForm({
         setErrors({ fim: CONTRACT_SAVE_MESSAGES[problem] });
         setRefusals((count) => count + 1);
       } else if (problem === "CLIENTE_NAO_ENCONTRADO") {
-        // The chosen client is gone: the manager chooses one again.
+        // The chosen client is gone: the manager chooses one again, from
+        // the portfolio read again without it.
+        void queryClient.invalidateQueries({
+          queryKey: clientPortfolioQueryOptions(client).queryKey,
+        });
         setValues((current) => ({ ...current, cliente: null }));
         setErrors({ cliente: "Escolha o cliente." });
         setBanner(CONTRACT_SAVE_MESSAGES[problem]);

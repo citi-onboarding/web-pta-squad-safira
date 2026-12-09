@@ -11,9 +11,11 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
+
 import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/shared/lib/cn";
+import type { ContractNoticeStatus } from "@/shared/lib/contract-list";
 import { STATUS_LABELS } from "@/shared/lib/status-labels";
 
 export type ClientStatus = "ATIVO" | "BLOQUEADO" | "INATIVO";
@@ -29,10 +31,6 @@ export type OrderStatus =
   | "RECUSADO";
 
 export type ChipStatus = ClientStatus | OrderStatus;
-
-// The notice deadline status of a supply contract, as GET /contratos returns it.
-export type ContractNoticeStatus =
-  "EM_DIA" | "AVISAR" | "PRAZO_DE_AVISO_VENCIDO" | "VENCIDO";
 
 // The result of an ERP synchronization cycle (FRONT-11). The server writes
 // its text, so the chip takes it as `label`.

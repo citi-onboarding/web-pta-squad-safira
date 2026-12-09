@@ -2,7 +2,7 @@
 
 See `proposal.md` for the motivation and `specs/contracts/spec.md` for the behavior. The back end on `develop` (merge `088715e`, after PR #62) publishes `GET /contratos` (the whole list, ordered by the nearest notice deadline, with `resumo` counting every status regardless of filters) and `POST /contratos` (strict body; 201 with the contract; 409 `CONTRATO_JA_CADASTRADO`; 422 `CLIENTE_NAO_ENCONTRADO` and `DOCUMENTO_NAO_ENCONTRADO`; 400 with `errors[].path` for an invalid body). Only GERENTE may use either.
 
-The `dashboard` feature already reads `GET /contratos` for its notices with its own schema. Features may not import each other (`AGENTS.md`), so `contracts` keeps its own copy. The client search the form needs lives in `customers`.
+The `dashboard` feature already read `GET /contratos` for its notices with its own schema. Features may not import each other (`AGENTS.md`), so, following ADR-003, the list moves to `src/shared/lib/contract-list.ts` (strict schema, `listContracts`, `contractListQueryOptions` under `["contracts", "list"]`), read by both. The client search the form needs lives in `customers`.
 
 ## Goals / Non-Goals
 
@@ -21,7 +21,7 @@ The `dashboard` feature already reads `GET /contratos` for its notices with its 
 
 ### Contract copied by hand
 
-`features/contracts/types/contracts.ts` copies `ContractList`, `ContractListItem`, `ContractNoticeStatus`, `ContractSummary`, `CreateContract`, `ContractCreateProblem`, and the `errors` of `ContractProblem` from `openapi.json` of `backend-pta-squad-safira`, `develop` at `088715e`, with the commit in a comment. The response schemas are strict like the contract (`z.strictObject`), so a renamed field fails the contract tests instead of showing an empty cell. The dashboard keeps its own, looser copy.
+`features/contracts/types/contracts.ts` copies `ContractList`, `ContractListItem`, `ContractNoticeStatus`, `ContractSummary`, `CreateContract`, `ContractCreateProblem`, and the `errors` of `ContractProblem` from `openapi.json` of `backend-pta-squad-safira`, `develop` at `088715e`, with the commit in a comment. The response schemas are strict like the contract (`z.strictObject`), so a renamed field fails the contract tests instead of showing an empty cell. The list schemas live in `src/shared/lib/contract-list.ts`, shared with the dashboard; the feature keeps the detail, the body and the problems.
 
 ### The whole list, filtered and paged in the browser
 
@@ -72,7 +72,7 @@ The code review found that moving `GET /clientes`, its schema, and its query opt
 
 ## Risks / Trade-offs
 
-- [PR #33 adds "Clientes em risco" to the manager menu, and PR #35 changes `role-access.ts` and `StatusChip`] → The second to merge resolves the conflict; the entries do not overlap. The menu order with #33 becomes "…, Clientes em risco, Contratos e avisos".
+- [PR #33 adds "Clientes em risco" to the manager menu, and PR #35 changes `role-access.ts` and `StatusChip`] → The second to merge resolves the conflict; the entries do not overlap. The menu order with #33 becomes "Painel do comercial, Clientes em risco, Contratos e avisos, Clientes, Pedidos".
 - [A list of hundreds of contracts] → Filtering and paging in the browser stays fast for the dozens DistriLux has; the server can page later without changing the page's behavior.
 - [The form is not reachable from a route yet] → It is covered by component tests with example values; IA-04 opens it.
 

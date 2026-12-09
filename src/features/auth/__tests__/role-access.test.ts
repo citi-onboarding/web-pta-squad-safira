@@ -15,9 +15,9 @@ describe("role access table", () => {
       "GERENTE",
       [
         { path: "/painel", label: "Painel do comercial" },
+        { path: "/contratos", label: "Contratos e avisos" },
         { path: "/clientes", label: "Clientes" },
         { path: "/pedidos", label: "Pedidos" },
-        { path: "/contratos", label: "Contratos e avisos" },
       ],
     ],
     [

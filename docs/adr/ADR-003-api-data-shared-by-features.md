@@ -25,10 +25,11 @@ The `contracts` feature cannot import them from there. Copying them would mean t
 
 When more than one feature reads the same API data, its request, its Zod schema, and its TanStack Query options move together to one module in `src/shared/lib`, named after the data rather than after a screen. That module is still that data's endpoint boundary: it validates every response, and no feature reads that endpoint any other way.
 
-FRONT-09 applies this to the client portfolio and its search:
+FRONT-09 applies this to the client portfolio and its search, and to the contracts list:
 
 - `src/shared/lib/client-portfolio.ts`: `GET /clientes`, every page, under the query key `["customers", "portfolio"]`;
-- `src/shared/lib/client-search.ts`: the search, generic over `{ razaoSocial, codigoErp, cnpj }`.
+- `src/shared/lib/client-search.ts`: the search, generic over `{ razaoSocial, codigoErp, cnpj }`;
+- `src/shared/lib/contract-list.ts`: `GET /contratos`, under the query key `["contracts", "list"]`, read by the contracts page and the dashboard's notices (each screen keeps its own `select` and refresh).
 
 These rules must hold:
 

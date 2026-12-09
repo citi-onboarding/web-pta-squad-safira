@@ -18,7 +18,7 @@ import {
   seedContracts,
 } from "@/features/contracts/__tests__/contract-test-data";
 import { ContractReviewForm } from "@/features/contracts/components/contract-review-form";
-import type { ContractList } from "@/features/contracts/types/contracts";
+import type { ContractList } from "@/shared/lib/contract-list";
 import { env } from "@/shared/lib/env/env";
 import { server } from "@/shared/testing/msw/server";
 

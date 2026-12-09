@@ -1,6 +1,8 @@
 import { formatDate } from "@/shared/lib/format-date";
 
-import type { ContractClient, CreateContract } from "../types/contracts";
+import type { ContractClient } from "@/shared/lib/contract-list";
+
+import type { CreateContract } from "../types/contracts";
 import { CONTRACT_SAVE_MESSAGES } from "./contract-messages";
 
 // The server's limits (CreateContract in openapi.json, develop 088715e).

@@ -1,8 +1,9 @@
 import type {
-  ContractDetail,
   ContractList,
   ContractListItem,
-} from "../types/contracts";
+} from "@/shared/lib/contract-list";
+
+import type { ContractDetail } from "../types/contracts";
 
 // Shapes of `ContractList`, `ContractListItem`, and `ContractDetail` in
 // openapi.json of backend-pta-squad-safira (develop, commit 088715e). The

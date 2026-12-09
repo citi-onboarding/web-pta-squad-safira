@@ -28,3 +28,10 @@
 - [x] 5.3 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, `openspec validate --strict`, skills), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, one at a time, and record the results. Results in `docs/changes/add-contracts-screen.md`; the only failures are the known timing tests of `customer-pages.test.tsx` and `order-editor.test.tsx`.
 - [x] 5.4 Write `docs/changes/add-contracts-screen.md` from the template and evaluate the ADR. ADR-003 records the API data moved to `src/shared/lib`.
 - [x] 5.5 Review the local changes with `/citi-code-review` and `/code-review` and fix the findings with tests. Fixed: the client search states and the focus were untested; a notice deadline before the year 1 and a 400 on `avisoPrevioDias`; the date keyboard; a non-ISO initial date; a client not found; a blank excerpt. Kept: `avisoTratadoEm` stays `null` until E03 changes the contract.
+
+## 6. PM review (09/12)
+
+- [x] 6.1 Specs: the manager menu order, one shared read of `GET /contratos`, `avisoTratadoEm` as a time, the client search after a failed reload and with a portfolio too large, the portfolio read again after `CLIENTE_NAO_ENCONTRADO`.
+- [x] 6.2 Red: the menu tests, `src/shared/lib/contract-list.test.ts`, the dashboard notices key, and the three client search tests of `contract-review-form.test.tsx`.
+- [x] 6.3 Green: `src/shared/lib/contract-list.ts` used by the page, the form and the dashboard; `StatusChip` takes `ContractNoticeStatus` from it; `ContractClientField` checks the data before the error; the form invalidates the portfolio.
+- [x] 6.4 Run the gates and the e2e suite.

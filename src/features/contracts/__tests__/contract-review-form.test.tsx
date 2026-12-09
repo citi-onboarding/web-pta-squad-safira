@@ -258,6 +258,74 @@ describe("contract review form", () => {
     });
   });
 
+  describe("client search after the first read", () => {
+    it("keeps searching the clients already read when a new read fails", async () => {
+      let fail = false;
+      serveContracts();
+      server.use(
+        http.get(`${API_URL}/clientes`, () =>
+          fail
+            ? HttpResponse.json(
+                { title: "Internal Server Error", status: 500, detail: "x" },
+                { status: 500 },
+              )
+            : HttpResponse.json(clientPage()),
+        ),
+      );
+      const { queryClient } = renderForm({ ...EXAMPLE, cliente: null });
+      const user = userEvent.setup({ delay: null });
+      await user.type(
+        screen.getByRole("searchbox", { name: "Cliente" }),
+        "C9002",
+      );
+      await screen.findByRole("button", {
+        name: "Construtora Escarpa S.A. · C9002",
+      });
+
+      fail = true;
+      await queryClient.refetchQueries({ queryKey: ["customers"] });
+      expect(
+        queryClient.getQueryState(["customers", "portfolio"])?.status,
+      ).toBe("error");
+      // The screen hears about the failure after the query does.
+      await delay(20);
+
+      expect(
+        screen.getByRole("button", {
+          name: "Construtora Escarpa S.A. · C9002",
+        }),
+      ).toBeVisible();
+      expect(
+        screen.queryByText("Não foi possível carregar os clientes."),
+      ).not.toBeInTheDocument();
+    });
+
+    it("says when the portfolio is too large to search, without trying again", async () => {
+      serveContracts();
+      server.use(
+        http.get(`${API_URL}/clientes`, () =>
+          HttpResponse.json({ ...clientPage(), total: 1_000_000 }),
+        ),
+      );
+      renderForm({ ...EXAMPLE, cliente: null });
+      const user = userEvent.setup({ delay: null });
+
+      await user.type(
+        screen.getByRole("searchbox", { name: "Cliente" }),
+        "C9002",
+      );
+
+      expect(
+        await screen.findByText(
+          "A carteira tem mais clientes do que o portal consegue buscar. Avise a equipe de TI.",
+        ),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "Tentar de novo" }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   describe("notice lead time", () => {
     it("starts at 30 and says when the portal warns", () => {
       serveContracts();
@@ -578,6 +646,28 @@ describe("contract review form", () => {
       expect(
         screen.queryByText("Comercial Jaçanã Ltda · C9001"),
       ).not.toBeInTheDocument();
+    });
+
+    it("reads the clients again when the server did not find the chosen one", async () => {
+      let reads = 0;
+      serveContracts(refuse(422, { codigo: "CLIENTE_NAO_ENCONTRADO" }));
+      server.use(
+        http.get(`${API_URL}/clientes`, () => {
+          reads += 1;
+          return HttpResponse.json(clientPage());
+        }),
+      );
+      renderForm();
+      const user = userEvent.setup({ delay: null });
+      await waitFor(() => {
+        expect(reads).toBe(1);
+      });
+
+      await user.click(save());
+
+      await waitFor(() => {
+        expect(reads).toBe(2);
+      });
     });
 
     it("shows a 400 about the notice period on the end date", async () => {
