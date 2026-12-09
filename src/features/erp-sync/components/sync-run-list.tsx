@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 import { DataTable } from "@/shared/components/ui/data-table";
 import type { DataTableColumn } from "@/shared/components/ui/data-table";
 import { EmptyState } from "@/shared/components/ui/empty-state";
@@ -5,7 +7,7 @@ import { Pagination } from "@/shared/components/ui/pagination";
 import { StatusChip } from "@/shared/components/ui/status-chip";
 import { apiTimestamp } from "@/shared/lib/datetime";
 import { formatDateTime } from "@/shared/lib/format-date-time";
-import { lastPage } from "@/shared/lib/past-last-page";
+import { lastPage } from "@/shared/lib/paginate";
 
 import { NO_SYNC_RUN_YET, SYNC_LOG_CAPTION } from "../types/sync-messages";
 import type { SyncRun, SyncRunPage } from "../types/sync-runs";
@@ -40,6 +42,17 @@ const columns: DataTableColumn<SyncRun>[] = [
 ];
 
 export function SyncRunList({ page, hrefForPage }: SyncRunListProps) {
+  // After a page change the focus goes to the top of the new page, where
+  // screen readers also hear the page number, as in the order list.
+  const top = useRef<HTMLParagraphElement>(null);
+  const shownPage = useRef(page.pagina);
+  useEffect(() => {
+    if (shownPage.current !== page.pagina) {
+      top.current?.focus();
+    }
+    shownPage.current = page.pagina;
+  }, [page.pagina]);
+
   if (page.itens.length === 0) {
     return <EmptyState message={NO_SYNC_RUN_YET} />;
   }
@@ -48,14 +61,18 @@ export function SyncRunList({ page, hrefForPage }: SyncRunListProps) {
 
   return (
     <div className="flex flex-col gap-4">
+      {pageCount > 1 ? (
+        <p ref={top} tabIndex={-1} className="sr-only">
+          {`Página ${String(page.pagina)} de ${String(pageCount)}.`}
+        </p>
+      ) : null}
       <DataTable
         caption={SYNC_LOG_CAPTION}
         columns={columns}
         rows={page.itens}
-        // The contract has no cycle id; two cycles may share start and type.
-        getRowKey={(run, index) =>
-          `${String(index)}-${run.iniciouEm}-${run.tipo}`
-        }
+        // The contract has no cycle id, and two cycles may share start and
+        // type, so the key is the row position alone.
+        getRowKey={(_run, index) => String(index)}
       />
       <Pagination
         page={page.pagina}

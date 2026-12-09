@@ -9,7 +9,7 @@ import { StatusChip } from "@/shared/components/ui/status-chip";
 import { apiTimestamp } from "@/shared/lib/datetime";
 import { formatDay } from "@/shared/lib/format-date-time";
 import { formatMoney } from "@/shared/lib/format-money";
-import { lastPage } from "@/shared/lib/past-last-page";
+import { lastPage } from "@/shared/lib/paginate";
 
 import {
   NO_ERP_NUMBER,

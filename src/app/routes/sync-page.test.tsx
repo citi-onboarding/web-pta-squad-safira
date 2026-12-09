@@ -191,6 +191,76 @@ describe("ERP synchronization page", () => {
     ).toBeVisible();
   });
 
+  it("asks for page 10000 for a huge page number and moves to the last page", async () => {
+    answerRuns(pagedRuns);
+    const router = renderAt("/sync?pagina=99999999999999999999");
+
+    await waitFor(() => {
+      expect(address(router)).toBe("/sync?pagina=3");
+    });
+    expect(asked[0]).toEqual({ pagina: "10000" });
+    expect(
+      await within(await screen.findByRole("table")).findByText(
+        "Página 3 do registro",
+      ),
+    ).toBeVisible();
+  });
+
+  it("shows the loading state, not the empty message, while it moves from a page past the last", async () => {
+    let release: () => void = () => {};
+    const lastPageAnswered = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get(`${API}/sync/registros`, async ({ request }) => {
+        const query = new URL(request.url).searchParams;
+        asked.push(Object.fromEntries(query));
+        if (query.get("pagina") === "3") {
+          await lastPageAnswered;
+        }
+        return HttpResponse.json(pagedRuns(query));
+      }),
+    );
+    const router = renderAt("/sync?pagina=9");
+
+    // The page past the last stays as placeholder while page 3 is asked.
+    await waitFor(() => {
+      expect(asked.at(-1)).toEqual({ pagina: "3" });
+    });
+    expect(address(router)).toBe("/sync?pagina=3");
+    expect(screen.getByText("Carregando sincronizações…")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Nenhuma sincronização registrada ainda."),
+    ).not.toBeInTheDocument();
+
+    release();
+    expect(
+      await within(await screen.findByRole("table")).findByText(
+        "Página 3 do registro",
+      ),
+    ).toBeVisible();
+  });
+
+  it("takes the focus to the top of the new page after a page change", async () => {
+    answerRuns(pagedRuns);
+    renderAt("/sync?pagina=2");
+    const user = userEvent.setup();
+
+    await within(await screen.findByRole("table")).findByText(
+      "Página 2 do registro",
+    );
+    await user.click(
+      within(screen.getByRole("navigation", { name: "Paginação" })).getByRole(
+        "link",
+        { name: "Próxima" },
+      ),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Página 3 de 3.")).toHaveFocus();
+    });
+  });
+
   it("shows the loading state while the cycles load", async () => {
     server.use(
       http.get(`${API}/sync/registros`, async () => {

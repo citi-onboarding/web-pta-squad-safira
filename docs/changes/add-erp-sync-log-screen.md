@@ -17,17 +17,19 @@ Give the administrator the ERP synchronization log (PRD 4.2, US-002), so Lucas c
 ## Change made
 
 - `erp-sync` gained `getSyncRuns`, `syncRunsQueryOptions` (key `["erp-sync", "runs", pagina]`, previous page kept while the next loads), the `SyncRun` and `SyncRunPage` schemas copied from `openapi.json` of the back end (`develop`, commit `5d2aaef`), the screen texts, `syncLogAddress`, and `SyncRunList`.
-- `StatusChip` accepts the four result codes `SUCESSO`, `PARCIAL`, `FALHA`, and `EM_ANDAMENTO` with the server's text as `label`. The code alone chooses the look: filled with a check, tinted with a warning triangle, the error look with an X, and outlined with a clock. A chip with a server text wraps instead of overflowing.
+- `StatusChip` accepts the four result codes `SUCESSO`, `PARCIAL`, `FALHA`, and `EM_ANDAMENTO` with the server's text as `label`. The code alone chooses the look: filled with a check, tinted with a warning triangle, the error look with an X, and outlined with a clock. A chip with a server text wraps instead of overflowing, and its text breaks inside the chip (`min-w-0 break-words`). A result code the portal does not know shows its text in the informative chip; the schema reads `resultado` as text, so the list of codes lives only in `StatusChip`.
 - `/sync` (`sync-page.tsx`) is routed and listed in the ADMINISTRADOR menu after "Usuários".
 - "Fila do financeiro" left the FINANCEIRO menu. "Clientes" is now the first entry and the initial page. The `/fila` placeholder left the router; `/fila` now takes a signed-in user to the initial page of their role.
-- The rule that moves an address past the last page to the last one moved from `/pedidos` to `src/shared/lib/past-last-page.ts` (`pageToMoveTo`), used by both lists. It also exports `lastPage()`, the page count that `/sync`, `/pedidos`, and the rule itself share.
+- The rule that moves an address past the last page to the last one moved from `/pedidos` to `src/shared/lib/past-last-page.ts` (`pageToMoveTo`), used by both lists. `lastPage()`, the page count that `/sync`, `/pedidos`, the rule, and `paginate()` share, lives in `paginate.ts`.
+- `parsePage` reads a page above 10000 as 10000, the largest page the back end accepts on its lists, so a huge number in the address no longer ends in a 400 that "Tentar de novo" cannot fix.
+- `SyncRunList` takes the focus to a hidden "Página X de Y." at the top after a page change, as the order list does. Its row key is the row position alone, because the contract has no cycle id.
 - MSW answers `GET /sync/registros` with an empty log by default.
 
 ## Resulting behavior
 
 - The administrator opens "Sincronização com o ERP" and sees the title, "Roda pelo menos a cada hora e busca só o que mudou. A chave do ERP fica só no servidor.", and the cycles with Início (`dd/mm/aaaa hh:mm`, Recife), Tipo, Resultado, and Detalhe as the server writes them.
 - Each result shows in the chip of its code, whatever its text says.
-- Pages of 20 from the server, with the page in the address (`/sync?pagina=2`). An invalid page reads as the first; a page past the last moves to the last.
+- Pages of 20 from the server, with the page in the address (`/sync?pagina=2`). An invalid page reads as the first; a page above 10000 reads as 10000; a page past the last moves to the last, showing the loading state (never the empty message) while it moves. After a page change the focus goes to the top of the new page, which reads "Página X de Y.".
 - Loading shows "Carregando sincronizações…"; a failure shows "Não foi possível carregar as sincronizações. Tente de novo." with "Tentar de novo"; no cycle shows "Nenhuma sincronização registrada ainda.".
 - At 390 px each cycle is a card with the same four labels, without horizontal scrolling.
 - VENDEDOR, GERENTE, and FINANCEIRO see "Você não tem acesso a esta página" at `/sync`, and the portal does not ask for the cycles.
@@ -36,7 +38,7 @@ Give the administrator the ERP synchronization log (PRD 4.2, US-002), so Lucas c
 ## Impact
 
 - API: consumes `GET /sync/registros` (BACK-04, already in `develop` of the back end). No API change.
-- Shared code: `StatusChip` gained the sync result codes; the existing statuses keep their texts and looks. `/pedidos` uses the shared past-last-page rule with the same behavior.
+- Shared code: `parsePage` caps the page at 10000 for every list that reads it (`/sync`, `/pedidos`, the client lists, the dashboard); before, `/pedidos?pagina=10001` also got a 400. `StatusChip` gained the sync result codes; the existing statuses keep their texts and looks. `/pedidos` uses the shared past-last-page rule with the same behavior.
 - Routing: `/sync` is new; `/fila` redirects to `/`, which sends each role to its initial page, so bookmarks to `/fila` no longer end on a dead page.
 - Conflicts: PR #33 (churn risk screen) and the users screen pull request of S3T08 also change `role-access.ts` and `router.tsx`.
 
@@ -53,7 +55,7 @@ Run after the PM review fixes and the local code review, on commit `715403a`, on
 | `pnpm test:e2e`                                      | 121 passed in 5.7 min, including `e2e/sync.spec.ts` (desktop and 390 px, light and dark, axe; finance starts at "Clientes" and `/fila` lands there), `e2e/sign-in.spec.ts`, and `e2e/dashboard.spec.ts`.                                                                                                                                                                                                                                                                                                                                                     |
 | `openspec validate add-erp-sync-log-screen --strict` | Valid.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
-Red, Green, and Refactor evidence is in `tasks.md`: 27 failing tests in the first Red, and 5 failing tests in the Red of the PM review fixes (section 7).
+Red, Green, and Refactor evidence is in `tasks.md`: 27 failing tests in the first Red, 5 failing tests in the Red of the PM review fixes (section 7), and 8 in the Red of the second round (section 8).
 
 ## Related artifacts
 
