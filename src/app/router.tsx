@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 
 import { AuthRoot } from "@/features/auth/components/auth-root";
@@ -11,7 +11,6 @@ import { ContractsPage } from "./routes/contracts-page";
 import { CustomerPage } from "./routes/customer-page";
 import { CustomersPage } from "./routes/customers-page";
 import { EditOrderPage } from "./routes/edit-order-page";
-import { FinanceQueuePage } from "./routes/finance-queue-page";
 import { LoginPage } from "./routes/login-page";
 import { MyOrdersPage } from "./routes/my-orders-page";
 import { NewOrderPage } from "./routes/new-order-page";
@@ -19,6 +18,7 @@ import { NotFoundPage } from "./routes/not-found-page";
 import { OrderPage } from "./routes/order-page";
 import { RouteErrorPage } from "./routes/route-error-page";
 import { SalesDashboardPage } from "./routes/sales-dashboard-page";
+import { SyncPage } from "./routes/sync-page";
 import { TriagePage } from "./routes/triage-page";
 import { UsersPage } from "./routes/users-page";
 
@@ -32,6 +32,9 @@ export const routes: RouteObject[] = [
         element: <ProtectedRoute />,
         children: [
           { path: "/", element: <RoleHomeRedirect /> },
+          // The finance queue returns with US-008 (docs/extra.md, E07); until
+          // then a saved link goes to the initial page of the role.
+          { path: "/fila", element: <Navigate to="/" replace /> },
           {
             element: <AppShell />,
             children: [
@@ -50,8 +53,8 @@ export const routes: RouteObject[] = [
                   { path: "/triagem", element: <TriagePage /> },
                   { path: "/painel", element: <SalesDashboardPage /> },
                   { path: "/contratos", element: <ContractsPage /> },
-                  { path: "/fila", element: <FinanceQueuePage /> },
                   { path: "/usuarios", element: <UsersPage /> },
+                  { path: "/sync", element: <SyncPage /> },
                 ],
               },
             ],

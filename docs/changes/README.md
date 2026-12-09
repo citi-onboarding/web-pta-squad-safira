@@ -32,6 +32,8 @@ to date as the change evolves.
 | ----------------------------- | ------------------------------------------------------------------------------ | ----------- | ------------ |
 | add-contracts-screen          | Contracts list and review form (FRONT-09)                                      | in-progress | ADR-003      |
 | add-sales-dashboard-screen    | Sales dashboard screen (FRONT-07)                                              | in-progress | —            |
+| add-user-management-screen    | User management screen (FRONT-12)                                              | in-progress | —            |
+| add-erp-sync-log-screen       | ERP synchronization log and finance initial page (FRONT-11)                    | in-progress | —            |
 | adjust-order-screen           | New order screen adjustments (FRONT-04)                                        | in-progress | ADR-002      |
 | add-all-orders-for-managers   | Orders for sales managers and finance (FRONT-17)                               | in-progress | —            |
 | add-order-list-and-detail     | Order list, order page, and the client's orders (FRONT-06)                     | in-progress | —            |

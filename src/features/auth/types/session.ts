@@ -1,11 +1,6 @@
 import { z } from "zod";
 
-export const roleSchema = z.enum([
-  "VENDEDOR",
-  "GERENTE",
-  "FINANCEIRO",
-  "ADMINISTRADOR",
-]);
+import { roleSchema } from "@/shared/lib/roles";
 
 export const sessionSchema = z.object({
   id: z.uuid(),

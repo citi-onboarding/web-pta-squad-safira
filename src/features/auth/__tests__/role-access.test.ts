@@ -23,13 +23,18 @@ describe("role access table", () => {
     [
       "FINANCEIRO",
       [
-        { path: "/fila", label: "Fila do financeiro" },
         { path: "/clientes", label: "Clientes" },
         { path: "/pedidos", label: "Pedidos" },
         { path: "/painel", label: "Painel do comercial" },
       ],
     ],
-    ["ADMINISTRADOR", [{ path: "/usuarios", label: "Usuários" }]],
+    [
+      "ADMINISTRADOR",
+      [
+        { path: "/usuarios", label: "Usuários" },
+        { path: "/sync", label: "Sincronização com o ERP" },
+      ],
+    ],
   ] as const)("lists only the menu entries of %s", (role, entries) => {
     expect(menuByRole[role]).toEqual(entries);
   });
@@ -37,7 +42,7 @@ describe("role access table", () => {
   it.each([
     ["VENDEDOR", "/clientes"],
     ["GERENTE", "/painel"],
-    ["FINANCEIRO", "/fila"],
+    ["FINANCEIRO", "/clientes"],
     ["ADMINISTRADOR", "/usuarios"],
   ] as const)("sends %s to %s as the initial page", (role, path) => {
     expect(initialPathFor(role)).toBe(path);
@@ -49,7 +54,16 @@ describe("role access table", () => {
     ["VENDEDOR", "/usuarios", false],
     ["GERENTE", "/painel", true],
     ["GERENTE", "/fila", false],
-    ["FINANCEIRO", "/fila", true],
+    // The finance queue stays out of every menu until US-008 (E07).
+    ["FINANCEIRO", "/fila", false],
+    ["VENDEDOR", "/fila", false],
+    ["ADMINISTRADOR", "/fila", false],
+    // The ERP synchronization log, only for the administrator (FRONT-11).
+    ["ADMINISTRADOR", "/sync", true],
+    ["ADMINISTRADOR", "/SYNC/", true],
+    ["VENDEDOR", "/sync", false],
+    ["GERENTE", "/sync", false],
+    ["FINANCEIRO", "/sync", false],
     ["FINANCEIRO", "/clientes", true],
     ["FINANCEIRO", "/painel", true],
     ["ADMINISTRADOR", "/usuarios", true],
