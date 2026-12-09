@@ -20,6 +20,7 @@ import { RouteErrorPage } from "./routes/route-error-page";
 import { SalesDashboardPage } from "./routes/sales-dashboard-page";
 import { SyncPage } from "./routes/sync-page";
 import { TriagePage } from "./routes/triage-page";
+import { TriageResultPage } from "./routes/triage-result-page";
 import { UsersPage } from "./routes/users-page";
 
 export const routes: RouteObject[] = [
@@ -51,6 +52,7 @@ export const routes: RouteObject[] = [
                   },
                   { path: "/pedidos/:id", element: <OrderPage /> },
                   { path: "/triagem", element: <TriagePage /> },
+                  { path: "/triagem/:id", element: <TriageResultPage /> },
                   { path: "/painel", element: <SalesDashboardPage /> },
                   { path: "/contratos", element: <ContractsPage /> },
                   { path: "/usuarios", element: <UsersPage /> },

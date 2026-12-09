@@ -102,7 +102,9 @@ describe("uploadDocument", () => {
     await expect(
       uploadDocument(api(), { arquivo: pdfFile(), clienteId: null }),
     ).resolves.toEqual(orderResult());
-    expect((received?.get("arquivo") as File).name).toBe("pedido-jacana.pdf");
+    // jsdom's File loses its name on the way through MSW ("blob"); the test
+    // above checks the File itself.
+    expect((received?.get("arquivo") as File).type).toBe("application/pdf");
   });
 });
 

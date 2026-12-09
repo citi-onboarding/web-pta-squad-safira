@@ -37,8 +37,9 @@ export const menuByRole: Record<Role, readonly MenuEntry[]> = {
 };
 
 const extraPathsByRole: Partial<Record<Role, readonly string[]>> = {
-  VENDEDOR: ["/triagem"],
-  GERENTE: ["/triagem"],
+  // FRONT-08: the upload and a triage result.
+  VENDEDOR: ["/triagem", "/triagem/:id"],
+  GERENTE: ["/triagem", "/triagem/:id"],
 };
 
 const financeDeniedRoutes = [

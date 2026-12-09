@@ -4,6 +4,9 @@ import type {
   TriageResult,
 } from "../types/triage";
 
+// Any field of any shape of the result; each builder returns a whole result.
+type ResultOverrides = Partial<Record<keyof TriageResult, unknown>>;
+
 // Shapes of `TriageResult` and `TriageOrder` in openapi.json of
 // backend-pta-squad-safira (develop, merge 9209252: IA-02 #58 and #61, IA-03
 // contract #66). The texts of the steps and alerts follow the examples of
@@ -137,9 +140,7 @@ const STEPS = [
 ];
 
 // A pending order identified by CNPJ, in the salesperson's portfolio.
-export function orderResult(
-  overrides: Partial<TriageResult> = {},
-): TriageResult {
+export function orderResult(overrides: ResultOverrides = {}): TriageResult {
   return {
     id: TRIAGE_ID,
     arquivo: "pedido-jacana.pdf",
@@ -163,7 +164,7 @@ export function orderResult(
 
 // The same order without CNPJ: the name gives two candidates.
 export function orderByNameResult(
-  overrides: Partial<TriageResult> = {},
+  overrides: ResultOverrides = {},
 ): TriageResult {
   return orderResult({
     identificacao: "NOME",
@@ -176,9 +177,7 @@ export function orderByNameResult(
   });
 }
 
-export function contractResult(
-  overrides: Partial<TriageResult> = {},
-): TriageResult {
+export function contractResult(overrides: ResultOverrides = {}): TriageResult {
   return orderResult({
     tipo: "CONTRATO",
     motivo: "O documento é um contrato de fornecimento com vigência.",
@@ -187,9 +186,7 @@ export function contractResult(
   });
 }
 
-export function otherResult(
-  overrides: Partial<TriageResult> = {},
-): TriageResult {
+export function otherResult(overrides: ResultOverrides = {}): TriageResult {
   return orderResult({
     tipo: "OUTRO",
     motivo: "O documento é um boleto, não um pedido.",
@@ -198,9 +195,7 @@ export function otherResult(
   });
 }
 
-export function unreadResult(
-  overrides: Partial<TriageResult> = {},
-): TriageResult {
+export function unreadResult(overrides: ResultOverrides = {}): TriageResult {
   return {
     ...orderResult(),
     identificacao: "NAO_IDENTIFICADO",

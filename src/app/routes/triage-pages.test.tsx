@@ -177,7 +177,8 @@ describe("triage upload", () => {
     expect(await findResult()).toBeVisible();
     expect(router.state.location.pathname).toBe(RESULT_PATH);
     expect(uploads).toHaveLength(1);
-    expect((uploads[0].get("arquivo") as File).name).toBe("pedido-jacana.pdf");
+    // jsdom's File loses its name on the way through MSW ("blob").
+    expect((uploads[0].get("arquivo") as File).type).toBe("application/pdf");
     expect(uploads[0].has("clienteId")).toBe(false);
   });
 
@@ -287,10 +288,10 @@ describe("triage result", () => {
     renderAt(RESULT_PATH);
 
     expect(await findResult()).toBeVisible();
-    expect(screen.getByText("pedido-jacana.pdf")).toBeVisible();
     expect(
-      screen.getByText("O agente classificou como Pedido de compra"),
+      await screen.findByText("O agente classificou como Pedido de compra"),
     ).toBeVisible();
+    expect(screen.getByText("pedido-jacana.pdf")).toBeVisible();
     expect(
       screen.getByText(
         "O documento lista produtos, quantidades e pede a entrega.",

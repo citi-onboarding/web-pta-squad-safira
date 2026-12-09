@@ -1,0 +1,138 @@
+import {
+  CLIENT_BLOCKED,
+  CLIENT_INACTIVE,
+  NEED_CLIENT,
+  REVIEW_ITEMS,
+  otherPortfolio,
+} from "../types/triage-messages";
+import type { OrderLine, TriageOrderItem, TriageResult } from "../types/triage";
+
+// A product chosen for an item without a match.
+export type ChosenProduct = {
+  id: string;
+  codigoErp: string;
+  descricao: string;
+  unidade: string;
+};
+
+// What the person did with an item still to review. Checked items need
+// nothing, so they have no review.
+export type ItemReview =
+  | { kind: "product"; produto: ChosenProduct; quantidade: string }
+  | { kind: "quantity"; quantidade: string }
+  | { kind: "sum" }
+  | { kind: "removed" };
+
+// The reviews by item position.
+export type ItemReviews = Partial<Record<number, ItemReview>>;
+
+const MAX_QUANTITY = 9999;
+
+// A whole quantity from 1 to 9999 (RN-06), or null.
+export function parseQuantity(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return null;
+  }
+  const quantity = Number(trimmed);
+  return quantity >= 1 && quantity <= MAX_QUANTITY ? quantity : null;
+}
+
+export function isPending(
+  item: TriageOrderItem,
+  review: ItemReview | undefined,
+): boolean {
+  switch (item.situacao) {
+    case "CONFERIDO":
+      return false;
+    case "REVISAR_UNIDADE":
+      return !(
+        review?.kind === "quantity" && parseQuantity(review.quantidade) !== null
+      );
+    case "CONFIRMAR_SOMA":
+      return review?.kind !== "sum";
+    case "SEM_CORRESPONDENCIA":
+      return !(
+        review?.kind === "removed" ||
+        (review?.kind === "product" &&
+          parseQuantity(review.quantidade) !== null)
+      );
+  }
+}
+
+export function pendingCount(
+  items: readonly TriageOrderItem[],
+  reviews: ItemReviews,
+): number {
+  return items.filter((item) => isPending(item, reviews[item.posicao])).length;
+}
+
+// Why "Confirmar e montar o pedido" is disabled, the first reason that
+// applies; null when it may be confirmed. The server checks it all again.
+export function confirmBlock(
+  result: TriageResult,
+  reviews: ItemReviews,
+): string | null {
+  const { cliente } = result;
+  if (cliente === null) {
+    return NEED_CLIENT;
+  }
+  if (cliente.status === "BLOQUEADO") {
+    return CLIENT_BLOCKED;
+  }
+  if (cliente.status === "INATIVO") {
+    return CLIENT_INACTIVE;
+  }
+  if (!cliente.naCarteira) {
+    return otherPortfolio(cliente.codigoVendedor);
+  }
+  const items = result.pedido?.itens ?? [];
+  return pendingCount(items, reviews) > 0 ? REVIEW_ITEMS : null;
+}
+
+function lineOf(
+  item: TriageOrderItem,
+  review: ItemReview | undefined,
+): OrderLine | null {
+  if (review?.kind === "removed") {
+    return null;
+  }
+  if (review?.kind === "product") {
+    const quantity = parseQuantity(review.quantidade);
+    return quantity === null
+      ? null
+      : { produtoId: review.produto.id, quantidade: quantity };
+  }
+  if (item.produto === null) {
+    return null;
+  }
+  const quantity =
+    review?.kind === "quantity"
+      ? parseQuantity(review.quantidade)
+      : item.quantidade;
+  return quantity === null
+    ? null
+    : { produtoId: item.produto.id, quantidade: quantity };
+}
+
+// The items to copy into the draft: each kept item's product and quantity,
+// with the items of the same product added together, in the document's order.
+export function reviewedLines(
+  items: readonly TriageOrderItem[],
+  reviews: ItemReviews,
+): OrderLine[] {
+  const byProduct = new Map<string, number>();
+  for (const item of items) {
+    const line = lineOf(item, reviews[item.posicao]);
+    if (line !== null) {
+      byProduct.set(
+        line.produtoId,
+        (byProduct.get(line.produtoId) ?? 0) + line.quantidade,
+      );
+    }
+  }
+  return [...byProduct].map(([produtoId, quantidade]) => ({
+    produtoId,
+    quantidade,
+  }));
+}

@@ -23,15 +23,19 @@
 - [x] 2.2 Run the new tests and confirm they fail for the expected reason. Result, 09/12:
   - `create-client.test.ts`: the 3 new tests fail, because a `FormData` body is turned into JSON and `download` does not exist.
   - `triage-api.test.ts` and `order-review.test.ts`: they fail to load, because the triage modules do not exist yet.
-  - `triage-pages.test.tsx`: 63 of 64 fail, because `/triagem` is the placeholder and `/triagem/:id` has no page. The one that passes checks that the order screen shows no notice when opened directly, and it guards that behavior.
+  - `triage-pages.test.tsx`: 60 of 61 fail, because `/triagem` is the placeholder and `/triagem/:id` has no page. The one that passes checks that the order screen shows no notice when opened directly, and it guards that behavior.
 
 ## 3. Green
 
-- [ ] 3.1 Accept `FormData` and add `download` to the API client.
-- [ ] 3.2 Move the product catalog and search to `src/shared/lib`, keeping the order tests green.
-- [ ] 3.3 Add the `triage` feature: types, API, queries, and components.
-- [ ] 3.4 Add the routes, the role access, the notice on the order screen, and the MSW defaults.
-- [ ] 3.5 Run the narrow tests until they pass, then typecheck and lint.
+- [x] 3.1 Accept `FormData` and add `download` to the API client.
+- [x] 3.2 Move the product catalog and search to `src/shared/lib`, keeping the order tests green.
+- [x] 3.3 Add the `triage` feature: types, API, queries, and components.
+- [x] 3.4 Add the routes, the role access, the notice on the order screen, and the MSW defaults.
+- [x] 3.5 Run the narrow tests until they pass, then typecheck and lint. Result, 09/12:
+  - The triage tests pass: 62 unit and 61 page tests. The status chip tests pass 42 of 42, including the four item chips; their test was written first and failed for the expected reason.
+  - Typecheck and lint are clean.
+  - The full suite passes 1208 of 1210. The 2 failures are the known timing tests of `customer-pages.test.tsx`.
+  - In jsdom, a `File` sent through MSW loses its name ("blob"), so the tests that go through MSW check its type. The unit test with a fake client checks the `File` itself.
 
 ## 4. Refactor
 

@@ -3,11 +3,15 @@ import {
   CalendarCheck,
   CalendarX,
   Check,
+  CircleCheck,
   CircleMinus,
   Clock,
   Info,
   Lock,
   PencilLine,
+  Ruler,
+  SearchX,
+  Sigma,
   TriangleAlert,
   X,
 } from "lucide-react";
@@ -114,6 +118,27 @@ const SYNC_RESULT_CHIPS: Record<
   EM_ANDAMENTO: { icon: Clock, appearance: "outline" },
 };
 
+// The review status of an item the triage read from a document (FRONT-08).
+// None is an error: each one asks the person for something, or nothing.
+export type ItemReviewStatus =
+  "CONFERIDO" | "REVISAR_UNIDADE" | "CONFIRMAR_SOMA" | "SEM_CORRESPONDENCIA";
+
+const ITEM_REVIEW_CHIPS: Record<
+  ItemReviewStatus,
+  { icon: LucideIcon; appearance: Exclude<Appearance, "error"> }
+> = {
+  CONFERIDO: { icon: CircleCheck, appearance: "filled" },
+  REVISAR_UNIDADE: { icon: Ruler, appearance: "tinted" },
+  CONFIRMAR_SOMA: { icon: Sigma, appearance: "outline" },
+  SEM_CORRESPONDENCIA: { icon: SearchX, appearance: "dashed" },
+};
+
+// Every status that takes its text from the screen, by code.
+const LABELLED_CHIPS: Record<
+  string,
+  { icon: LucideIcon; appearance: Appearance }
+> = { ...CONTRACT_CHIPS, ...SYNC_RESULT_CHIPS, ...ITEM_REVIEW_CHIPS };
+
 const UNKNOWN_SYNC_RESULT_CHIP: { icon: LucideIcon; appearance: Appearance } = {
   icon: Info,
   appearance: "outline",
@@ -130,24 +155,21 @@ const APPEARANCE_CLASSES: Record<Appearance, string> = {
 type StatusChipProps = (
   | { status: ChipStatus; label?: undefined }
   // A contract notice status, whose text the screen writes (Avisar carries
-  // its date), or a sync result code; a code the portal does not know shows
-  // as informative.
+  // its date), a sync result code, or an item review status; a code the
+  // portal does not know shows as informative.
   | { status: string; label: string }
 ) & {
   className?: string;
 };
 
-// A portal status names itself; a contract status and a sync result show the
-// text they are given.
+// A portal status names itself; the others show the text they are given.
 function chipFor(props: StatusChipProps) {
   if (props.label === undefined) {
     return CHIPS[props.status];
   }
-  const chip = Object.hasOwn(CONTRACT_CHIPS, props.status)
-    ? CONTRACT_CHIPS[props.status as ContractNoticeStatus]
-    : Object.hasOwn(SYNC_RESULT_CHIPS, props.status)
-      ? SYNC_RESULT_CHIPS[props.status as SyncResultStatus]
-      : UNKNOWN_SYNC_RESULT_CHIP;
+  const chip = Object.hasOwn(LABELLED_CHIPS, props.status)
+    ? LABELLED_CHIPS[props.status]
+    : UNKNOWN_SYNC_RESULT_CHIP;
   return { ...chip, text: props.label };
 }
 

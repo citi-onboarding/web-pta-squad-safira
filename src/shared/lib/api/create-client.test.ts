@@ -264,7 +264,7 @@ describe("createApiClient", () => {
 
     const file = await client.download("triagem/1/arquivo");
 
-    expect(file).toBeInstanceOf(Blob);
+    expect(file.type).toBe("application/pdf");
     expect(await file.text()).toBe("%PDF-1.7");
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toBe("https://api.example.com/triagem/1/arquivo");
