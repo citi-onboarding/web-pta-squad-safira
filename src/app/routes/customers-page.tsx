@@ -10,11 +10,13 @@ import {
 } from "@/features/customers/components/customer-list";
 import { CustomerSearch } from "@/features/customers/components/customer-search";
 import { customerListAddress } from "@/features/customers/lib/customer-list-address";
-import { createCustomerSearch } from "@/features/customers/lib/search-customers";
-import { PortfolioTooLargeError } from "@/features/customers/api/get-customer-portfolio";
-import { customerPortfolioQueryOptions } from "@/features/customers/queries/customers-query";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
+import {
+  clientPortfolioQueryOptions,
+  PortfolioTooLargeError,
+} from "@/shared/lib/client-portfolio";
+import { createClientSearch } from "@/shared/lib/client-search";
 import { paginate, parsePage } from "@/shared/lib/paginate";
 
 export function CustomersPage() {
@@ -24,9 +26,9 @@ export function CustomersPage() {
   const busca = searchParams.get("busca") ?? "";
   const pagina = parsePage(searchParams.get("pagina"));
   // The whole portfolio, once; the search and the pages happen here (design D2).
-  const customers = useQuery(customerPortfolioQueryOptions(client));
+  const customers = useQuery(clientPortfolioQueryOptions(client));
   const search = useMemo(
-    () => createCustomerSearch(customers.data ?? []),
+    () => createClientSearch(customers.data ?? []),
     [customers.data],
   );
   const matches = useMemo(() => search(busca), [search, busca]);

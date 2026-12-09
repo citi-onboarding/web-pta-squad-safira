@@ -1,4 +1,7 @@
 import {
+  Bell,
+  CalendarCheck,
+  CalendarX,
   Check,
   CircleMinus,
   Clock,
@@ -25,6 +28,10 @@ export type OrderStatus =
   | "RECUSADO";
 
 export type ChipStatus = ClientStatus | OrderStatus;
+
+// The notice deadline status of a supply contract, as GET /contratos returns it.
+export type ContractNoticeStatus =
+  "EM_DIA" | "AVISAR" | "PRAZO_DE_AVISO_VENCIDO" | "VENCIDO";
 
 type Appearance = "outline" | "filled" | "tinted" | "dashed" | "error";
 
@@ -79,6 +86,19 @@ const CHIPS: Record<
   RECUSADO: { text: STATUS_LABELS.RECUSADO, icon: X, appearance: "error" },
 };
 
+// The contract statuses take their text from the screen (Avisar carries its
+// date) and are always blue: none of them is an error (DESIGN.md, "Status
+// chip").
+const CONTRACT_CHIPS: Record<
+  ContractNoticeStatus,
+  { icon: LucideIcon; appearance: Exclude<Appearance, "error"> }
+> = {
+  EM_DIA: { icon: CalendarCheck, appearance: "outline" },
+  AVISAR: { icon: Bell, appearance: "tinted" },
+  PRAZO_DE_AVISO_VENCIDO: { icon: TriangleAlert, appearance: "filled" },
+  VENCIDO: { icon: CalendarX, appearance: "dashed" },
+};
+
 const APPEARANCE_CLASSES: Record<Appearance, string> = {
   outline: "border-foreground text-foreground",
   filled: "border-foreground bg-foreground text-background",
@@ -87,13 +107,21 @@ const APPEARANCE_CLASSES: Record<Appearance, string> = {
   error: "border-danger bg-danger-surface text-danger",
 };
 
-type StatusChipProps = {
-  status: ChipStatus;
-  className?: string;
-};
+type StatusChipProps = { className?: string } & (
+  | { status: ChipStatus; label?: never }
+  | { status: ContractNoticeStatus; label: string }
+);
 
-export function StatusChip({ status, className }: StatusChipProps) {
-  const { text, icon: Icon, appearance } = CHIPS[status];
+function chipOf(props: StatusChipProps) {
+  if (props.label !== undefined) {
+    return { ...CONTRACT_CHIPS[props.status], text: props.label };
+  }
+  return CHIPS[props.status];
+}
+
+export function StatusChip(props: StatusChipProps) {
+  const { text, icon: Icon, appearance } = chipOf(props);
+  const { className } = props;
 
   return (
     <span

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { createCustomerSearch } from "../lib/search-customers";
+import { createClientSearch } from "@/shared/lib/client-search";
+
 import { byCode, portfolio } from "./portfolio-test-data";
 
-const search = createCustomerSearch(portfolio);
+const search = createClientSearch(portfolio);
 
 function codes(term: string) {
   return search(term).map((customer) => customer.codigoErp);

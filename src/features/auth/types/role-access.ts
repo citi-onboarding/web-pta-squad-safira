@@ -14,10 +14,13 @@ export const menuByRole: Record<Role, readonly MenuEntry[]> = {
     { path: "/pedidos", label: "Meus pedidos" },
   ],
   // Prototype menus and PRD 4.2: manager and finance see every client.
+  // FRONT-09: "Contratos e avisos" goes after the existing entries until the
+  // squad orders the manager's menu (S3T05).
   GERENTE: [
     { path: "/painel", label: "Painel do comercial" },
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Pedidos" },
+    { path: "/contratos", label: "Contratos e avisos" },
   ],
   FINANCEIRO: [
     { path: "/fila", label: "Fila do financeiro" },

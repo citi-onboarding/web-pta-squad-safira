@@ -11,11 +11,11 @@
 
 ## 3. Green
 
-- [ ] 3.1 Move the client portfolio and the client search to `src/shared/lib`, keeping the client list tests green.
-- [ ] 3.2 Add the contract chips to `StatusChip`.
-- [ ] 3.3 Add the `contracts` feature: types, API, queries, `lib/notice-deadline-preview.ts`, the list, and `ContractReviewForm`.
-- [ ] 3.4 Add `contracts-page.tsx`, the `/contratos` route, the GERENTE menu entry, and the MSW `POST /contratos` handler.
-- [ ] 3.5 Run the narrow tests until they pass, then typecheck and lint.
+- [x] 3.1 Move the client portfolio and the client search to `src/shared/lib`, keeping the client list tests green.
+- [x] 3.2 Add the contract chips to `StatusChip`.
+- [x] 3.3 Add the `contracts` feature: types, API, queries, `lib/notice-deadline-preview.ts`, the list, and `ContractReviewForm`.
+- [x] 3.4 Add `contracts-page.tsx`, the `/contratos` route, the GERENTE menu entry, and the MSW `POST /contratos` handler.
+- [x] 3.5 Run the narrow tests until they pass, then typecheck and lint. Result: the contracts, auth, and customers tests pass; typecheck and lint are clean; the full suite passes 922 of 924, and the 2 failures are the timing tests of `customer-pages.test.tsx` that also fail on a clean develop and pass alone (46 of 46).
 
 ## 4. Refactor
 

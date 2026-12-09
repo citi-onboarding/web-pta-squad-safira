@@ -1,29 +1,13 @@
 import { z } from "zod";
 
+import {
+  clientStatusSchema,
+  portfolioClientSchema,
+  portfolioPageSchema,
+} from "@/shared/lib/client-portfolio";
+
 // Copied from the BACK-05 contract: openapi.json of backend-pta-squad-safira,
 // branch feat/customersApi, commit b4c889c. Keep in sync with it.
-
-export const clientStatusSchema = z.enum(["ATIVO", "BLOQUEADO", "INATIVO"]);
-
-export const customerListItemSchema = z.object({
-  id: z.uuid(),
-  codigoErp: z.string(),
-  razaoSocial: z.string(),
-  cnpj: z.string(),
-  cidade: z.string(),
-  uf: z.string(),
-  status: clientStatusSchema,
-  codigoVendedor: z.string(),
-  vendedorNome: z.string().nullable(),
-  limiteDisponivelCentavos: z.int(),
-});
-
-export const customerPageSchema = z.object({
-  itens: z.array(customerListItemSchema),
-  total: z.int().min(0),
-  pagina: z.int().min(1),
-  tamanhoPagina: z.int().min(1),
-});
 
 export const creditPositionSchema = z.object({
   limiteCreditoCentavos: z.int(),
@@ -95,8 +79,9 @@ export const customerOrderPageSchema = z.object({
 export type CustomerOrder = z.infer<typeof customerOrderSchema>;
 export type CustomerOrderPage = z.infer<typeof customerOrderPageSchema>;
 export type ClientStatus = z.infer<typeof clientStatusSchema>;
-export type CustomerListItem = z.infer<typeof customerListItemSchema>;
-export type CustomerPage = z.infer<typeof customerPageSchema>;
+// A client of the list: the shared portfolio shape.
+export type CustomerListItem = z.infer<typeof portfolioClientSchema>;
+export type CustomerPage = z.infer<typeof portfolioPageSchema>;
 export type CreditPosition = z.infer<typeof creditPositionSchema>;
 export type OverdueReceivable = z.infer<typeof overdueReceivableSchema>;
 export type CustomerProfile = z.infer<typeof customerProfileSchema>;

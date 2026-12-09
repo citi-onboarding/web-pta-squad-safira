@@ -7,6 +7,7 @@ import { RoleHomeRedirect } from "@/features/auth/components/role-home-redirect"
 import { RoleRoute } from "@/features/auth/components/role-route";
 
 import { AppShell } from "./layout/app-shell";
+import { ContractsPage } from "./routes/contracts-page";
 import { CustomerPage } from "./routes/customer-page";
 import { CustomersPage } from "./routes/customers-page";
 import { EditOrderPage } from "./routes/edit-order-page";
@@ -48,6 +49,7 @@ export const routes: RouteObject[] = [
                   { path: "/pedidos/:id", element: <OrderPage /> },
                   { path: "/triagem", element: <TriagePage /> },
                   { path: "/painel", element: <SalesDashboardPage /> },
+                  { path: "/contratos", element: <ContractsPage /> },
                   { path: "/fila", element: <FinanceQueuePage /> },
                   { path: "/usuarios", element: <UsersPage /> },
                 ],

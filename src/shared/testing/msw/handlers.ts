@@ -65,4 +65,6 @@ export const handlers: HttpHandler[] = [
       resumo: { emDia: 0, avisar: 0, prazoDeAvisoVencido: 0, vencido: 0 },
     }),
   ),
+  // POST /contratos (S3T01): tests that save a contract answer it themselves.
+  http.post("*/contratos", () => notFound()),
 ];
