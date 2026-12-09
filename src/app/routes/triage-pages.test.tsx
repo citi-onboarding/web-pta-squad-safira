@@ -277,9 +277,14 @@ describe("triage upload", () => {
         "O cliente indicado não foi encontrado. Envie o documento sem escolher o cliente.",
       ),
     ).toBeVisible();
+    await u.click(screen.getByRole("link", { name: "Enviar sem cliente" }));
+
     expect(
-      screen.getByRole("link", { name: "Enviar sem cliente" }),
-    ).toHaveAttribute("href", "/triagem");
+      screen.queryByText(
+        "O cliente indicado não foi encontrado. Envie o documento sem escolher o cliente.",
+      ),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("pedido-jacana.pdf")).toBeVisible();
   });
 });
 

@@ -53,9 +53,6 @@ export function ConfirmOrder({
         clienteId: result.cliente.id,
         documentoId: result.id,
       });
-      void queryClient.invalidateQueries({
-        queryKey: triageQueryOptions(client, result.id).queryKey,
-      });
       try {
         await saveDraftItems(
           client,
@@ -69,6 +66,10 @@ export function ConfirmOrder({
       }
     },
     onSuccess: ({ orderId, notice }) => {
+      // The document is confirmed now; the next read shows it so.
+      void queryClient.invalidateQueries({
+        queryKey: triageQueryOptions(client, result.id).queryKey,
+      });
       onOrderOpened(orderId, notice);
     },
   });

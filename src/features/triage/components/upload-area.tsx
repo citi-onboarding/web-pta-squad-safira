@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileUp } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { DragEvent } from "react";
 import { Link } from "react-router-dom";
 
@@ -50,6 +50,12 @@ export function UploadArea({ client, clienteId, onUploaded }: UploadAreaProps) {
       onUploaded(result.id);
     },
   });
+
+  // "Enviar sem cliente" keeps the file and drops the old refusal.
+  const { reset } = upload;
+  useEffect(() => {
+    reset();
+  }, [clienteId, reset]);
 
   function choose(chosen: File | undefined) {
     if (chosen === undefined) {
