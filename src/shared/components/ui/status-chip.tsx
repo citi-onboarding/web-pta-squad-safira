@@ -1,4 +1,7 @@
 import {
+  Bell,
+  CalendarCheck,
+  CalendarX,
   Check,
   CircleMinus,
   Clock,
@@ -8,9 +11,11 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
+
 import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/shared/lib/cn";
+import type { ContractNoticeStatus } from "@/shared/lib/contract-list";
 import { STATUS_LABELS } from "@/shared/lib/status-labels";
 
 export type ClientStatus = "ATIVO" | "BLOQUEADO" | "INATIVO";
@@ -84,6 +89,19 @@ const CHIPS: Record<
   RECUSADO: { text: STATUS_LABELS.RECUSADO, icon: X, appearance: "error" },
 };
 
+// The contract statuses take their text from the screen (Avisar carries its
+// date) and are always blue: none of them is an error (DESIGN.md, "Status
+// chip").
+const CONTRACT_CHIPS: Record<
+  ContractNoticeStatus,
+  { icon: LucideIcon; appearance: Exclude<Appearance, "error"> }
+> = {
+  EM_DIA: { icon: CalendarCheck, appearance: "outline" },
+  AVISAR: { icon: Bell, appearance: "tinted" },
+  PRAZO_DE_AVISO_VENCIDO: { icon: TriangleAlert, appearance: "filled" },
+  VENCIDO: { icon: CalendarX, appearance: "dashed" },
+};
+
 // Positive, attention, error, and informative, like the order statuses with
 // the same meaning. The only list of result codes in the portal.
 const SYNC_RESULT_CHIPS: Record<
@@ -111,26 +129,31 @@ const APPEARANCE_CLASSES: Record<Appearance, string> = {
 
 type StatusChipProps = (
   | { status: ChipStatus; label?: undefined }
-  // A sync result code; one the portal does not know shows as informative.
+  // A contract notice status, whose text the screen writes (Avisar carries
+  // its date), or a sync result code; a code the portal does not know shows
+  // as informative.
   | { status: string; label: string }
 ) & {
   className?: string;
 };
 
-// A portal status names itself; a sync result shows the server's text.
+// A portal status names itself; a contract status and a sync result show the
+// text they are given.
 function chipFor(props: StatusChipProps) {
   if (props.label === undefined) {
     return CHIPS[props.status];
   }
-  const chip = Object.hasOwn(SYNC_RESULT_CHIPS, props.status)
-    ? SYNC_RESULT_CHIPS[props.status as SyncResultStatus]
-    : UNKNOWN_SYNC_RESULT_CHIP;
+  const chip = Object.hasOwn(CONTRACT_CHIPS, props.status)
+    ? CONTRACT_CHIPS[props.status as ContractNoticeStatus]
+    : Object.hasOwn(SYNC_RESULT_CHIPS, props.status)
+      ? SYNC_RESULT_CHIPS[props.status as SyncResultStatus]
+      : UNKNOWN_SYNC_RESULT_CHIP;
   return { ...chip, text: props.label };
 }
 
 export function StatusChip(props: StatusChipProps) {
   const { text, icon: Icon, appearance } = chipFor(props);
-  // A server text can be long, so it wraps instead of overflowing.
+  // A given text can be long, so it wraps instead of overflowing.
   const wraps = props.label !== undefined;
 
   return (

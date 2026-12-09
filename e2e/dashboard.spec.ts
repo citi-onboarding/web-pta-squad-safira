@@ -85,6 +85,7 @@ const contractBase = {
   inicio: "2025-12-01",
   fim: "2027-01-31",
   avisoPrevioDias: 60,
+  antecedenciaAvisoDias: 30,
   renovacaoAutomatica: true,
   temAditivo: false,
   avisoTratadoEm: null,

@@ -10,10 +10,10 @@ import {
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import type { ContractListItem } from "@/shared/lib/contract-list";
 import { formatDate } from "@/shared/lib/format-date";
 
 import { contractNoticesQueryOptions } from "../queries/dashboard-query";
-import type { ContractListItem } from "../types/dashboard";
 import {
   BLOCKING_WARNING,
   CONTRACT_NOTICES,
