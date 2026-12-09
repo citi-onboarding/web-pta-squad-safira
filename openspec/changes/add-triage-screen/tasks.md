@@ -5,7 +5,7 @@
 
 ## 2. Red
 
-- [ ] 2.1 Write the tests before any production code, one per scenario of the spec:
+- [x] 2.1 Write the tests before any production code, one per scenario of the spec:
   - the contract and the API client: `FormData`, `download`, and the triage schemas;
   - access by role and `/triagem/:id`;
   - the upload: limits, `clienteId`, the waiting text, and each error;
@@ -20,7 +20,10 @@
   - discarding, and the finished states;
   - the notice on the order screen;
   - the `customers` profile link.
-- [ ] 2.2 Run the new tests and confirm they fail for the expected reason. Record the result here.
+- [x] 2.2 Run the new tests and confirm they fail for the expected reason. Result, 09/12:
+  - `create-client.test.ts`: the 3 new tests fail, because a `FormData` body is turned into JSON and `download` does not exist.
+  - `triage-api.test.ts` and `order-review.test.ts`: they fail to load, because the triage modules do not exist yet.
+  - `triage-pages.test.tsx`: 63 of 64 fail, because `/triagem` is the placeholder and `/triagem/:id` has no page. The one that passes checks that the order screen shows no notice when opened directly, and it guards that behavior.
 
 ## 3. Green
 

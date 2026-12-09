@@ -225,4 +225,73 @@ describe("createApiClient", () => {
       client.request("https://malicious.example/users", { schema: userSchema }),
     ).rejects.toThrow("relative URLs");
   });
+
+  // FRONT-08: the triage upload sends the PDF as multipart.
+  it("sends a FormData body as it is and lets the browser set its type", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ id: "1", name: "Ada" }));
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: fetchMock,
+    });
+    const form = new FormData();
+    form.append("arquivo", new Blob(["%PDF-1.7"]), "pedido.pdf");
+
+    await client.request("triagem", {
+      method: "POST",
+      body: form,
+      schema: userSchema,
+    });
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init?.body).toBe(form);
+    expect(new Headers(init?.headers).has("Content-Type")).toBe(false);
+  });
+
+  it("downloads a file as a Blob with the session", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response("%PDF-1.7", {
+        headers: { "Content-Type": "application/pdf" },
+      }),
+    );
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: fetchMock,
+      credentials: "include",
+      getAuthHeaders: () => ({ "X-Test": "1" }),
+    });
+
+    const file = await client.download("triagem/1/arquivo");
+
+    expect(file).toBeInstanceOf(Blob);
+    expect(await file.text()).toBe("%PDF-1.7");
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe("https://api.example.com/triagem/1/arquivo");
+    expect(init?.credentials).toBe("include");
+    expect(new Headers(init?.headers).get("X-Test")).toBe("1");
+  });
+
+  it("turns a refused download into an ApiError with the problem", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        Response.json(
+          { status: 404, codigo: "ARQUIVO_NAO_GUARDADO" },
+          { status: 404 },
+        ),
+      );
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: fetchMock,
+    });
+
+    const refusal = client.download("triagem/1/arquivo");
+
+    await expect(refusal).rejects.toBeInstanceOf(ApiError);
+    await expect(refusal).rejects.toMatchObject({
+      status: 404,
+      body: { codigo: "ARQUIVO_NAO_GUARDADO" },
+    });
+  });
 });
