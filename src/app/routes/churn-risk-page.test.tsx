@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
@@ -11,6 +15,7 @@ import {
   CLIENTE_ALTO_ID,
   RISCO_ALTO_ID,
   contactProblem,
+  currentContact,
   highRisk,
   riskList,
 } from "@/features/churn-risk/__tests__/churn-risk-test-data";
@@ -26,7 +31,8 @@ import { server } from "@/shared/testing/msw/server";
 import { routes } from "../router";
 
 // FRONT-10 (S3T05): the page "Clientes em risco" against the S3T05 contract
-// (backend PR #48, commit 948f349), simulated with MSW.
+// (backend PR #48, commit 948f349) with the DistriLux answer to question 20
+// (backend PR #62, commit 94ac0d0), simulated with MSW.
 
 const API = env.VITE_API_URL;
 
@@ -43,14 +49,16 @@ const NAMES: Record<Role, string> = {
 let asked: Record<string, string>[] = [];
 
 function answerList(
-  answer: (query: URLSearchParams) => ChurnRiskList | Response = () =>
+  answer: (
+    query: URLSearchParams,
+  ) => ChurnRiskList | Response | Promise<ChurnRiskList | Response> = () =>
     riskList(),
 ) {
   server.use(
-    http.get(`${API}/clientes-em-risco`, ({ request }) => {
+    http.get(`${API}/clientes-em-risco`, async ({ request }) => {
       const query = new URL(request.url).searchParams;
       asked.push(Object.fromEntries(query));
-      const result = answer(query);
+      const result = await answer(query);
       return result instanceof Response ? result : HttpResponse.json(result);
     }),
   );
@@ -60,15 +68,22 @@ beforeEach(() => {
   asked = [];
 });
 
-function renderAt(path: string, role: Role = "GERENTE") {
+// `sessionReady` holds the session answer, so a test can go offline after
+// the session was asked and before the page reads anything else.
+function renderAt(
+  path: string,
+  role: Role = "GERENTE",
+  sessionReady: Promise<void> = Promise.resolve(),
+) {
   server.use(
-    http.get(`${API}/auth/me`, () =>
-      HttpResponse.json({
+    http.get(`${API}/auth/me`, async () => {
+      await sessionReady;
+      return HttpResponse.json({
         id: "3f1c2a4e-8b7d-4c6a-9e2f-1a2b3c4d5e6f",
         nome: NAMES[role],
         papel: role,
-      }),
-    ),
+      });
+    }),
   );
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const queryClient = new QueryClient({
@@ -117,6 +132,40 @@ function headers() {
   return within(screen.getByRole("table", { name: "Clientes em risco" }))
     .getAllByRole("columnheader")
     .map((header) => header.textContent);
+}
+
+// Renders the page with the browser offline once the session answered: the
+// query of the page waits, paused, instead of failing.
+async function renderOffline(path: string) {
+  let answerSession = () => undefined as void;
+  const sessionReady = new Promise<void>((resolve) => {
+    answerSession = resolve;
+  });
+  renderAt(path, "GERENTE", sessionReady);
+  await waitFor(() => {
+    expect(asked).toEqual([]);
+  });
+  // The session request is on its way; it still answers once offline.
+  await delay(20);
+  onlineManager.setOnline(false);
+  answerSession();
+}
+
+// Fills the dialog "Registrar contato".
+async function fillContact(
+  user: ReturnType<typeof userEvent.setup>,
+  dialog: ReturnType<typeof within>,
+  resultado = "Vai voltar a comprar",
+  proximaAcao = "Ligar na segunda para fechar o pedido.",
+) {
+  await user.selectOptions(
+    dialog.getByRole("combobox", { name: "Resultado" }),
+    resultado,
+  );
+  await user.type(
+    dialog.getByRole("textbox", { name: "Próxima ação" }),
+    proximaAcao,
+  );
 }
 
 function sellerSelect() {
@@ -300,11 +349,11 @@ describe("churn risk page: contact deadline", () => {
     renderAt("/clientes-em-risco");
 
     const row = await findRowOf("Construtora Exemplo Ltda");
-    expect(row.getByText("Prazo: 14/12/2026")).toBeInTheDocument();
+    expect(row.getByText("Contato até 09/12/2026")).toBeInTheDocument();
     expect(row.queryByText("Contato atrasado")).not.toBeInTheDocument();
   });
 
-  it("marks a late contact", async () => {
+  it("marks a late contact instead of the deadline", async () => {
     answerList(() =>
       riskList([
         highRisk({ prazoContato: "2026-12-04", contatoAtrasado: true }),
@@ -314,7 +363,7 @@ describe("churn risk page: contact deadline", () => {
 
     const row = await findRowOf("Construtora Exemplo Ltda");
     expect(row.getByText("Contato atrasado")).toBeInTheDocument();
-    expect(row.getByText("Prazo: 04/12/2026")).toBeInTheDocument();
+    expect(row.queryByText(/^Contato até/)).not.toBeInTheDocument();
   });
 
   it("shows no deadline for a medium-risk client", async () => {
@@ -325,15 +374,32 @@ describe("churn risk page: contact deadline", () => {
     expect(row.getByText("Sem prazo")).toBeInTheDocument();
   });
 
-  it("shows only the contact recorded on the current calculation", async () => {
+  it("shows only the contact recorded on the current calculation, with its result and next action", async () => {
+    answerList(() => riskList([highRisk({ contato: currentContact() })]));
+    renderAt("/clientes-em-risco");
+
+    const row = await findRowOf("Construtora Exemplo Ltda");
+    expect(
+      row.getByText(
+        "Contato em 08/12/2026 por Fernanda Cavalcanti: Vai voltar a comprar. Próxima ação: Ligar na segunda para fechar o pedido.",
+      ),
+    ).toBeInTheDocument();
+    expect(row.queryByText(/^Contato até/)).not.toBeInTheDocument();
+    expect(
+      row.queryByRole("button", { name: /Registrar contato/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["VAI_VOLTAR_A_COMPRAR", "Vai voltar a comprar"],
+    ["SEM_INTERESSE", "Sem interesse"],
+    ["PROBLEMA_COM_A_DISTRILUX", "Problema com a DistriLux"],
+    ["SEM_RESPOSTA", "Não atendeu"],
+    ["CLIENTE_PERDIDO", "Cliente perdido"],
+  ] as const)("reads the result %s as %s", async (resultado, label) => {
     answerList(() =>
       riskList([
-        highRisk({
-          contato: {
-            em: "2026-12-08T13:30:00.000Z",
-            porNome: "Fernanda Cavalcanti",
-          },
-        }),
+        highRisk({ contato: currentContact({ resultado, proximaAcao: "X" }) }),
       ]),
     );
     renderAt("/clientes-em-risco");
@@ -341,25 +407,34 @@ describe("churn risk page: contact deadline", () => {
     const row = await findRowOf("Construtora Exemplo Ltda");
     expect(
       row.getByText(
-        "Contato registrado em 08/12/2026 10:30 por Fernanda Cavalcanti",
+        `Contato em 08/12/2026 por Fernanda Cavalcanti: ${label}. Próxima ação: X.`,
       ),
     ).toBeInTheDocument();
-    expect(row.queryByText(/^Prazo:/)).not.toBeInTheDocument();
-    expect(
-      row.queryByRole("button", { name: /Marcar contato/ }),
-    ).not.toBeInTheDocument();
   });
 
-  it("shows a contact of an earlier calculation beside the deadline, and lets the manager record a new one", async () => {
+  it("shows only the date and the name of a contact recorded before the result existed", async () => {
+    answerList(() =>
+      riskList([
+        highRisk({
+          contato: currentContact({ resultado: null, proximaAcao: null }),
+        }),
+      ]),
+    );
+    renderAt("/clientes-em-risco");
+
+    const row = await findRowOf("Construtora Exemplo Ltda");
+    expect(
+      row.getByText("Contato em 08/12/2026 por Fernanda Cavalcanti"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a contact of an earlier calculation beside the late chip, and lets the manager record a new one", async () => {
     answerList(() =>
       riskList([
         highRisk({
           prazoContato: "2026-12-04",
           contatoAtrasado: true,
-          contato: {
-            em: "2026-12-01T12:00:00.000Z",
-            porNome: "Fernanda Cavalcanti",
-          },
+          contato: currentContact({ em: "2026-12-01T12:00:00.000Z" }),
         }),
       ]),
     );
@@ -367,15 +442,12 @@ describe("churn risk page: contact deadline", () => {
 
     const row = await findRowOf("Construtora Exemplo Ltda");
     expect(row.getByText("Contato atrasado")).toBeInTheDocument();
-    expect(row.getByText("Prazo: 04/12/2026")).toBeInTheDocument();
     expect(
-      row.getByText(
-        "Último contato em 01/12/2026 09:00 por Fernanda Cavalcanti",
-      ),
+      row.getByText("Último contato em 01/12/2026 por Fernanda Cavalcanti"),
     ).toBeInTheDocument();
     expect(
       row.getByRole("button", {
-        name: "Marcar contato com Construtora Exemplo Ltda",
+        name: "Registrar contato com Construtora Exemplo Ltda",
       }),
     ).toBeInTheDocument();
   });
@@ -492,6 +564,46 @@ describe("churn risk page: filters", () => {
     });
     expect(address(router)).toBe("/clientes-em-risco");
   });
+
+  it("keeps the filters and the focus while the new list loads", async () => {
+    answerList(async (query) => {
+      if (query.get("segmento")) {
+        await delay("infinite");
+      }
+      return riskList();
+    });
+    renderAt("/clientes-em-risco");
+
+    await findTable();
+    await userEvent.setup().selectOptions(segmentSelect(), "Revenda");
+
+    expect(
+      await screen.findByText("Carregando clientes em risco…"),
+    ).toBeInTheDocument();
+    expect(segmentSelect()).toHaveValue("Revenda");
+    expect(segmentSelect()).toHaveFocus();
+    expect(sellerSelect()).toBeInTheDocument();
+  });
+
+  it("keeps the filters when the list of a filter fails, so it can be cleared", async () => {
+    answerList((query) =>
+      query.get("segmento")
+        ? HttpResponse.json({ title: "Error" }, { status: 500 })
+        : riskList(),
+    );
+    renderAt("/clientes-em-risco?segmento=Revenda");
+
+    expect(
+      await screen.findByText(
+        "Não foi possível carregar os clientes em risco. Tente de novo.",
+      ),
+    ).toBeInTheDocument();
+    await userEvent
+      .setup()
+      .selectOptions(segmentSelect(), "Todos os segmentos");
+
+    expect(await findTable()).toBeInTheDocument();
+  });
 });
 
 describe("churn risk page: states", () => {
@@ -569,16 +681,38 @@ describe("churn risk page: states", () => {
     ).toBeInTheDocument();
     expect(segmentSelect()).toHaveValue("Revenda");
   });
+
+  it("keeps announcing the loading while the browser is offline", async () => {
+    answerList();
+    try {
+      await renderOffline("/clientes-em-risco");
+
+      expect(
+        await screen.findByText("Carregando clientes em risco…"),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(
+          "Não foi possível carregar os clientes em risco. Tente de novo.",
+        ),
+      ).not.toBeInTheDocument();
+    } finally {
+      onlineManager.setOnline(true);
+    }
+    expect(await findTable()).toBeInTheDocument();
+  });
 });
 
 describe("churn risk page: recording the contact", () => {
   const CONTACT = `${API}/clientes-em-risco/:riscoId/contato`;
 
   function answerContact(answer: () => Response) {
-    const calls: string[] = [];
+    const calls: { riscoId: string; body: unknown }[] = [];
     server.use(
-      http.post(CONTACT, ({ params }) => {
-        calls.push(String(params.riscoId));
+      http.post(CONTACT, async ({ params, request }) => {
+        calls.push({
+          riscoId: String(params.riscoId),
+          body: await request.json(),
+        });
         return answer();
       }),
     );
@@ -588,69 +722,148 @@ describe("churn risk page: recording the contact", () => {
   // In the table: the phone cards repeat the same button.
   async function contactButton(name = "Construtora Exemplo Ltda") {
     return within(await findTable()).findByRole("button", {
-      name: `Marcar contato com ${name}`,
+      name: `Registrar contato com ${name}`,
     });
   }
 
-  it("records the contact after the confirmation", async () => {
+  async function openDialog(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await contactButton());
+    return within(
+      await screen.findByRole("dialog", { name: "Registrar contato" }),
+    );
+  }
+
+  it("records the result and the next action, then focuses the recorded contact", async () => {
     answerList();
     const calls = answerContact(() =>
-      HttpResponse.json(
-        highRisk({
-          contato: {
-            em: "2026-12-08T13:30:00.000Z",
-            porNome: "Fernanda Cavalcanti",
-          },
-        }),
-      ),
+      HttpResponse.json(highRisk({ contato: currentContact() })),
     );
     renderAt("/clientes-em-risco");
     const user = userEvent.setup();
 
-    await user.click(await contactButton());
-    const dialog = await screen.findByRole("dialog", {
-      name: "Marcar contato",
-    });
+    const dialog = await openDialog(user);
     expect(
-      within(dialog).getByText(
-        "Confirme que o vendedor já falou com Construtora Exemplo Ltda. O portal guarda a data, a hora e o seu nome, e o registro não pode ser desfeito.",
+      dialog.getByText(
+        "Registre a tentativa de contato com Construtora Exemplo Ltda. O portal guarda a data e o seu nome, e o registro não pode ser desfeito.",
       ),
     ).toBeInTheDocument();
-    await user.click(
-      within(dialog).getByRole("button", { name: "Marcar contato" }),
-    );
+    expect(
+      within(dialog.getByRole("combobox", { name: "Resultado" }))
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual([
+      "Escolha o resultado",
+      "Vai voltar a comprar",
+      "Sem interesse",
+      "Problema com a DistriLux",
+      "Não atendeu",
+      "Cliente perdido",
+    ]);
+    expect(
+      dialog.getByRole("textbox", { name: "Próxima ação" }),
+    ).toHaveAttribute("maxlength", "500");
+    await fillContact(user, dialog);
+    await user.click(dialog.getByRole("button", { name: "Registrar contato" }));
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
-    expect(calls).toEqual([RISCO_ALTO_ID]);
+    expect(calls).toEqual([
+      {
+        riscoId: RISCO_ALTO_ID,
+        body: {
+          resultado: "VAI_VOLTAR_A_COMPRAR",
+          proximaAcao: "Ligar na segunda para fechar o pedido.",
+        },
+      },
+    ]);
     const row = await findRowOf("Construtora Exemplo Ltda");
-    expect(
-      row.getByText(
-        "Contato registrado em 08/12/2026 10:30 por Fernanda Cavalcanti",
-      ),
-    ).toBeInTheDocument();
+    const recorded = row.getByText(
+      "Contato em 08/12/2026 por Fernanda Cavalcanti: Vai voltar a comprar. Próxima ação: Ligar na segunda para fechar o pedido.",
+    );
+    await waitFor(() => {
+      expect(recorded).toHaveFocus();
+    });
     expect(
       screen.getByText("Contato com Construtora Exemplo Ltda registrado."),
     ).toBeInTheDocument();
   });
 
-  it("sends nothing when the manager cancels", async () => {
+  it("lets the salesperson record a contact of their portfolio", async () => {
+    answerList();
+    const calls = answerContact(() =>
+      HttpResponse.json(
+        highRisk({
+          contato: currentContact({
+            porNome: "Patrícia Lins",
+            resultado: "CLIENTE_PERDIDO",
+            proximaAcao: "Fechou com outro distribuidor.",
+          }),
+        }),
+      ),
+    );
+    renderAt("/clientes-em-risco", "VENDEDOR");
+    const user = userEvent.setup();
+
+    const dialog = await openDialog(user);
+    await fillContact(
+      user,
+      dialog,
+      "Cliente perdido",
+      "  Fechou com outro distribuidor.  ",
+    );
+    await user.click(dialog.getByRole("button", { name: "Registrar contato" }));
+
+    const row = await findRowOf("Construtora Exemplo Ltda");
+    expect(
+      await row.findByText(
+        "Contato em 08/12/2026 por Patrícia Lins: Cliente perdido. Próxima ação: Fechou com outro distribuidor.",
+      ),
+    ).toBeInTheDocument();
+    expect(calls.map((call) => call.body)).toEqual([
+      {
+        resultado: "CLIENTE_PERDIDO",
+        proximaAcao: "Fechou com outro distribuidor.",
+      },
+    ]);
+  });
+
+  it("asks for the result and the next action before sending", async () => {
     answerList();
     const calls = answerContact(() => HttpResponse.json(highRisk()));
     renderAt("/clientes-em-risco");
     const user = userEvent.setup();
 
-    await user.click(await contactButton());
-    await user.click(
-      within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Cancelar",
-      }),
+    const dialog = await openDialog(user);
+    await user.type(
+      dialog.getByRole("textbox", { name: "Próxima ação" }),
+      "   ",
     );
+    await user.click(dialog.getByRole("button", { name: "Registrar contato" }));
+
+    expect(await dialog.findByText("Escolha o resultado.")).toBeVisible();
+    expect(dialog.getByText("Escreva a próxima ação.")).toBeVisible();
+    expect(dialog.getByRole("combobox", { name: "Resultado" })).toBeInvalid();
+    expect(calls).toEqual([]);
+  });
+
+  it("sends nothing when the manager cancels, and starts empty the next time", async () => {
+    answerList();
+    const calls = answerContact(() => HttpResponse.json(highRisk()));
+    renderAt("/clientes-em-risco");
+    const user = userEvent.setup();
+
+    let dialog = await openDialog(user);
+    await fillContact(user, dialog);
+    await user.click(dialog.getByRole("button", { name: "Cancelar" }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(calls).toEqual([]);
-    expect(await contactButton()).toBeInTheDocument();
+    dialog = await openDialog(user);
+    expect(dialog.getByRole("combobox", { name: "Resultado" })).toHaveValue("");
+    expect(dialog.getByRole("textbox", { name: "Próxima ação" })).toHaveValue(
+      "",
+    );
   });
 
   it.each([
@@ -660,7 +873,7 @@ describe("churn risk page: recording the contact", () => {
         HttpResponse.json(contactProblem("CONTATO_JA_REGISTRADO"), {
           status: 409,
         }),
-      "O contato com Construtora Exemplo Ltda já estava registrado. A lista foi atualizada.",
+      "O contato deste cliente já foi registrado.",
     ],
     [
       "RISCO_DESATUALIZADO",
@@ -668,65 +881,71 @@ describe("churn risk page: recording the contact", () => {
         HttpResponse.json(contactProblem("RISCO_DESATUALIZADO"), {
           status: 409,
         }),
-      "O risco de Construtora Exemplo Ltda mudou com um cálculo novo. A lista foi atualizada.",
+      "O risco foi recalculado. Atualize a lista.",
     ],
     [
       "404",
       () => HttpResponse.json({ title: "Not Found" }, { status: 404 }),
-      "O risco de Construtora Exemplo Ltda mudou com um cálculo novo. A lista foi atualizada.",
+      "O risco foi recalculado. Atualize a lista.",
     ],
-  ])("explains %s and reads the list again", async (_code, answer, message) => {
-    answerList();
-    answerContact(answer);
-    renderAt("/clientes-em-risco");
-    const user = userEvent.setup();
+  ])(
+    "explains %s, focuses it and reads the list again",
+    async (_code, answer, message) => {
+      answerList();
+      answerContact(answer);
+      renderAt("/clientes-em-risco");
+      const user = userEvent.setup();
 
-    await user.click(await contactButton());
-    await user.click(
-      within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Marcar contato",
-      }),
-    );
+      const dialog = await openDialog(user);
+      await fillContact(user, dialog);
+      await user.click(
+        dialog.getByRole("button", { name: "Registrar contato" }),
+      );
 
-    expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await waitFor(() => {
-      expect(asked.length).toBe(2);
-    });
-  });
+      const notice = await screen.findByText(message);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(asked.length).toBe(2);
+      });
+      await waitFor(() => {
+        expect(notice.closest("[tabindex]")).toHaveFocus();
+      });
+    },
+  );
 
-  it("keeps the dialog open on a server failure", async () => {
+  it("keeps the dialog open with what was typed on a server failure", async () => {
     answerList();
     answerContact(() => HttpResponse.json({ title: "Error" }, { status: 500 }));
     renderAt("/clientes-em-risco");
     const user = userEvent.setup();
 
-    await user.click(await contactButton());
-    const dialog = await screen.findByRole("dialog");
-    await user.click(
-      within(dialog).getByRole("button", { name: "Marcar contato" }),
-    );
+    const dialog = await openDialog(user);
+    await fillContact(user, dialog);
+    await user.click(dialog.getByRole("button", { name: "Registrar contato" }));
 
     expect(
-      await within(dialog).findByText(
+      await dialog.findByText(
         "Não foi possível registrar o contato. Tente de novo.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(dialog.getByRole("combobox", { name: "Resultado" })).toHaveValue(
+      "VAI_VOLTAR_A_COMPRAR",
+    );
+    expect(dialog.getByRole("textbox", { name: "Próxima ação" })).toHaveValue(
+      "Ligar na segunda para fechar o pedido.",
+    );
   });
 
-  it.each(["FINANCEIRO", "VENDEDOR"] as const)(
-    "shows no contact button to %s",
-    async (role) => {
-      answerList();
-      renderAt("/clientes-em-risco", role);
+  it("shows no contact button to finance", async () => {
+    answerList();
+    renderAt("/clientes-em-risco", "FINANCEIRO");
 
-      await findTable();
-      expect(
-        screen.queryByRole("button", { name: /Marcar contato/ }),
-      ).not.toBeInTheDocument();
-    },
-  );
+    await findTable();
+    expect(
+      screen.queryByRole("button", { name: /Registrar contato/ }),
+    ).not.toBeInTheDocument();
+  });
 
   it("offers the button on every client without a current contact", async () => {
     answerList();
@@ -797,6 +1016,48 @@ describe("from the list to the client profile", () => {
     expect(router.state.location.pathname).toBe("/clientes-em-risco");
     expect(router.state.location.search).toBe("?segmento=Construtora");
   });
+
+  it("keeps the entry and the way back for an address in another letter case", async () => {
+    const router = await openProfile("/Clientes-em-risco?segmento=Construtora");
+
+    const menu = screen.getByRole("navigation", { name: "Menu" });
+    expect(
+      within(menu).getByRole("link", { name: "Clientes em risco" }),
+    ).toHaveAttribute("aria-current", "page");
+    await userEvent
+      .setup()
+      .click(
+        screen.getByRole("link", { name: "Voltar para Clientes em risco" }),
+      );
+
+    await findRowOf("Construtora Exemplo Ltda");
+    expect(address(router)).toBe("/Clientes-em-risco?segmento=Construtora");
+  });
+
+  it("does not mark the entry from an unrelated navigation state", async () => {
+    answerList();
+    serveProfile();
+    const router = renderAt("/clientes");
+    await screen.findByRole("heading", { level: 1, name: "Clientes" });
+
+    await router.navigate(`/clientes/${CLIENTE_ALTO_ID}`, {
+      state: { from: "/clientes-em-risco" },
+    });
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Construtora Exemplo Ltda",
+      }),
+    ).toBeInTheDocument();
+    const menu = screen.getByRole("navigation", { name: "Menu" });
+    expect(
+      within(menu).getByRole("link", { name: "Clientes" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(
+      screen.getByRole("link", { name: "Voltar para Clientes" }),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("contact in the client profile", () => {
@@ -806,15 +1067,35 @@ describe("contact in the client profile", () => {
     calculadoEm: "2026-12-07T09:00:00.000Z",
   };
 
-  function serveProfile(risco: CustomerChurnRisk | null = PROFILE_RISK) {
+  let profileReads = 0;
+
+  function serveProfile(
+    risco: CustomerChurnRisk | null = PROFILE_RISK,
+    segmento = "Construtora",
+  ) {
+    profileReads = 0;
     server.use(
-      http.get(`${API}/clientes/:id`, () =>
-        HttpResponse.json(customerProfile({ id: CLIENTE_ALTO_ID, risco })),
-      ),
+      http.get(`${API}/clientes/:id`, () => {
+        profileReads += 1;
+        return HttpResponse.json(
+          customerProfile({ id: CLIENTE_ALTO_ID, risco, segmento }),
+        );
+      }),
       http.get(`${API}/pedidos`, () =>
         HttpResponse.json(customerOrderPage([])),
       ),
     );
+  }
+
+  function answerContact(answer: () => Response) {
+    const calls: string[] = [];
+    server.use(
+      http.post(`${API}/clientes-em-risco/:riscoId/contato`, ({ params }) => {
+        calls.push(String(params.riscoId));
+        return answer();
+      }),
+    );
+    return calls;
   }
 
   async function findRiskCard() {
@@ -823,85 +1104,176 @@ describe("contact in the client profile", () => {
     );
   }
 
-  it("shows the deadline and the late contact of the client", async () => {
+  async function recordFromProfile(
+    card: Awaited<ReturnType<typeof findRiskCard>>,
+  ) {
+    const user = userEvent.setup();
+    await user.click(
+      await card.findByRole("button", {
+        name: "Registrar contato com Construtora Exemplo Ltda",
+      }),
+    );
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Registrar contato" }),
+    );
+    await fillContact(user, dialog);
+    await user.click(dialog.getByRole("button", { name: "Registrar contato" }));
+  }
+
+  it("shows the late contact of the client, from the list without filters", async () => {
     answerList(() => riskList([highRisk({ contatoAtrasado: true })]));
     serveProfile();
     renderAt(`/clientes/${CLIENTE_ALTO_ID}`);
 
     const card = await findRiskCard();
-    expect(await card.findByText("Prazo: 14/12/2026")).toBeVisible();
-    expect(card.getByText("Contato atrasado")).toBeVisible();
+    expect(await card.findByText("Contato atrasado")).toBeVisible();
     expect(card.getByText("Contato")).toBeVisible();
-    // The segment narrows the list the profile reads.
-    expect(asked).toEqual([{ segmento: "Construtora" }]);
+    expect(asked).toEqual([{}]);
+  });
+
+  it("finds the client whose segment changed after the calculation", async () => {
+    answerList();
+    serveProfile(PROFILE_RISK, "Revenda");
+    renderAt(`/clientes/${CLIENTE_ALTO_ID}`);
+
+    const card = await findRiskCard();
+    expect(await card.findByText("Contato até 09/12/2026")).toBeVisible();
+    expect(asked).toEqual([{}]);
+  });
+
+  it("reuses the list the page Clientes em risco already read", async () => {
+    answerList();
+    serveProfile();
+    const router = renderAt("/clientes-em-risco");
+    await findTable();
+
+    await router.navigate(`/clientes/${CLIENTE_ALTO_ID}`);
+
+    const card = await findRiskCard();
+    expect(await card.findByText("Contato até 09/12/2026")).toBeVisible();
+    expect(asked).toEqual([{}]);
   });
 
   it("shows the contact recorded on the current calculation", async () => {
-    answerList(() =>
-      riskList([
-        highRisk({
-          contato: {
-            em: "2026-12-08T13:30:00.000Z",
-            porNome: "Fernanda Cavalcanti",
-          },
-        }),
-      ]),
-    );
+    answerList(() => riskList([highRisk({ contato: currentContact() })]));
     serveProfile();
     renderAt(`/clientes/${CLIENTE_ALTO_ID}`);
 
     const card = await findRiskCard();
     expect(
       await card.findByText(
-        "Contato registrado em 08/12/2026 10:30 por Fernanda Cavalcanti",
+        "Contato em 08/12/2026 por Fernanda Cavalcanti: Vai voltar a comprar. Próxima ação: Ligar na segunda para fechar o pedido.",
       ),
     ).toBeVisible();
     expect(
-      card.queryByRole("button", { name: /Marcar contato/ }),
+      card.queryByRole("button", { name: /Registrar contato/ }),
     ).not.toBeInTheDocument();
   });
 
   it("lets the manager record the contact from the profile", async () => {
     answerList();
-    const calls: string[] = [];
-    server.use(
-      http.post(`${API}/clientes-em-risco/:riscoId/contato`, ({ params }) => {
-        calls.push(String(params.riscoId));
-        return HttpResponse.json(
-          highRisk({
-            contato: {
-              em: "2026-12-08T13:30:00.000Z",
-              porNome: "Fernanda Cavalcanti",
-            },
-          }),
-        );
+    const calls = answerContact(() =>
+      HttpResponse.json(highRisk({ contato: currentContact() })),
+    );
+    serveProfile();
+    renderAt(`/clientes/${CLIENTE_ALTO_ID}`);
+
+    const card = await findRiskCard();
+    await recordFromProfile(card);
+
+    const recorded = await card.findByText(
+      "Contato em 08/12/2026 por Fernanda Cavalcanti: Vai voltar a comprar. Próxima ação: Ligar na segunda para fechar o pedido.",
+    );
+    await waitFor(() => {
+      expect(recorded).toHaveFocus();
+    });
+    expect(calls).toEqual([RISCO_ALTO_ID]);
+    expect(
+      screen.getByText("Contato com Construtora Exemplo Ltda registrado."),
+    ).toBeVisible();
+  });
+
+  it.each([
+    [
+      "RISCO_DESATUALIZADO",
+      () =>
+        HttpResponse.json(contactProblem("RISCO_DESATUALIZADO"), {
+          status: 409,
+        }),
+    ],
+    ["404", () => HttpResponse.json({ title: "Not Found" }, { status: 404 })],
+  ])(
+    "explains %s even when the client leaves the list, and reads the profile again",
+    async (_code, answer) => {
+      let first = true;
+      answerList(() => {
+        const list = first ? riskList() : riskList([]);
+        first = false;
+        return list;
+      });
+      answerContact(answer);
+      serveProfile();
+      renderAt(`/clientes/${CLIENTE_ALTO_ID}`);
+
+      const card = await findRiskCard();
+      await recordFromProfile(card);
+
+      expect(
+        await card.findByText("O risco foi recalculado. Atualize a lista."),
+      ).toBeVisible();
+      await waitFor(() => {
+        expect(asked.length).toBe(2);
+      });
+      await waitFor(() => {
+        expect(profileReads).toBe(2);
+      });
+      expect(
+        card.getByText("O risco foi recalculado. Atualize a lista."),
+      ).toBeVisible();
+    },
+  );
+
+  it("explains a contact already recorded and shows it", async () => {
+    let first = true;
+    answerList(() => {
+      const list = first
+        ? riskList()
+        : riskList([highRisk({ contato: currentContact() })]);
+      first = false;
+      return list;
+    });
+    answerContact(() =>
+      HttpResponse.json(contactProblem("CONTATO_JA_REGISTRADO"), {
+        status: 409,
       }),
     );
     serveProfile();
     renderAt(`/clientes/${CLIENTE_ALTO_ID}`);
-    const user = userEvent.setup();
 
     const card = await findRiskCard();
-    await user.click(
-      await card.findByRole("button", {
-        name: "Marcar contato com Construtora Exemplo Ltda",
-      }),
-    );
-    const dialog = await screen.findByRole("dialog", {
-      name: "Marcar contato",
-    });
-    await user.click(
-      within(dialog).getByRole("button", { name: "Marcar contato" }),
-    );
+    await recordFromProfile(card);
 
     expect(
-      await card.findByText(
-        "Contato registrado em 08/12/2026 10:30 por Fernanda Cavalcanti",
-      ),
+      await card.findByText("O contato deste cliente já foi registrado."),
     ).toBeVisible();
-    expect(calls).toEqual([RISCO_ALTO_ID]);
     expect(
-      screen.getByText("Contato com Construtora Exemplo Ltda registrado."),
+      await card.findByText(/^Contato em 08\/12\/2026 por Fernanda Cavalcanti/),
+    ).toBeVisible();
+    await waitFor(() => {
+      expect(profileReads).toBe(2);
+    });
+  });
+
+  it("lets the salesperson record the contact from the profile", async () => {
+    answerList();
+    serveProfile();
+    renderAt(`/clientes/${CLIENTE_ALTO_ID}`, "VENDEDOR");
+
+    const card = await findRiskCard();
+    expect(
+      await card.findByRole("button", {
+        name: "Registrar contato com Construtora Exemplo Ltda",
+      }),
     ).toBeVisible();
   });
 
@@ -911,9 +1283,9 @@ describe("contact in the client profile", () => {
     renderAt(`/clientes/${CLIENTE_ALTO_ID}`, "FINANCEIRO");
 
     const card = await findRiskCard();
-    expect(await card.findByText("Prazo: 14/12/2026")).toBeVisible();
+    expect(await card.findByText("Contato até 09/12/2026")).toBeVisible();
     expect(
-      card.queryByRole("button", { name: /Marcar contato/ }),
+      card.queryByRole("button", { name: /Registrar contato/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -937,5 +1309,44 @@ describe("contact in the client profile", () => {
     expect(
       await card.findByText("Não foi possível carregar o contato."),
     ).toBeVisible();
+  });
+
+  it("keeps loading the contact while the browser is offline", async () => {
+    let answerProfile = () => undefined as void;
+    const profileReady = new Promise<void>((resolve) => {
+      answerProfile = resolve;
+    });
+    let profileAsked = false;
+    server.use(
+      http.get(`${API}/clientes/:id`, async () => {
+        profileAsked = true;
+        await profileReady;
+        return HttpResponse.json(
+          customerProfile({ id: CLIENTE_ALTO_ID, risco: PROFILE_RISK }),
+        );
+      }),
+      http.get(`${API}/pedidos`, () =>
+        HttpResponse.json(customerOrderPage([])),
+      ),
+    );
+    answerList();
+    renderAt(`/clientes/${CLIENTE_ALTO_ID}`);
+    await waitFor(() => {
+      expect(profileAsked).toBe(true);
+    });
+
+    // The profile is on its way; the list is asked once it arrives.
+    onlineManager.setOnline(false);
+    try {
+      answerProfile();
+      const card = await findRiskCard();
+      expect(await card.findByText("Carregando o contato…")).toBeVisible();
+      expect(
+        card.queryByText("Não foi possível carregar o contato."),
+      ).not.toBeInTheDocument();
+      expect(asked).toEqual([]);
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 });

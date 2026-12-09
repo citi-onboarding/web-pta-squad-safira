@@ -334,7 +334,7 @@ describe("CustomerDetail: reserved blocks", () => {
           canStartOrders
           backTo="/clientes"
           orders={null}
-          riskContact={<p>Prazo: 14/12/2026</p>}
+          riskContact={<p>Contato até 09/12/2026</p>}
         />
       </MemoryRouter>,
     );
@@ -342,6 +342,6 @@ describe("CustomerDetail: reserved blocks", () => {
     const card = screen.getByRole("region", {
       name: "Risco de deixar de comprar",
     });
-    expect(within(card).getByText("Prazo: 14/12/2026")).toBeVisible();
+    expect(within(card).getByText("Contato até 09/12/2026")).toBeVisible();
   });
 });

@@ -1,9 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useParams } from "react-router-dom";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
 import { useSession } from "@/features/auth/queries/session-query";
 import { ProfileContact } from "@/features/churn-risk/components/profile-contact";
+import { CHURN_RISK_PATH } from "@/features/churn-risk/lib/churn-risk-address";
 import { CustomerDetail } from "@/features/customers/components/customer-detail";
 import { CustomerOrders } from "@/features/customers/components/customer-orders";
 import { customerListAddress } from "@/features/customers/lib/customer-list-address";
@@ -12,6 +13,7 @@ import { BackLink } from "@/shared/components/ui/back-link";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
+import { fromOfState, isOriginAt } from "@/shared/lib/navigation-origin";
 
 // The list sends the search and the page in the navigation state
 // (customer-list.tsx), so "← Clientes" returns to them.
@@ -30,17 +32,12 @@ function listAddress(state: unknown): string {
   return customerListAddress(busca, pagina);
 }
 
-// The clients at risk page sends its address, filters included, as `from`
-// (churn-risk-list.tsx), so the back link returns to it.
+// The clients at risk page sends its address, filters included, as the
+// navigation origin (churn-risk-list.tsx), so the back link returns to it.
 function backLinkFor(state: unknown): { to: string; label: string } {
-  if (
-    typeof state === "object" &&
-    state !== null &&
-    "from" in state &&
-    typeof state.from === "string" &&
-    /^\/clientes-em-risco(\?|$)/.test(state.from)
-  ) {
-    return { to: state.from, label: "Clientes em risco" };
+  const origin = fromOfState(state);
+  if (origin && isOriginAt(origin, CHURN_RISK_PATH)) {
+    return { to: origin, label: "Clientes em risco" };
   }
   return { to: listAddress(state), label: "Clientes" };
 }
@@ -56,7 +53,9 @@ export function CustomerPage() {
   const back = backLinkFor(useLocation().state);
   const client = useAuthApiClient();
   const session = useSession();
-  const customer = useQuery(customerQueryOptions(client, id));
+  const queryClient = useQueryClient();
+  const customerQuery = customerQueryOptions(client, id);
+  const customer = useQuery(customerQuery);
   const role = session.data?.papel;
 
   if (customer.isPending) {
@@ -102,11 +101,15 @@ export function CustomerPage() {
           <ProfileContact
             client={client}
             customerId={customer.data.id}
-            segmento={customer.data.segmento}
             scope={
               role === "GERENTE" || role === "FINANCEIRO" ? "all" : "assigned"
             }
-            canRecord={role === "GERENTE"}
+            canRecord={role === "GERENTE" || role === "VENDEDOR"}
+            onRiskChanged={() => {
+              void queryClient.invalidateQueries({
+                queryKey: customerQuery.queryKey,
+              });
+            }}
           />
         ) : undefined
       }

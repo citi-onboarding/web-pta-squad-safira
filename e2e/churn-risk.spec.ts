@@ -5,7 +5,8 @@ import type { Page, Route } from "@playwright/test";
 // FRONT-10 (S3T05): the page "Clientes em risco" and the risk in the client
 // profile in a real browser, in both themes, at desktop and phone widths.
 // The API is simulated in the page with the shapes of the S3T05 contract
-// (openapi.json of backend-pta-squad-safira, PR #48, commit 948f349).
+// (openapi.json of backend-pta-squad-safira, PR #48, commit 948f349), with
+// the DistriLux answer to question 20 (PR #62, commit 94ac0d0).
 
 const API = "http://localhost:3001";
 
@@ -91,7 +92,12 @@ const profile = {
 };
 
 async function simulateApi(page: Page) {
-  let contact: { em: string; porNome: string } | null = null;
+  let contact: {
+    em: string;
+    porNome: string;
+    resultado: string;
+    proximaAcao: string;
+  } | null = null;
 
   await page.route(`${API}/**`, async (route: Route) => {
     const request = route.request();
@@ -150,8 +156,17 @@ async function simulateApi(page: Page) {
     }
 
     if (url.pathname === `/clientes-em-risco/${RISCO_ID}/contato`) {
+      const body = request.postDataJSON() as {
+        resultado: string;
+        proximaAcao: string;
+      };
       // 10:30 of 08/12/2026 in Recife.
-      contact = { em: "2026-12-08T13:30:00.000Z", porNome: MANAGER.nome };
+      contact = {
+        em: "2026-12-08T13:30:00.000Z",
+        porNome: MANAGER.nome,
+        resultado: body.resultado,
+        proximaAcao: body.proximaAcao,
+      };
       await route.fulfill({
         status: 200,
         headers,
@@ -188,6 +203,12 @@ async function expectNoAccessibilityViolations(page: Page) {
     .analyze();
 
   expect(accessibility.violations).toEqual([]);
+}
+
+// Radix and the color transitions animate the dialog; axe reads colors only
+// once they settle.
+async function waitForAnimations(page: Page) {
+  await page.waitForFunction(() => document.getAnimations().length === 0);
 }
 
 async function expectNoHorizontalScroll(page: Page) {
@@ -244,12 +265,16 @@ for (const viewport of VIEWPORTS) {
 
         await page
           .getByRole("button", {
-            name: "Marcar contato com Construtora Exemplo Ltda",
+            name: "Registrar contato com Construtora Exemplo Ltda",
           })
+          .filter({ visible: true })
           .click();
-        await expect(
-          page.getByRole("dialog", { name: "Marcar contato" }),
-        ).toBeVisible();
+        const dialog = page.getByRole("dialog", { name: "Registrar contato" });
+        await expect(dialog).toBeVisible();
+        // The errors of the fields are part of the check.
+        await dialog.getByRole("button", { name: "Registrar contato" }).click();
+        await expect(dialog.getByText("Escolha o resultado.")).toBeVisible();
+        await waitForAnimations(page);
         await expectNoAccessibilityViolations(page);
       });
 
@@ -263,7 +288,7 @@ for (const viewport of VIEWPORTS) {
         await expect(
           card.getByText("Calculado em 07/12/2026 06:00"),
         ).toBeVisible();
-        await expect(card.getByText("Prazo: 04/12/2026")).toBeVisible();
+        await expect(card.getByText("Contato atrasado")).toBeVisible();
         await expectNoHorizontalScroll(page);
         await expectNoAccessibilityViolations(page);
       });
@@ -288,7 +313,6 @@ test.describe("clients at risk, phone cards", () => {
       "23/09/2026",
       "R$ 48.300,00",
       "Contato atrasado",
-      "Prazo: 04/12/2026",
     ]) {
       await expect(card.getByText(text)).toBeVisible();
     }
@@ -296,7 +320,7 @@ test.describe("clients at risk, phone cards", () => {
 });
 
 test.describe("clients at risk, recording a contact", () => {
-  test("the manager records the contact and the row shows it", async ({
+  test("the manager records the result and the next action and the row shows them", async ({
     page,
   }) => {
     await simulateApi(page);
@@ -304,21 +328,26 @@ test.describe("clients at risk, recording a contact", () => {
 
     await page
       .getByRole("button", {
-        name: "Marcar contato com Construtora Exemplo Ltda",
+        name: "Registrar contato com Construtora Exemplo Ltda",
       })
+      .filter({ visible: true })
       .click();
-    await page
-      .getByRole("dialog", { name: "Marcar contato" })
-      .getByRole("button", { name: "Marcar contato" })
-      .click();
+    const dialog = page.getByRole("dialog", { name: "Registrar contato" });
+    await dialog
+      .getByRole("combobox", { name: "Resultado" })
+      .selectOption({ label: "Vai voltar a comprar" });
+    await dialog
+      .getByRole("textbox", { name: "Próxima ação" })
+      .fill("Ligar na segunda para fechar o pedido.");
+    await dialog.getByRole("button", { name: "Registrar contato" }).click();
 
-    await expect(
-      page
-        .getByRole("table", { name: "Clientes em risco" })
-        .getByText(
-          "Contato registrado em 08/12/2026 10:30 por Fernanda Cavalcanti",
-        ),
-    ).toBeVisible();
+    const recorded = page
+      .getByRole("table", { name: "Clientes em risco" })
+      .getByText(
+        "Contato em 08/12/2026 por Fernanda Cavalcanti: Vai voltar a comprar. Próxima ação: Ligar na segunda para fechar o pedido.",
+      );
+    await expect(recorded).toBeVisible();
+    await expect(recorded).toBeFocused();
     await expect(
       page.getByText("Contato com Construtora Exemplo Ltda registrado."),
     ).toBeVisible();

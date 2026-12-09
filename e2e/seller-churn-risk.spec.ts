@@ -6,7 +6,8 @@ import type { Page, Route } from "@playwright/test";
 // their initial page, /clientes, in a real browser, in both themes, at
 // desktop and phone widths. The API is simulated in the page with the shapes
 // of the S3T05 contract (openapi.json of backend-pta-squad-safira, PR #48,
-// commit 948f349).
+// commit 948f349), with the DistriLux answer to question 20 (PR #62, commit
+// 94ac0d0): the salesperson records the contact attempt.
 
 const API = "http://localhost:3001";
 
@@ -63,18 +64,20 @@ const onTime = {
     segmento: "Instaladora",
   },
   motivoPrincipal: "Comprou 60% menos nos últimos três meses.",
-  prazoContato: "2026-12-14",
+  prazoContato: "2026-12-09",
   contatoAtrasado: false,
 };
 
 async function simulateApi(page: Page) {
+  let contact: Record<string, string> | null = null;
+
   await page.route(`${API}/**`, async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
     const headers = {
       "Access-Control-Allow-Origin": request.headers()["origin"] ?? "*",
       "Access-Control-Allow-Credentials": "true",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Accept",
     };
 
@@ -117,8 +120,24 @@ async function simulateApi(page: Page) {
           calculadoEm: CALCULADO_EM,
           segmentos: ["Construtora", "Instaladora"],
           vendedores: [{ codigoVendedor: "Patrícia Lins", nome: "Patrícia" }],
-          itens: [high, onTime],
+          itens: [{ ...high, contato: contact }, onTime],
         },
+      });
+      return;
+    }
+
+    if (url.pathname === `/clientes-em-risco/${high.riscoId}/contato`) {
+      const body = request.postDataJSON() as Record<string, string>;
+      // 10:30 of 08/12/2026 in Recife.
+      contact = {
+        em: "2026-12-08T13:30:00.000Z",
+        porNome: SELLER.nome,
+        ...body,
+      };
+      await route.fulfill({
+        status: 200,
+        headers,
+        json: { ...high, contato: contact, contatoAtrasado: false },
       });
       return;
     }
@@ -137,6 +156,12 @@ async function expectNoAccessibilityViolations(page: Page) {
     .analyze();
 
   expect(accessibility.violations).toEqual([]);
+}
+
+// Radix and the color transitions animate the dialog; axe reads colors only
+// once they settle.
+async function waitForAnimations(page: Page) {
+  await page.waitForFunction(() => document.getAnimations().length === 0);
 }
 
 async function expectNoHorizontalScroll(page: Page) {
@@ -182,11 +207,47 @@ for (const viewport of VIEWPORTS) {
         const later = block
           .getByRole("listitem")
           .filter({ hasText: "Zeta Instalações" });
-        await expect(later.getByText("Contato até 14/12/2026")).toBeVisible();
+        await expect(later.getByText("Contato até 09/12/2026")).toBeVisible();
         await expect(
           block.getByRole("link", { name: "Ver todos os clientes em risco" }),
         ).toBeVisible();
         await expectNoHorizontalScroll(page);
+        await expectNoAccessibilityViolations(page);
+      });
+
+      test("the salesperson records the contact from the block", async ({
+        page,
+      }) => {
+        await simulateApi(page);
+        await page.goto("/clientes");
+
+        const block = page.getByRole("region", { name: "Clientes em risco" });
+        await block
+          .getByRole("button", {
+            name: "Registrar contato com Construtora Exemplo Ltda",
+          })
+          .click();
+        const dialog = page.getByRole("dialog", { name: "Registrar contato" });
+        await dialog
+          .getByRole("combobox", { name: "Resultado" })
+          .selectOption({ label: "Cliente perdido" });
+        await dialog
+          .getByRole("textbox", { name: "Próxima ação" })
+          .fill("Fechou com outro distribuidor.");
+        await waitForAnimations(page);
+        await expectNoAccessibilityViolations(page);
+        await dialog.getByRole("button", { name: "Registrar contato" }).click();
+
+        const recorded = block.getByText(
+          "Contato em 08/12/2026: Cliente perdido",
+        );
+        await expect(recorded).toBeVisible();
+        await expect(recorded).toBeFocused();
+        await expect(
+          block.getByText("Contato com Construtora Exemplo Ltda registrado."),
+        ).toBeVisible();
+        await expectNoHorizontalScroll(page);
+        await waitForAnimations(page);
         await expectNoAccessibilityViolations(page);
       });
     });

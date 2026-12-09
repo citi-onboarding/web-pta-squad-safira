@@ -12,6 +12,7 @@ import type {
   ChurnRiskListFilters,
   ChurnRiskList,
   ChurnRiskScope,
+  RecordContactInput,
 } from "../types/churn-risk";
 
 const LIST_KEY = ["churn-risk", "list"] as const;
@@ -32,14 +33,22 @@ export function churnRiskListQueryOptions(
 
 // Records the contact. A recorded contact replaces the item in every list
 // kept in the cache, so another filter does not show it without the
-// contact; a refusal reads the lists again.
+// contact; reads still on the way are cancelled first, so a late answer from
+// before the contact does not erase it. A refusal reads the lists again.
 export function useRecordChurnRiskContact(client: ApiClient) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (riscoId: string) => recordChurnRiskContact(client, riscoId),
+    mutationFn: ({
+      riscoId,
+      input,
+    }: {
+      riscoId: string;
+      input: RecordContactInput;
+    }) => recordChurnRiskContact(client, riscoId, input),
     onSuccess: async (result) => {
       if (result.kind === "recorded") {
+        await queryClient.cancelQueries({ queryKey: LIST_KEY });
         queryClient.setQueriesData<ChurnRiskList>(
           { queryKey: LIST_KEY },
           (list) =>

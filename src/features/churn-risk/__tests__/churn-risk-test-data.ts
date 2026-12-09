@@ -1,6 +1,10 @@
 import { createApiClient } from "@/shared/lib/api/create-client";
 
-import type { ChurnRiskList, ChurnRiskListItem } from "../types/churn-risk";
+import type {
+  ChurnRiskContact,
+  ChurnRiskList,
+  ChurnRiskListItem,
+} from "../types/churn-risk";
 
 export const API_URL = "http://api.test";
 
@@ -11,7 +15,8 @@ export function createTestClient() {
 }
 
 // Shapes follow the S3T05 contract: openapi.json of backend-pta-squad-safira,
-// PR #48, merged into develop as commit 948f349.
+// PR #48 (948f349), with the DistriLux answer to question 20 of PR #62,
+// merged into develop as commit 94ac0d0.
 
 // 06:00 of 07/12/2026 in Recife.
 export const CALCULADO_EM = "2026-12-07T09:00:00.000Z";
@@ -20,6 +25,22 @@ export const RISCO_ALTO_ID = "019a0000-0000-7000-8000-000000000101";
 export const RISCO_MEDIO_ID = "019a0000-0000-7000-8000-000000000102";
 export const CLIENTE_ALTO_ID = "0f8b3c2a-1d4e-4f5a-8b9c-0d1e2f3a4b5c";
 export const CLIENTE_MEDIO_ID = "019a0000-0000-7000-8000-000000000003";
+
+// 10:30 of 08/12/2026 in Recife, after the calculation: a contact recorded on
+// the current calculation.
+export const CONTATO_EM = "2026-12-08T13:30:00.000Z";
+
+export function currentContact(
+  overrides: Partial<ChurnRiskContact> = {},
+): ChurnRiskContact {
+  return {
+    em: CONTATO_EM,
+    porNome: "Fernanda Cavalcanti",
+    resultado: "VAI_VOLTAR_A_COMPRAR",
+    proximaAcao: "Ligar na segunda para fechar o pedido.",
+    ...overrides,
+  };
+}
 
 export function highRisk(
   overrides: Partial<ChurnRiskListItem> = {},
@@ -40,7 +61,7 @@ export function highRisk(
     ultimaCompraEm: "2026-09-23",
     faturamento12MesesCentavos: 4_830_000,
     contato: null,
-    prazoContato: "2026-12-14",
+    prazoContato: "2026-12-09",
     contatoAtrasado: false,
     ...overrides,
   };

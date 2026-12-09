@@ -5,6 +5,7 @@ import { AuthRoot } from "@/features/auth/components/auth-root";
 import { ProtectedRoute } from "@/features/auth/components/protected-route";
 import { RoleHomeRedirect } from "@/features/auth/components/role-home-redirect";
 import { RoleRoute } from "@/features/auth/components/role-route";
+import { CHURN_RISK_PATH } from "@/features/churn-risk/lib/churn-risk-address";
 
 import { AppShell } from "./layout/app-shell";
 import { ChurnRiskPage } from "./routes/churn-risk-page";
@@ -44,7 +45,7 @@ export const routes: RouteObject[] = [
                   { path: "/clientes", element: <CustomersPage /> },
                   { path: "/clientes/:id", element: <CustomerPage /> },
                   {
-                    path: "/clientes-em-risco",
+                    path: CHURN_RISK_PATH,
                     element: <ChurnRiskPage />,
                   },
                   { path: "/pedidos", element: <MyOrdersPage /> },

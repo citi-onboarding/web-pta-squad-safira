@@ -9,6 +9,9 @@ import { createAuthApiClient } from "@/features/auth/api/auth-api-client";
 import { AuthApiClientProvider } from "@/features/auth/components/auth-api-client-provider";
 import {
   CLIENTE_ALTO_ID,
+  RISCO_ALTO_ID,
+  contactProblem,
+  currentContact,
   highRisk,
   mediumRisk,
   riskList,
@@ -22,7 +25,8 @@ import { routes } from "../router";
 
 // E02 (US-028): the high-risk clients of the salesperson's own portfolio on
 // their initial page, /clientes, against the S3T05 contract (backend PR #48,
-// commit 948f349), simulated with MSW.
+// commit 948f349) with the DistriLux answer to question 20 (backend PR #62,
+// commit 94ac0d0), simulated with MSW.
 
 const API = env.VITE_API_URL;
 
@@ -223,7 +227,7 @@ describe("contact state in the salesperson's block", () => {
     renderAt("/clientes");
 
     const entry = await findEntryOf("Construtora Exemplo Ltda");
-    expect(entry.getByText("Contato até 14/12/2026")).toBeInTheDocument();
+    expect(entry.getByText("Contato até 09/12/2026")).toBeInTheDocument();
     expect(entry.queryByText("Contato atrasado")).not.toBeInTheDocument();
   });
 
@@ -240,23 +244,37 @@ describe("contact state in the salesperson's block", () => {
     expect(entry.queryByText(/Contato até/)).not.toBeInTheDocument();
   });
 
-  it("shows the contact the manager recorded on this calculation", async () => {
+  it("shows the date and the result of a contact recorded on this calculation", async () => {
     answerList(() =>
       riskList([
-        highRisk({
-          // 10:30 of 08/12/2026 in Recife, after the calculation.
-          contato: { em: "2026-12-08T13:30:00.000Z", porNome: "Fernanda" },
-        }),
+        highRisk({ contato: currentContact({ resultado: "SEM_RESPOSTA" }) }),
       ]),
     );
     renderAt("/clientes");
 
     const entry = await findEntryOf("Construtora Exemplo Ltda");
     expect(
-      entry.getByText("Contato registrado em 08/12/2026 10:30 por Fernanda"),
+      entry.getByText("Contato em 08/12/2026: Não atendeu"),
     ).toBeInTheDocument();
     expect(entry.queryByText(/Contato até/)).not.toBeInTheDocument();
     expect(entry.queryByText("Contato atrasado")).not.toBeInTheDocument();
+    expect(
+      entry.queryByRole("button", { name: /Registrar contato/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows only the date of a contact recorded before the result existed", async () => {
+    answerList(() =>
+      riskList([
+        highRisk({
+          contato: currentContact({ resultado: null, proximaAcao: null }),
+        }),
+      ]),
+    );
+    renderAt("/clientes");
+
+    const entry = await findEntryOf("Construtora Exemplo Ltda");
+    expect(entry.getByText("Contato em 08/12/2026")).toBeInTheDocument();
   });
 
   it("keeps the deadline when the contact is from an earlier calculation", async () => {
@@ -264,26 +282,118 @@ describe("contact state in the salesperson's block", () => {
       riskList([
         highRisk({
           // 10:30 of 20/11/2026 in Recife, before the calculation.
-          contato: { em: "2026-11-20T13:30:00.000Z", porNome: "Fernanda" },
+          contato: currentContact({ em: "2026-11-20T13:30:00.000Z" }),
         }),
       ]),
     );
     renderAt("/clientes");
 
     const entry = await findEntryOf("Construtora Exemplo Ltda");
-    expect(entry.getByText("Contato até 14/12/2026")).toBeInTheDocument();
-    expect(entry.queryByText(/Contato registrado/)).not.toBeInTheDocument();
+    expect(entry.getByText("Contato até 09/12/2026")).toBeInTheDocument();
+    expect(entry.queryByText(/^Contato em/)).not.toBeInTheDocument();
   });
+});
 
-  it("offers no way to record a contact", async () => {
+describe("recording the contact from the salesperson's block", () => {
+  function answerContact(answer: () => Response) {
+    const calls: { riscoId: string; body: unknown }[] = [];
+    server.use(
+      http.post(
+        `${API}/clientes-em-risco/:riscoId/contato`,
+        async ({ params, request }) => {
+          calls.push({
+            riscoId: String(params.riscoId),
+            body: await request.json(),
+          });
+          return answer();
+        },
+      ),
+    );
+    return calls;
+  }
+
+  async function record(entry: Awaited<ReturnType<typeof findEntryOf>>) {
+    const user = userEvent.setup();
+    await user.click(
+      entry.getByRole("button", {
+        name: "Registrar contato com Construtora Exemplo Ltda",
+      }),
+    );
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Registrar contato" }),
+    );
+    await user.selectOptions(
+      dialog.getByRole("combobox", { name: "Resultado" }),
+      "Cliente perdido",
+    );
+    await user.type(
+      dialog.getByRole("textbox", { name: "Próxima ação" }),
+      "Fechou com outro distribuidor.",
+    );
+    await user.click(dialog.getByRole("button", { name: "Registrar contato" }));
+  }
+
+  it("records the result and the next action and shows them in place of the deadline", async () => {
     answerList();
+    const calls = answerContact(() =>
+      HttpResponse.json(
+        highRisk({
+          contato: currentContact({
+            porNome: "Patrícia Lins",
+            resultado: "CLIENTE_PERDIDO",
+            proximaAcao: "Fechou com outro distribuidor.",
+          }),
+        }),
+      ),
+    );
     renderAt("/clientes");
 
-    await findEntries();
+    await record(await findEntryOf("Construtora Exemplo Ltda"));
+
+    const entry = await findEntryOf("Construtora Exemplo Ltda");
+    const recorded = await entry.findByText(
+      "Contato em 08/12/2026: Cliente perdido",
+    );
+    await waitFor(() => {
+      expect(recorded).toHaveFocus();
+    });
+    expect(entry.queryByText(/Contato até/)).not.toBeInTheDocument();
+    expect(calls).toEqual([
+      {
+        riscoId: RISCO_ALTO_ID,
+        body: {
+          resultado: "CLIENTE_PERDIDO",
+          proximaAcao: "Fechou com outro distribuidor.",
+        },
+      },
+    ]);
     expect(
-      screen.queryByRole("button", { name: /Marcar contato/ }),
-    ).not.toBeInTheDocument();
+      (await findBlock()).getByText(
+        "Contato com Construtora Exemplo Ltda registrado.",
+      ),
+    ).toBeVisible();
   });
+
+  it.each([
+    ["CONTATO_JA_REGISTRADO", "O contato deste cliente já foi registrado."],
+    ["RISCO_DESATUALIZADO", "O risco foi recalculado. Atualize a lista."],
+  ] as const)(
+    "explains %s and reads the list again",
+    async (codigo, message) => {
+      answerList();
+      answerContact(() =>
+        HttpResponse.json(contactProblem(codigo), { status: 409 }),
+      );
+      renderAt("/clientes");
+
+      await record(await findEntryOf("Construtora Exemplo Ltda"));
+
+      expect(await (await findBlock()).findByText(message)).toBeVisible();
+      await waitFor(() => {
+        expect(asked.length).toBe(2);
+      });
+    },
+  );
 });
 
 describe("states of the salesperson's block", () => {

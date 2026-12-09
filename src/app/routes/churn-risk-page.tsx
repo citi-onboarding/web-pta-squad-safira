@@ -1,24 +1,18 @@
-import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
 import { useSession } from "@/features/auth/queries/session-query";
 import { ChurnRiskFilters } from "@/features/churn-risk/components/churn-risk-filters";
 import { ChurnRiskList } from "@/features/churn-risk/components/churn-risk-list";
-import { ContactDialog } from "@/features/churn-risk/components/contact-dialog";
+import { useContactRecording } from "@/features/churn-risk/components/use-contact-recording";
 import {
   churnRiskAddress,
   parseChurnRiskAddress,
 } from "@/features/churn-risk/lib/churn-risk-address";
-import {
-  churnRiskListQueryOptions,
-  useRecordChurnRiskContact,
-} from "@/features/churn-risk/queries/churn-risk-query";
-import type {
-  ChurnRiskListFilters,
-  ChurnRiskListItem,
-} from "@/features/churn-risk/types/churn-risk";
+import { churnRiskListQueryOptions } from "@/features/churn-risk/queries/churn-risk-query";
+import type { ChurnRiskListFilters } from "@/features/churn-risk/types/churn-risk";
 import {
   ALL_PORTFOLIOS_TEXT,
   CHURN_RISK_TITLE,
@@ -32,9 +26,7 @@ import {
   RISKS_LOAD_FAILED,
   calculatedAt,
   clientCount,
-  contactNotice,
 } from "@/features/churn-risk/types/churn-risk-messages";
-import { Banner } from "@/shared/components/ui/banner";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
@@ -48,7 +40,9 @@ export function ChurnRiskPage() {
   const client = useAuthApiClient();
   const role = useSession().data?.papel;
   const allPortfolios = role === "GERENTE" || role === "FINANCEIRO";
-  const canRecord = role === "GERENTE";
+  // Question 20: the salesperson records the contacts of their portfolio,
+  // the manager those of any client; finance only reads.
+  const canRecord = role === "GERENTE" || role === "VENDEDOR";
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const query = searchParams.toString();
@@ -56,35 +50,58 @@ export function ChurnRiskPage() {
     () => parseChurnRiskAddress(new URLSearchParams(query), allPortfolios),
     [query, allPortfolios],
   );
-  const list = useQuery(
-    churnRiskListQueryOptions(
+  // While the list of a new filter loads, the previous answer keeps the
+  // filter options, so the filters never leave the page (nor the focus).
+  const list = useQuery({
+    ...churnRiskListQueryOptions(
       client,
       filters,
       allPortfolios ? "all" : "assigned",
     ),
-  );
-  const recordContact = useRecordChurnRiskContact(client);
-  const [confirming, setConfirming] = useState<ChurnRiskListItem | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+    placeholderData: keepPreviousData,
+  });
+  const contact = useContactRecording(client);
 
   function handleFilters(next: ChurnRiskListFilters) {
-    setNotice(null);
+    contact.clearNotice();
     void navigate(churnRiskAddress(next), { preventScrollReset: true });
-  }
-
-  function handleConfirm(item: ChurnRiskListItem) {
-    const company = item.cliente.razaoSocial;
-    recordContact.mutate(item.riscoId, {
-      onSuccess: (result) => {
-        setConfirming(null);
-        setNotice(contactNotice(result.kind, company));
-      },
-    });
   }
 
   const filtered =
     filters.vendedor !== undefined || filters.segmento !== undefined;
-  const data = list.data;
+  // The answer of the current filters; the previous one only feeds the
+  // filter options while the new one loads.
+  const data = list.isPlaceholderData ? undefined : list.data;
+  const options = list.data;
+
+  let content;
+  if (data) {
+    content =
+      data.itens.length === 0 ? (
+        <EmptyState message={filtered ? NOBODY_WITH_FILTERS : NOBODY_AT_RISK} />
+      ) : (
+        <div className="flex flex-col gap-3">
+          <p className="text-caption font-semibold text-muted">
+            {clientCount(data.itens.length)}
+          </p>
+          <ChurnRiskList
+            items={data.itens}
+            showSeller={allPortfolios}
+            onRecordContact={canRecord ? contact.start : undefined}
+          />
+        </div>
+      );
+  } else if (list.isError) {
+    content = (
+      <ErrorState
+        message={RISKS_LOAD_FAILED}
+        onRetry={() => void list.refetch()}
+      />
+    );
+  } else {
+    // Also while the browser is offline and the request waits.
+    content = <LoadingState label={LOADING_RISKS} />;
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -103,68 +120,29 @@ export function ChurnRiskPage() {
         ) : null}
       </div>
 
-      {notice ? <Banner tone="info">{notice}</Banner> : null}
+      {contact.notice}
 
-      {data === undefined ? (
-        list.isFetching ? (
-          <LoadingState label={LOADING_RISKS} />
-        ) : (
-          <ErrorState
-            message={RISKS_LOAD_FAILED}
-            onRetry={() => void list.refetch()}
-          />
-        )
-      ) : data.calculadoEm === null ? (
+      {data?.calculadoEm === null ? (
         <EmptyState
           message={NOT_CALCULATED}
           description={NOT_CALCULATED_TEXT}
         />
       ) : (
         <>
+          {/* Outside the part that depends on the answer: a filter can be
+              changed or cleared while a list loads or after it fails. */}
           <ChurnRiskFilters
             filters={filters}
-            sellers={data.vendedores}
-            segments={data.segmentos}
+            sellers={options?.vendedores ?? []}
+            segments={options?.segmentos ?? []}
             showSeller={allPortfolios}
             onChange={handleFilters}
           />
-          {data.itens.length === 0 ? (
-            <EmptyState
-              message={filtered ? NOBODY_WITH_FILTERS : NOBODY_AT_RISK}
-            />
-          ) : (
-            <div className="flex flex-col gap-3">
-              <p className="text-caption font-semibold text-muted">
-                {clientCount(data.itens.length)}
-              </p>
-              <ChurnRiskList
-                items={data.itens}
-                showSeller={allPortfolios}
-                onRecordContact={
-                  canRecord
-                    ? (item) => {
-                        recordContact.reset();
-                        setConfirming(item);
-                      }
-                    : undefined
-                }
-              />
-            </div>
-          )}
+          {content}
         </>
       )}
 
-      {canRecord ? (
-        <ContactDialog
-          item={confirming}
-          recording={recordContact.isPending}
-          failed={recordContact.isError}
-          onCancel={() => {
-            setConfirming(null);
-          }}
-          onConfirm={handleConfirm}
-        />
-      ) : null}
+      {canRecord ? contact.dialog : null}
     </div>
   );
 }

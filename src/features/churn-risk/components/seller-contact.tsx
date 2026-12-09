@@ -1,24 +1,29 @@
 import { RiskChip } from "@/shared/components/ui/risk-chip";
 import { apiTimestamp } from "@/shared/lib/datetime";
+import { FIGURE } from "@/shared/lib/figure";
 import { formatDate } from "@/shared/lib/format-date";
-import { formatDateTime } from "@/shared/lib/format-date-time";
+import { formatDay } from "@/shared/lib/format-date-time";
 
+import { contactFocusProps } from "../lib/contact-focus";
 import { hasCurrentContact } from "../lib/current-contact";
 import type { ChurnRiskListItem } from "../types/churn-risk";
-import { contactUntil, recordedContact } from "../types/churn-risk-messages";
+import {
+  contactUntil,
+  sellerRecordedContact,
+} from "../types/churn-risk-messages";
 
-// Numbers and dates never break in the middle (DESIGN.md).
-const FIGURE = "whitespace-nowrap tabular-nums";
-
-// The contact of one high-risk client, as the salesperson sees it: they do
-// not record it (the manager does, US-027).
+// The contact of one high-risk client, as the salesperson sees it: the date
+// and the result once recorded, otherwise the deadline or "Contato atrasado".
 export function SellerContact({ item }: { item: ChurnRiskListItem }) {
   if (item.contato && hasCurrentContact(item)) {
     return (
-      <span className="text-muted">
-        {recordedContact(
-          formatDateTime(apiTimestamp(item.contato.em)),
-          item.contato.porNome,
+      <span
+        {...contactFocusProps(item.riscoId)}
+        className="text-muted outline-none"
+      >
+        {sellerRecordedContact(
+          formatDay(apiTimestamp(item.contato.em)),
+          item.contato.resultado,
         )}
       </span>
     );

@@ -3,8 +3,10 @@ import { Link, useLocation } from "react-router-dom";
 import { DataTable } from "@/shared/components/ui/data-table";
 import type { DataTableColumn } from "@/shared/components/ui/data-table";
 import { RiskChip } from "@/shared/components/ui/risk-chip";
+import { FIGURE } from "@/shared/lib/figure";
 import { formatDate } from "@/shared/lib/format-date";
 import { formatMoney } from "@/shared/lib/format-money";
+import { originState } from "@/shared/lib/navigation-origin";
 
 import { hasCurrentContact } from "../lib/current-contact";
 import { CHURN_RISK_CAPTION, NO_PURCHASE } from "../types/churn-risk-messages";
@@ -15,12 +17,9 @@ type ChurnRiskListProps = {
   items: readonly ChurnRiskListItem[];
   // The "Vendedor" column, for the sales manager and finance.
   showSeller: boolean;
-  // "Marcar contato", for the sales manager only.
+  // "Registrar contato", for the sales manager and the salesperson.
   onRecordContact?: (item: ChurnRiskListItem) => void;
 };
-
-// Numbers, dates and money never break in the middle (DESIGN.md).
-const FIGURE = "whitespace-nowrap tabular-nums";
 
 export function ChurnRiskList({
   items,
@@ -39,7 +38,7 @@ export function ChurnRiskList({
         <span className="flex flex-col">
           <Link
             to={`/clientes/${item.cliente.id}`}
-            state={{ from }}
+            state={originState(from)}
             className="font-semibold text-primary underline-offset-4 hover:underline"
           >
             {item.cliente.razaoSocial}

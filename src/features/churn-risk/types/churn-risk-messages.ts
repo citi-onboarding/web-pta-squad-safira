@@ -1,4 +1,7 @@
-// Interface text of the page "Clientes em risco" (FRONT-10, S3T05).
+import type { ChurnContactOutcome } from "./churn-risk";
+
+// Interface text of the page "Clientes em risco" (FRONT-10, S3T05), of the
+// salesperson's block (E02) and of the contact record (question 20).
 
 export const CHURN_RISK_TITLE = "Clientes em risco";
 export const CHURN_RISK_CAPTION = "Clientes em risco";
@@ -25,13 +28,34 @@ export const EVERY_SEGMENT = "Todos os segmentos";
 
 export const NO_PURCHASE = "Sem compras";
 export const NO_DEADLINE = "Sem prazo";
-export const RECORD_CONTACT = "Marcar contato";
+export const RECORD_CONTACT = "Registrar contato";
 export const CONTACT_LABEL = "Contato";
 export const LOADING_CONTACT = "Carregando o contato…";
 export const CONTACT_LOAD_FAILED = "Não foi possível carregar o contato.";
 export const TRY_AGAIN = "Tentar de novo";
 export const CONTACT_FAILED =
   "Não foi possível registrar o contato. Tente de novo.";
+
+// The dialog "Registrar contato" (question 20, answered on 08/12/2026).
+export const OUTCOME_LABEL = "Resultado";
+export const CHOOSE_OUTCOME = "Escolha o resultado";
+export const OUTCOME_REQUIRED = "Escolha o resultado.";
+export const NEXT_ACTION_LABEL = "Próxima ação";
+export const NEXT_ACTION_REQUIRED = "Escreva a próxima ação.";
+export const NEXT_ACTION_HINT = "Até 500 caracteres.";
+
+export const OUTCOME_LABELS: Record<ChurnContactOutcome, string> = {
+  VAI_VOLTAR_A_COMPRAR: "Vai voltar a comprar",
+  SEM_INTERESSE: "Sem interesse",
+  PROBLEMA_COM_A_DISTRILUX: "Problema com a DistriLux",
+  SEM_RESPOSTA: "Não atendeu",
+  CLIENTE_PERDIDO: "Cliente perdido",
+};
+
+// The refusals of the API, by `codigo` (a 404 reads like an outdated risk).
+export const CONTACT_ALREADY_RECORDED =
+  "O contato deste cliente já foi registrado.";
+export const RISK_RECALCULATED = "O risco foi recalculado. Atualize a lista.";
 
 export function clientCount(count: number): string {
   return count === 1 ? "1 cliente" : `${String(count)} clientes`;
@@ -41,16 +65,45 @@ export function calculatedAt(dateTime: string): string {
   return `Calculado em ${dateTime}`;
 }
 
-export function deadline(date: string): string {
-  return `Prazo: ${date}`;
+export function contactUntil(date: string): string {
+  return `Contato até ${date}`;
 }
 
-export function recordedContact(dateTime: string, name: string): string {
-  return `Contato registrado em ${dateTime} por ${name}`;
+// A sentence ends with one period, even when the person typed it.
+function sentence(text: string): string {
+  return /[.!?…]$/.test(text) ? text : `${text}.`;
 }
 
-export function earlierContact(dateTime: string, name: string): string {
-  return `Último contato em ${dateTime} por ${name}`;
+// The contact of the current calculation. Contacts recorded before
+// question 20 was answered have neither result nor next action.
+export function recordedContact(
+  date: string,
+  name: string,
+  outcome: ChurnContactOutcome | null,
+  nextAction: string | null,
+): string {
+  const base = `Contato em ${date} por ${name}`;
+  if (outcome === null) {
+    return base;
+  }
+  const withOutcome = `${base}: ${OUTCOME_LABELS[outcome]}.`;
+  return nextAction === null
+    ? withOutcome
+    : `${withOutcome} Próxima ação: ${sentence(nextAction)}`;
+}
+
+// The same contact, as the salesperson's block shows it.
+export function sellerRecordedContact(
+  date: string,
+  outcome: ChurnContactOutcome | null,
+): string {
+  return outcome === null
+    ? `Contato em ${date}`
+    : `Contato em ${date}: ${OUTCOME_LABELS[outcome]}`;
+}
+
+export function earlierContact(date: string, name: string): string {
+  return `Último contato em ${date} por ${name}`;
 }
 
 export function missingSeller(code: string): string {
@@ -58,26 +111,18 @@ export function missingSeller(code: string): string {
 }
 
 export function recordContactWith(company: string): string {
-  return `Marcar contato com ${company}`;
+  return `Registrar contato com ${company}`;
 }
 
-export function confirmContact(company: string): string {
-  return `Confirme que o vendedor já falou com ${company}. O portal guarda a data, a hora e o seu nome, e o registro não pode ser desfeito.`;
+export function contactDialogText(company: string): string {
+  return `Registre a tentativa de contato com ${company}. O portal guarda a data e o seu nome, e o registro não pode ser desfeito.`;
 }
 
 export function contactRecorded(company: string): string {
   return `Contato com ${company} registrado.`;
 }
 
-export function contactAlreadyRecorded(company: string): string {
-  return `O contato com ${company} já estava registrado. A lista foi atualizada.`;
-}
-
-export function riskOutdated(company: string): string {
-  return `O risco de ${company} mudou com um cálculo novo. A lista foi atualizada.`;
-}
-
-// What the page says after the manager confirms a contact.
+// What the page says after a contact is sent.
 export function contactNotice(
   kind: "recorded" | "already-recorded" | "outdated",
   company: string,
@@ -86,9 +131,9 @@ export function contactNotice(
     case "recorded":
       return contactRecorded(company);
     case "already-recorded":
-      return contactAlreadyRecorded(company);
+      return CONTACT_ALREADY_RECORDED;
     case "outdated":
-      return riskOutdated(company);
+      return RISK_RECALCULATED;
   }
 }
 
@@ -101,7 +146,3 @@ export const SELLER_NOBODY_AT_HIGH_RISK =
 export const SEE_ALL_AT_RISK = "Ver todos os clientes em risco";
 export const SELLER_RISKS_LOAD_FAILED =
   "Não foi possível carregar os clientes em risco.";
-
-export function contactUntil(date: string): string {
-  return `Contato até ${date}`;
-}

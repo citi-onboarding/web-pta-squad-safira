@@ -14,8 +14,11 @@ import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { apiTimestamp } from "@/shared/lib/datetime";
+import { FIGURE } from "@/shared/lib/figure";
 import { formatDateTime } from "@/shared/lib/format-date-time";
 
+import { CHURN_RISK_PATH } from "../lib/churn-risk-address";
+import { hasCurrentContact } from "../lib/current-contact";
 import { churnRiskListQueryOptions } from "../queries/churn-risk-query";
 import {
   CHURN_RISK_TITLE,
@@ -27,18 +30,19 @@ import {
   SELLER_RISKS_LOAD_FAILED,
   calculatedAt,
 } from "../types/churn-risk-messages";
+import { RecordContactButton } from "./contact-state";
 import { SellerContact } from "./seller-contact";
-
-// Numbers and dates never break in the middle (DESIGN.md).
-const FIGURE = "whitespace-nowrap tabular-nums";
+import { useContactRecording } from "./use-contact-recording";
 
 // E02 (US-028): the high-risk clients of the salesperson's own portfolio, on
 // their initial page. The server keeps the list to the session's portfolio
 // (RN-08); this block keeps the high band of the list the page "Clientes em
-// risco" also reads, so both share the cache.
+// risco" also reads, so both share the cache. The salesperson records the
+// contact attempt here (question 20), with the page's dialog.
 export function SellerChurnRiskBlock({ client }: { client: ApiClient }) {
   const titleId = useId();
   const list = useQuery(churnRiskListQueryOptions(client, {}, "assigned"));
+  const contact = useContactRecording(client);
 
   // Before the first calculation there is nothing to say here.
   if (list.data && list.data.calculadoEm === null) {
@@ -68,6 +72,14 @@ export function SellerChurnRiskBlock({ client }: { client: ApiClient }) {
               <span className="text-caption">
                 <SellerContact item={item} />
               </span>
+              {hasCurrentContact(item) ? null : (
+                <span>
+                  <RecordContactButton
+                    item={item}
+                    onRecordContact={contact.start}
+                  />
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -97,17 +109,21 @@ export function SellerChurnRiskBlock({ client }: { client: ApiClient }) {
           </p>
         ) : null}
       </CardHeader>
-      <CardContent>{content}</CardContent>
+      <CardContent className="flex flex-col gap-4">
+        {contact.notice}
+        {content}
+      </CardContent>
       {list.data ? (
         <CardFooter>
           <Link
-            to="/clientes-em-risco"
+            to={CHURN_RISK_PATH}
             className="text-body font-semibold text-primary underline-offset-4 hover:underline"
           >
             {SEE_ALL_AT_RISK}
           </Link>
         </CardFooter>
       ) : null}
+      {contact.dialog}
     </Card>
   );
 }

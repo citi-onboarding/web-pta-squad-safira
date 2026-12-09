@@ -13,7 +13,9 @@ import {
   RISCO_ALTO_ID,
   contactProblem,
   createTestClient,
+  currentContact,
   highRisk,
+  mediumRisk,
   riskList,
 } from "./churn-risk-test-data";
 
@@ -71,6 +73,37 @@ describe("getChurnRiskList", () => {
     expect(list.calculadoEm).toBeNull();
   });
 
+  it("reads a contact with its result and an older contact without it", async () => {
+    const list = riskList([
+      highRisk({ contato: currentContact() }),
+      mediumRisk({
+        contato: currentContact({ resultado: null, proximaAcao: null }),
+      }),
+    ]);
+    answerList(list);
+
+    await expect(getChurnRiskList(createTestClient(), {})).resolves.toEqual(
+      list,
+    );
+  });
+
+  it("refuses an unknown contact result", async () => {
+    answerList(
+      riskList([
+        highRisk({
+          contato: {
+            ...currentContact(),
+            resultado: "TALVEZ" as "SEM_INTERESSE",
+          },
+        }),
+      ]),
+    );
+
+    await expect(
+      getChurnRiskList(createTestClient(), {}),
+    ).rejects.toBeInstanceOf(ApiContractError);
+  });
+
   it("refuses a low-risk item, which the contract never lists", async () => {
     answerList(riskList([highRisk({ faixa: "BAIXO" as "ALTO" })]));
 
@@ -123,18 +156,26 @@ describe("recordChurnRiskContact", () => {
     return calls;
   }
 
-  it("records the contact without a body and returns the updated item", async () => {
+  const INPUT = {
+    resultado: "VAI_VOLTAR_A_COMPRAR",
+    proximaAcao: "Ligar na segunda para fechar o pedido.",
+  } as const;
+
+  it("records the contact with the result and the next action and returns the updated item", async () => {
     const updated = highRisk({
-      contato: { em: "2026-12-08T13:30:00.000Z", porNome: "Fernanda" },
+      contato: currentContact(),
     });
     const calls = answerContact(updated);
 
     const result = await recordChurnRiskContact(
       createTestClient(),
       RISCO_ALTO_ID,
+      INPUT,
     );
 
-    expect(calls).toEqual([{ method: `POST ${RISCO_ALTO_ID}`, body: "" }]);
+    expect(calls).toEqual([
+      { method: `POST ${RISCO_ALTO_ID}`, body: JSON.stringify(INPUT) },
+    ]);
     expect(result).toEqual({ kind: "recorded", item: updated });
   });
 
@@ -142,7 +183,7 @@ describe("recordChurnRiskContact", () => {
     answerContact(contactProblem("CONTATO_JA_REGISTRADO"), 409);
 
     await expect(
-      recordChurnRiskContact(createTestClient(), RISCO_ALTO_ID),
+      recordChurnRiskContact(createTestClient(), RISCO_ALTO_ID, INPUT),
     ).resolves.toEqual({ kind: "already-recorded" });
   });
 
@@ -150,7 +191,7 @@ describe("recordChurnRiskContact", () => {
     answerContact(contactProblem("RISCO_DESATUALIZADO"), 409);
 
     await expect(
-      recordChurnRiskContact(createTestClient(), RISCO_ALTO_ID),
+      recordChurnRiskContact(createTestClient(), RISCO_ALTO_ID, INPUT),
     ).resolves.toEqual({ kind: "outdated" });
   });
 
@@ -158,7 +199,7 @@ describe("recordChurnRiskContact", () => {
     answerContact({ title: "Not Found", status: 404 }, 404);
 
     await expect(
-      recordChurnRiskContact(createTestClient(), RISCO_ALTO_ID),
+      recordChurnRiskContact(createTestClient(), RISCO_ALTO_ID, INPUT),
     ).resolves.toEqual({ kind: "outdated" });
   });
 
@@ -166,7 +207,7 @@ describe("recordChurnRiskContact", () => {
     answerContact({ title: "Error" }, 500);
 
     await expect(
-      recordChurnRiskContact(createTestClient(), RISCO_ALTO_ID),
+      recordChurnRiskContact(createTestClient(), RISCO_ALTO_ID, INPUT),
     ).rejects.toBeInstanceOf(ApiError);
   });
 
@@ -174,7 +215,7 @@ describe("recordChurnRiskContact", () => {
     answerContact({ title: "Conflict", status: 409 }, 409);
 
     await expect(
-      recordChurnRiskContact(createTestClient(), RISCO_ALTO_ID),
+      recordChurnRiskContact(createTestClient(), RISCO_ALTO_ID, INPUT),
     ).rejects.toBeInstanceOf(ApiError);
   });
 });

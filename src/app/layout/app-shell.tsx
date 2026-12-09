@@ -21,19 +21,15 @@ import logo from "@/shared/assets/brand/logo-horizontal.svg";
 import { SelectField } from "@/shared/components/ui/select-field";
 import { ThemeSwitch } from "@/shared/components/ui/theme-switch";
 import { cn } from "@/shared/lib/cn";
+import { fromOfState, isOriginAt } from "@/shared/lib/navigation-origin";
 import { ROLE_LABELS } from "@/shared/lib/roles";
 
+// The entry of the list the page was opened from (navigation-origin.ts).
 function entryOfOrigin(role: Role, state: unknown) {
-  if (
-    typeof state !== "object" ||
-    state === null ||
-    !("from" in state) ||
-    typeof state.from !== "string" ||
-    !state.from.startsWith("/")
-  ) {
-    return undefined;
-  }
-  return menuEntryFor(role, state.from.split("?")[0] ?? "");
+  const origin = fromOfState(state);
+  return origin
+    ? menuByRole[role].find((entry) => isOriginAt(origin, entry.path))
+    : undefined;
 }
 
 export function AppShell() {
@@ -52,7 +48,7 @@ export function AppShell() {
   // Same rule as NavLink: letter case, a trailing slash and the pages under
   // an entry still mark it. A page outside the menu marks none. A page opened
   // from another entry's list (a profile from "Clientes em risco") stays
-  // under that entry, which the list sends as `from` in the navigation state.
+  // under that entry, which the list sends as the navigation origin.
   const currentEntry =
     entryOfOrigin(session.data.papel, location.state) ??
     menuEntryFor(session.data.papel, location.pathname);
