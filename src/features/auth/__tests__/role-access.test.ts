@@ -24,6 +24,7 @@ describe("role access table", () => {
       [
         { path: "/clientes", label: "Clientes" },
         { path: "/pedidos", label: "Pedidos" },
+        { path: "/painel", label: "Painel do comercial" },
       ],
     ],
     [
@@ -63,6 +64,7 @@ describe("role access table", () => {
     ["GERENTE", "/sync", false],
     ["FINANCEIRO", "/sync", false],
     ["FINANCEIRO", "/clientes", true],
+    ["FINANCEIRO", "/painel", true],
     ["ADMINISTRADOR", "/usuarios", true],
     ["ADMINISTRADOR", "/painel", false],
     ["VENDEDOR", "/clientes/", true],

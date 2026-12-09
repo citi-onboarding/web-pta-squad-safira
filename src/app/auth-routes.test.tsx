@@ -196,7 +196,11 @@ describe("menu by role", () => {
       "/painel",
       ["Painel do comercial", "Clientes", "Pedidos"],
     ],
-    ["sergio@distrilux.test", "/clientes", ["Clientes", "Pedidos"]],
+    [
+      "sergio@distrilux.test",
+      "/clientes",
+      ["Clientes", "Pedidos", "Painel do comercial"],
+    ],
     [
       "lucas@distrilux.test",
       "/usuarios",
