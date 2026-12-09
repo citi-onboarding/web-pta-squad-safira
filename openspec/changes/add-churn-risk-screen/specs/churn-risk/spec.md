@@ -30,7 +30,7 @@ The page SHALL show the clients the API returns, in the order it returns them, w
 
 ### Requirement: Content of each client at risk
 
-Each client SHALL show: the company name as a link to its profile, and its ERP code; the salesperson's name, or the salesperson code when the name is null, only for GERENTE and FINANCEIRO; the band as "Risco alto" or "Risco médio" in words with an icon; the main reason; the last purchase as DD/MM/AAAA, or "Sem compras" when null; the revenue of the last 12 months as `R$ 1.234,56`, negative values with a minus sign; and the contact state. A profile opened from this page SHALL keep "Clientes em risco" marked in the menu and SHALL show "← Clientes em risco", which returns to the page with its filters. The page SHALL send its address in a navigation state key of its own, and the menu and the back link SHALL read it through one helper that compares the address ignoring letter case, as the router does. The columns SHALL be "Cliente", "Vendedor" (all-portfolio roles only), "Risco", "Motivo principal", "Última compra", "Faturamento 12 meses" and "Contato".
+Each client SHALL show: the company name as a link to its profile, and its ERP code; the salesperson's name, or the salesperson code when the name is null, only for GERENTE and FINANCEIRO; the band as "Risco alto" or "Risco médio" in words with an icon; the main reason; the last purchase as DD/MM/AAAA, or "Sem compras" when null; the revenue of the last 12 months as `R$ 1.234,56`, negative values with a minus sign; and the contact state. A profile opened from this page SHALL keep "Clientes em risco" marked in the menu and SHALL show "← Clientes em risco", which returns to the page with its filters. The page SHALL send its address in a navigation state key of its own, and the menu and the back link SHALL read it through one helper that compares the address ignoring letter case, as the router does. The columns SHALL be "Cliente", "Vendedor" (all-portfolio roles only), "Faixa", "Motivo principal", "Última compra", "Faturamento 12 meses" and "Contato".
 
 #### Scenario: A high-risk client
 
@@ -47,6 +47,11 @@ Each client SHALL show: the company name as a link to its profile, and its ERP c
 
 - **WHEN** the GERENTE opens "Construtora Exemplo Ltda" from `/Clientes-em-risco?segmento=Construtora`
 - **THEN** the menu marks "Clientes em risco" and "← Clientes em risco" returns to `/Clientes-em-risco?segmento=Construtora`
+
+#### Scenario: Columns of the list
+
+- **WHEN** a GERENTE opens the page
+- **THEN** the columns are "Cliente", "Vendedor", "Faixa", "Motivo principal", "Última compra", "Faturamento 12 meses" and "Contato", and each phone card names the band "Faixa"
 
 #### Scenario: Salesperson without the salesperson column
 
@@ -131,9 +136,76 @@ GERENTE and FINANCEIRO SHALL filter by salesperson ("Vendedor", first option "To
 - **WHEN** a GERENTE opens the page with `vendedor=Rodrigo` and the options do not list Rodrigo
 - **THEN** "Vendedor" keeps Rodrigo selected and reads "Rodrigo (sem clientes em risco)"
 
+### Requirement: Only the late contacts
+
+Every role SHALL have the filter "Só com contato atrasado", a checkbox beside the other filters, off by default. When on, the page SHALL list only the clients whose contact the API marks as late, keep `atrasado=1` in the page address, and restore it on reload and on the browser back button. The filter SHALL be applied in the browser, on the list of the other filters: it SHALL NOT be sent to the API, and turning it on or off SHALL NOT ask the API for the list again. The count SHALL show the number of clients after this filter.
+
+#### Scenario: Manager shows only the late contacts
+
+- **WHEN** a GERENTE with one late and one on-time client turns on "Só com contato atrasado"
+- **THEN** the address gets `atrasado=1`, the list shows only the late client, the count reads "1 cliente", and the API is not asked again nor with `atrasado`
+
+#### Scenario: Late filter from the address
+
+- **WHEN** a VENDEDOR opens `/clientes-em-risco?atrasado=1&segmento=Construtora`
+- **THEN** "Só com contato atrasado" is on, the API is asked with `segmento=Construtora` only, and only the late clients are listed
+
+#### Scenario: No late contact
+
+- **WHEN** "Só com contato atrasado" is on and no client of the list is late
+- **THEN** the page shows "Nenhum cliente em risco com esses filtros." and keeps the filters visible
+
+#### Scenario: Turning the late filter off
+
+- **WHEN** the person turns "Só com contato atrasado" off
+- **THEN** the address loses `atrasado` and every client of the list is shown again
+
+### Requirement: Pages of 25 clients
+
+The page SHALL show at most 25 clients at a time, in the API order, with the portal's pagination below the list when there is more than one page. The page SHALL be kept in the address as `pagina` (absent on page 1), so reload, sharing and the back button keep it. Changing any filter (salesperson, segment or "Só com contato atrasado") SHALL go back to page 1. A page before the first or after the last SHALL show the nearest existing page and move the address to it. The count SHALL show the total of clients after the filters, not the clients of the page. The API is not paged: changing the page SHALL NOT ask the API again.
+
+#### Scenario: More than one page
+
+- **WHEN** the list has 26 clients
+- **THEN** the first page shows the first 25 in the API order, the count reads "26 clientes", and the pagination leads to page 2
+
+#### Scenario: Second page
+
+- **WHEN** the person opens page 2 of a list of 26 clients
+- **THEN** the address has `pagina=2`, the page shows only the 26th client, and the API is not asked again
+
+#### Scenario: Page out of range
+
+- **WHEN** the person opens `/clientes-em-risco?pagina=9` and the list has 26 clients
+- **THEN** the page shows page 2 and the address moves to `pagina=2`
+
+#### Scenario: A filter goes back to page 1
+
+- **WHEN** the person on page 2 changes the segment, the salesperson or "Só com contato atrasado"
+- **THEN** the address loses `pagina` and the page shows the first clients of the new list
+
+### Requirement: Stale calculation warning
+
+When the calculation shown is more than 7 days before today, both days counted in Recife time, the page SHALL show, above the filters, the information "O cálculo desta semana não rodou. Mostrando o de DD/MM/AAAA." with the day of the calculation. A calculation of exactly 7 days before today SHALL NOT show it. Before any calculation the warning SHALL NOT be shown.
+
+#### Scenario: Calculation of 8 days ago
+
+- **WHEN** today is 15/12/2026 in Recife and the calculation was at 07/12/2026 06:00
+- **THEN** the page shows "O cálculo desta semana não rodou. Mostrando o de 07/12/2026."
+
+#### Scenario: Calculation of exactly 7 days ago
+
+- **WHEN** today is 14/12/2026 in Recife and the calculation was at 07/12/2026 06:00
+- **THEN** the page does not show "O cálculo desta semana não rodou."
+
+#### Scenario: Day boundary in Recife
+
+- **WHEN** it is 14/12/2026 23:30 in Recife (15/12/2026 in UTC) and the calculation was at 07/12/2026 06:00
+- **THEN** the page does not show "O cálculo desta semana não rodou."
+
 ### Requirement: States of the page
 
-While the API answers, the page SHALL announce "Carregando clientes em risco…", also while the browser is offline and the request waits. On a failure it SHALL show "Não foi possível carregar os clientes em risco. Tente de novo." with "Tentar de novo". When no risk was ever calculated it SHALL show "O risco ainda não foi calculado." and "A lista aparece depois do primeiro cálculo semanal.". When the calculation has no client, it SHALL show "Nenhum cliente com risco alto ou médio no último cálculo.", or "Nenhum cliente em risco com esses filtros." when a filter is in use.
+While the API answers, the page SHALL announce "Carregando clientes em risco…", also while the browser is offline and the request waits. On a failure it SHALL show "Não foi possível carregar os clientes em risco. Tente de novo." with "Tentar de novo". When no risk was ever calculated it SHALL show "O risco ainda não foi calculado." and "A lista aparece depois do primeiro cálculo semanal.". When the calculation has no client, it SHALL show "Nenhum cliente com risco alto ou médio no último cálculo.", or "Nenhum cliente em risco com esses filtros." when a filter is in use, "Só com contato atrasado" included.
 
 #### Scenario: Waiting for the API
 
@@ -162,12 +234,12 @@ While the API answers, the page SHALL announce "Carregando clientes em risco…"
 
 #### Scenario: Filter without results
 
-- **WHEN** a filter is in use and the API returns no client
+- **WHEN** a salesperson or segment filter is in use and the API returns no client
 - **THEN** the page shows "Nenhum cliente em risco com esses filtros." and keeps the filters visible
 
 ### Requirement: Recording the contact attempt
 
-GERENTE, for any client, and VENDEDOR, for the clients of their own portfolio (DistriLux answer to question 20, 08/12/2026), SHALL see "Registrar contato" on each client without a contact on the current calculation, named "Registrar contato com <empresa>". FINANCEIRO SHALL NOT see it. Choosing it SHALL open, in the page and without the browser's `confirm()`, a dialog titled "Registrar contato" with "Registre a tentativa de contato com <empresa>. O portal guarda a data e o seu nome, e o registro não pode ser desfeito.", the field "Resultado" (first option "Escolha o resultado", then "Vai voltar a comprar", "Sem interesse", "Problema com a DistriLux", "Não atendeu" and "Cliente perdido"), the field "Próxima ação" (up to 500 characters), "Cancelar" and "Registrar contato". Without a result the dialog SHALL say "Escolha o resultado." under "Resultado", and with a blank next action "Escreva a próxima ação." under "Próxima ação", and SHALL send nothing. Confirming SHALL send `POST /clientes-em-risco/{riscoId}/contato` once with `{ resultado, proximaAcao }` (the next action without spaces at the ends), show the recorded contact, the information "Contato com <empresa> registrado.", and move the focus to the recorded contact text. A recorded contact SHALL replace the item in every list kept in the cache, after any read of the lists still on the way is cancelled, so a late answer does not erase it. When the API answers 409 `CONTATO_JA_REGISTRADO`, the page SHALL show "O contato deste cliente já foi registrado."; on 409 `RISCO_DESATUALIZADO` or 404, "O risco foi recalculado. Atualize a lista."; in both cases the dialog closes, the message takes the focus, and the lists are read again. Any other failure SHALL keep the dialog open, with what was typed, and "Não foi possível registrar o contato. Tente de novo.". The page, the client profile and the salesperson's block SHALL share one implementation of this flow.
+GERENTE, for any client, and VENDEDOR, for the clients of their own portfolio (DistriLux answer to question 20, 08/12/2026), SHALL see "Registrar contato" on each client without a contact on the current calculation, named "Registrar contato com <empresa>". FINANCEIRO SHALL NOT see it. Choosing it SHALL open, in the page and without the browser's `confirm()`, a dialog titled "Registrar contato" with "Registre a tentativa de contato com <empresa>. O portal guarda a data e o seu nome, e o registro não pode ser desfeito.", the field "Resultado" (first option "Escolha o resultado", then "Vai voltar a comprar", "Sem interesse", "Problema com a DistriLux", "Não atendeu" and "Cliente perdido"), the field "Próxima ação" (up to 500 characters), "Cancelar" and "Registrar contato". Without a result the dialog SHALL say "Escolha o resultado." under "Resultado", and with a blank next action "Escreva a próxima ação." under "Próxima ação", and SHALL send nothing. Confirming SHALL send `POST /clientes-em-risco/{riscoId}/contato` once with `{ resultado, proximaAcao }` (the next action without spaces at the ends), show the recorded contact, the information "Contato com <empresa> registrado.", and move the focus to the recorded contact text. A recorded contact SHALL replace the item in every list kept in the cache, after any read of the lists still on the way is cancelled, so a late answer does not erase it. When the API answers 409 `CONTATO_JA_REGISTRADO`, the page SHALL show "O contato deste cliente já foi registrado."; on 409 `RISCO_DESATUALIZADO` or 404, "O risco foi recalculado. Atualize a lista."; in both cases the dialog closes and the message takes the focus at once, without waiting for the lists, which are read again. A list of another filter, or the salesperson's block, still on its first read when a contact is recorded SHALL finish loading. Any other failure SHALL keep the dialog open, with what was typed, and "Não foi possível registrar o contato. Tente de novo.". The page, the client profile and the salesperson's block SHALL share one implementation of this flow.
 
 #### Scenario: Manager records a contact
 
@@ -198,6 +270,16 @@ GERENTE, for any client, and VENDEDOR, for the clients of their own portfolio (D
 
 - **WHEN** the API answers 409 with `RISCO_DESATUALIZADO`, or 404
 - **THEN** the page shows "O risco foi recalculado. Atualize a lista." and asks for the list again
+
+#### Scenario: Refusal while the lists are read again
+
+- **WHEN** the API refuses the contact with 409 and the list read again takes a while to answer
+- **THEN** the dialog closes and the message is shown, with the focus, before the list answers
+
+#### Scenario: Another list still on its first read
+
+- **WHEN** a contact is recorded while a list of another filter (or the salesperson's block) is still on its first read
+- **THEN** that list finishes loading and shows its clients
 
 #### Scenario: Late answer of an earlier read
 

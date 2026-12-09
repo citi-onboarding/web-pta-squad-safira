@@ -8,7 +8,7 @@ The salesperson should open the portal and see at once which clients of their ow
   - only the high-band clients of the latest calculation, in the order the server sends;
   - per client: the company name as a link to its profile, the main reason, and the contact state: "Contato até DD/MM/AAAA", "Contato atrasado", or the contact the manager already recorded on this calculation;
   - the time of the calculation (RN-20) and a link "Ver todos os clientes em risco" to `/clientes-em-risco`;
-  - "Nenhum cliente da sua carteira em risco alto." when the latest calculation has no high-band client; no block before the first calculation;
+  - no block when the latest calculation has no high-band client (PM review of 09/12/2026, S3T05 card) nor before the first calculation, except while it shows the message of a contact refused in the block;
   - a loading text and a failure text with "Tentar de novo" that never hide the client search.
 - The salesperson records the contact attempt here ("Registrar contato", with "Resultado" and "Próxima ação"), with the same dialog as the page "Clientes em risco" (DistriLux answer to question 20, 08/12/2026; backend PR #62). After recording, the entry shows "Contato em DD/MM/AAAA: <resultado>" in place of the deadline.
 - GERENTE and FINANCEIRO keep `/clientes` as it is: no block and no request.

@@ -6,8 +6,11 @@ DATA-06 writes a churn risk for every active client each week, and the backend c
 
 - New page `/clientes-em-risco`, "Clientes em risco", for GERENTE, FINANCEIRO and VENDEDOR, reading `GET /clientes-em-risco?vendedor=&segmento=`:
   - the time of the latest calculation, and the high and medium risk clients in the order the server sends;
-  - per client: name and code (link to the profile), salesperson (all-portfolio roles only), band, main reason, last purchase, revenue in the last 12 months, and the contact state (deadline, "Contato atrasado", or the recorded contact);
+  - per client: name and code (link to the profile), salesperson (all-portfolio roles only), band (column "Faixa"), main reason, last purchase, revenue in the last 12 months, and the contact state (deadline, "Contato atrasado", or the recorded contact);
   - filters by salesperson (GERENTE and FINANCEIRO) and by segment (every role), kept in the page address and sent to the server;
+  - the filter "Só com contato atrasado" for every role, kept in the address (`atrasado=1`) and applied in the browser, never sent to the server (the contract accepts only `vendedor` and `segmento`);
+  - pages of 25 clients split in the browser, the page kept in the address (`pagina`), back to page 1 on any filter change;
+  - the warning "O cálculo desta semana não rodou. Mostrando o de {data}." when the calculation shown is more than 7 days old (Recife days);
   - loading, error, "not calculated yet", and empty states, and the 390 px phone layout.
 - "Registrar contato" for GERENTE (any client) and VENDEDOR (own portfolio), as the DistriLux answer to question 20 (08/12/2026) asks: a dialog with "Resultado" and "Próxima ação", then `POST /clientes-em-risco/{riscoId}/contato` with `{ resultado, proximaAcao }` (backend PR #62, `94ac0d0`); the row shows the date, who recorded it, the result and the next action. The two 409 answers (`CONTATO_JA_REGISTRADO`, `RISCO_DESATUALIZADO`) and a 404 reload the list and explain why. The contact deadline is 2 business days, computed by the API.
 - The card "Clientes em risco alto" of the sales dashboard (S3T07) gains "Ver lista" to this page.
@@ -43,5 +46,6 @@ DATA-06 writes a churn risk for every active client each week, and the backend c
 - The manager app tab (MOB-02, S3T13) and the salesperson's home banner (US-028 "Should", E02).
 - The dashboard card that counts clients at risk (S3T07).
 - Editing or deleting a contact, a contact history, holidays in the deadline (still open with DistriLux).
-- From the S3T05 card text, left for a PM decision: the filter "Só com contato atrasado", the banner "O cálculo desta semana não rodou. Mostrando o de {data}.", 25 clients per page and the address `/risco` (this page keeps `/clientes-em-risco`).
-- A warning when the weekly calculation did not run (US-026); the page shows the calculation time so a stale list is visible.
+- The address `/risco` of the S3T05 card: the PM decided on `/clientes-em-risco` (review of 09/12/2026); the card text is outdated on this point.
+- Two origins for the client profile (for example "Clientes em risco" and then the dashboard): the profile keeps one origin; the double origin is left for another task.
+- Paging on the server: the contract does not page the list, and about 120 clients fit in the browser.

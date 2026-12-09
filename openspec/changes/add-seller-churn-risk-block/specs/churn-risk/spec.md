@@ -55,12 +55,17 @@ Each listed client SHALL show the company name as a link to its profile and the 
 
 ### Requirement: States of the salesperson's block
 
-While the list loads, the block SHALL show "Carregando clientes em risco…". When the latest calculation has no high-band client, the block SHALL show "Nenhum cliente da sua carteira em risco alto.". When no calculation exists yet, the page SHALL show no block. When the request fails, the block SHALL show "Não foi possível carregar os clientes em risco." with "Tentar de novo", and the client search and list SHALL keep working.
+While the list loads, the block SHALL show "Carregando clientes em risco…". When the latest calculation has no high-band client, or no calculation exists yet, the page SHALL show no block; the only exception is a message about a contact refused in the block, which keeps the block, with the message, until the person leaves the page. When the request fails, the block SHALL show "Não foi possível carregar os clientes em risco." with "Tentar de novo", and the client search and list SHALL keep working.
 
 #### Scenario: No high-risk client
 
 - **WHEN** the API returns a calculation with only medium-band clients
-- **THEN** the block shows "Nenhum cliente da sua carteira em risco alto."
+- **THEN** the page shows no "Clientes em risco" block and still shows the client list
+
+#### Scenario: Refused contact of the last high-risk client
+
+- **WHEN** the salesperson records the contact of the only high-risk client, the API answers 409 `RISCO_DESATUALIZADO`, and the list read again has no high-band client
+- **THEN** the block stays with "O risco foi recalculado. Atualize a lista." and lists no client
 
 #### Scenario: Not calculated yet
 

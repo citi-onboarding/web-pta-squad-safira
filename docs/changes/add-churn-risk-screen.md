@@ -66,4 +66,5 @@ Sign in as the sales manager, finance or a salesperson and choose "Clientes em r
 - "Current contact" is decided on the client: `contato.em >= calculadoEm` of the item. The server still refuses a second record with `CONTATO_JA_REGISTRADO`.
 - The deadline (2 business days, no holidays) is computed by the backend (question 20); whether Pernambuco holidays count is still open with DistriLux. The page only shows the dates the API sends.
 - The five results are a provisional PM decision recorded with DistriLux; changing them is the enum in `types/churn-risk.ts` and `OUTCOME_LABELS`.
-- Not done from the S3T05 card text, left for the PM: the filter "Só com contato atrasado", the banner for a calculation older than 7 days, 25 clients per page and the address `/risco`.
+- From the S3T05 card text, done after the PM review of 09/12/2026: the filter "Só com contato atrasado" (`?atrasado=1`, in the browser only), the warning for a calculation older than 7 days, and 25 clients per page (`?pagina=`, in the browser). The address stays `/clientes-em-risco` by PM decision; the card still says `/risco`.
+- The profile keeps a single navigation origin; a double origin (for example "Clientes em risco" and then the dashboard) is left for another task.

@@ -33,3 +33,10 @@
 - [x] 6.2 Red: recording from the block (body, text in place of the deadline, focus, banner), the two 409, the contact without result; e2e with axe on the dialog.
 - [x] 6.3 Green: the block uses `useContactRecording` and `RecordContactButton` of `add-churn-risk-screen`.
 - [x] 6.4 Rewrite `docs/changes/add-seller-churn-risk-block.md` with `docs/templates/change.md`.
+
+## 7. PM review of 09/12 (third round)
+
+- [x] 7.1 SDD: update the delta (no block without a high-band client, except while it shows the message of a contact refused in it), the proposal and the design (the compact contact state shared with the page); validate in strict mode.
+- [ ] 7.2 Red: developer writes the tests first: no block with only medium-band clients, the block kept with the refusal message when the list read again has no high-band client, the compact contact state; e2e updated. Confirm they fail for the expected reason.
+- [ ] 7.3 Green: the block returns nothing without high-band clients unless it has a message; it uses `ContactState` compact and `ContactRecording`; remove `SELLER_NOBODY_AT_HIGH_RISK`.
+- [ ] 7.4 Run the gates and update `docs/changes/add-seller-churn-risk-block.md`.
