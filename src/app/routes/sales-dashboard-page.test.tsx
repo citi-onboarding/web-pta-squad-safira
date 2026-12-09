@@ -477,7 +477,34 @@ describe("sales dashboard: today's counts", () => {
     expect(risk.getByText("2 clientes")).toBeVisible();
     expect(risk.getByText("5 entre alto e médio")).toBeVisible();
     expect(risk.getByText("Calculado em 07/12/2026")).toBeVisible();
-    expect(risk.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("opens the clients at risk from the risk card", async () => {
+    server.use(
+      http.get(`${API}/clientes-em-risco`, () =>
+        HttpResponse.json({
+          calculadoEm: null,
+          segmentos: [],
+          vendedores: [],
+          itens: [],
+        }),
+      ),
+    );
+    const router = renderAt("/painel");
+
+    await userEvent.setup().click(
+      (await findRegion("Clientes em risco alto")).getByRole("link", {
+        name: "Ver lista",
+      }),
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Clientes em risco",
+      }),
+    ).toBeVisible();
+    expect(address(router)).toBe("/clientes-em-risco");
   });
 
   it("says the risk was not calculated yet", async () => {
@@ -493,6 +520,9 @@ describe("sales dashboard: today's counts", () => {
         "O risco ainda não foi calculado.",
       ),
     ).toBeVisible();
+    expect(
+      (await findRegion("Clientes em risco alto")).queryByRole("link"),
+    ).not.toBeInTheDocument();
   });
 
   it("opens the overdue tab from the overdue card", async () => {
