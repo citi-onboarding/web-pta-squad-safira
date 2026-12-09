@@ -80,7 +80,8 @@ export function newUserBody(values: UserFormValues): NewUser {
 
 // Only what the administrator changed in the form, so a save never undoes
 // what another administrator changed meanwhile in an untouched field.
-// Another role clears an existing link, which frees the ERP salesperson name.
+// A salesperson moved to another role frees the ERP salesperson name; a person
+// of another role who still holds a name keeps it unless the role changes.
 export function userChangesBody(
   user: User,
   values: UserFormValues,
@@ -96,11 +97,12 @@ export function userChangesBody(
   if (values.ativo !== user.ativo) {
     changes.ativo = values.ativo;
   }
-  const codigoVendedor = needsErpSalesperson(values.papel)
-    ? values.codigoVendedor
-    : null;
-  if (codigoVendedor !== user.codigoVendedor) {
-    changes.codigoVendedor = codigoVendedor;
+  if (needsErpSalesperson(values.papel)) {
+    if (values.codigoVendedor !== user.codigoVendedor) {
+      changes.codigoVendedor = values.codigoVendedor;
+    }
+  } else if (needsErpSalesperson(user.papel) && user.codigoVendedor !== null) {
+    changes.codigoVendedor = null;
   }
   return changes;
 }
