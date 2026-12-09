@@ -9,7 +9,12 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { productCatalogQueryOptions } from "@/shared/lib/product-catalog";
 import { createProductSearch } from "@/shared/lib/product-search";
 
-import { isPending, parseQuantity, pendingCount } from "../lib/order-review";
+import {
+  isPending,
+  itemKey,
+  parseQuantity,
+  pendingCount,
+} from "../lib/order-review";
 import type {
   ChosenProduct,
   ItemReview,
@@ -35,7 +40,8 @@ type OrderDraftItemsProps = {
   // Only a triage awaiting confirmation is reviewed.
   editable: boolean;
   reviews: ItemReviews;
-  onReview: (posicao: number, review: ItemReview | undefined) => void;
+  // Keyed by the item's document lines (`itemKey`).
+  onReview: (key: string, review: ItemReview | undefined) => void;
   manualOrderHref: string;
 };
 
@@ -93,13 +99,13 @@ export function OrderDraftItems({
         <tbody>
           {order.itens.map((item) => (
             <ItemRows
-              key={item.posicao}
+              key={itemKey(item)}
               client={client}
               item={item}
               editable={editable}
-              review={reviews[item.posicao]}
+              review={reviews[itemKey(item)]}
               onReview={(review) => {
-                onReview(item.posicao, review);
+                onReview(itemKey(item), review);
               }}
             />
           ))}

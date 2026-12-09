@@ -94,8 +94,8 @@ function ResultView({ client, result, role, onOrderOpened }: ResultViewProps) {
   const unread = result.situacao === "ERRO";
   const discardable = pending || unread;
 
-  function review(posicao: number, next: ItemReview | undefined) {
-    setReviews((current) => ({ ...current, [posicao]: next }));
+  function review(key: string, next: ItemReview | undefined) {
+    setReviews((current) => ({ ...current, [key]: next }));
   }
 
   return (

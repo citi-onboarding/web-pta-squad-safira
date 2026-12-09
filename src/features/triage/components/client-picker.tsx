@@ -132,6 +132,17 @@ export function ClientSection({
           }}
         />
       ) : null}
+      {replacing ? (
+        <Button
+          variant="text"
+          className="self-start"
+          onClick={() => {
+            setReplacing(false);
+          }}
+        >
+          Cancelar
+        </Button>
+      ) : null}
 
       {problem === "CLIENTE_NAO_ENCONTRADO" ? (
         <Banner tone="error">{CHOOSE_NOT_FOUND}</Banner>

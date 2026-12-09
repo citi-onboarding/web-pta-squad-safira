@@ -1,4 +1,5 @@
-import { useLocation, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { z } from "zod";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
@@ -10,16 +11,28 @@ import { Banner } from "@/shared/components/ui/banner";
 const noticeStateSchema = z.object({ aviso: z.string().min(1) });
 
 // /pedidos/:id/editar: the order assembly screen. Only VENDEDOR and GERENTE
-// reach it (role-access.ts). The triage opens it with a notice.
+// reach it (role-access.ts). The triage opens it with a notice, shown once:
+// the notice leaves the history, so reloading or coming back shows none.
 export function EditOrderPage() {
   const { id = "" } = useParams();
   const client = useAuthApiClient();
   const location = useLocation();
-  const notice = noticeStateSchema.safeParse(location.state);
+  const navigate = useNavigate();
+  const [notice] = useState(() => {
+    const parsed = noticeStateSchema.safeParse(location.state);
+    return parsed.success ? parsed.data.aviso : null;
+  });
+  const hasState = location.state !== null;
+
+  useEffect(() => {
+    if (hasState) {
+      void navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [hasState, location.pathname, navigate]);
 
   return (
     <div className="flex flex-col gap-4">
-      {notice.success ? <Banner tone="info">{notice.data.aviso}</Banner> : null}
+      {notice ? <Banner tone="info">{notice}</Banner> : null}
       <OrderEditor client={client} orderId={id} />
     </div>
   );

@@ -16,7 +16,8 @@ export function triageQueryOptions(client: ApiClient, id: string) {
 // the result").
 export function triageFileQueryOptions(client: ApiClient, id: string) {
   return queryOptions({
-    queryKey: ["triage", id, "file"] as const,
+    // Not under ["triage", id]: reading the result again keeps the PDF.
+    queryKey: ["triage-file", id] as const,
     queryFn: ({ signal }) => getTriageFile(client, id, signal),
     gcTime: 0,
     staleTime: Infinity,

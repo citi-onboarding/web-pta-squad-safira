@@ -3,7 +3,9 @@ import {
   CLIENT_INACTIVE,
   NEED_CLIENT,
   REVIEW_ITEMS,
+  TOO_MANY_LINES,
   otherPortfolio,
+  quantityAboveLimit,
 } from "../types/triage-messages";
 import type { OrderLine, TriageOrderItem, TriageResult } from "../types/triage";
 
@@ -23,10 +25,18 @@ export type ItemReview =
   | { kind: "sum" }
   | { kind: "removed" };
 
-// The reviews by item position.
-export type ItemReviews = Partial<Record<number, ItemReview>>;
+// The reviews by item, keyed by the item's document lines (`itemKey`), so a
+// result rebuilt after a new client choice never moves a choice to another
+// line.
+export type ItemReviews = Partial<Record<string, ItemReview>>;
+
+export function itemKey(item: TriageOrderItem): string {
+  return item.trechos.join("\n");
+}
 
 const MAX_QUANTITY = 9999;
+// The order screen's limit of lines (US-005).
+const MAX_LINES = 50;
 
 // A whole quantity from 1 to 9999 (RN-06), or null.
 export function parseQuantity(text: string): number | null {
@@ -64,7 +74,7 @@ export function pendingCount(
   items: readonly TriageOrderItem[],
   reviews: ItemReviews,
 ): number {
-  return items.filter((item) => isPending(item, reviews[item.posicao])).length;
+  return items.filter((item) => isPending(item, reviews[itemKey(item)])).length;
 }
 
 // Why "Confirmar e montar o pedido" is disabled, the first reason that
@@ -87,7 +97,35 @@ export function confirmBlock(
     return otherPortfolio(cliente.codigoVendedor);
   }
   const items = result.pedido?.itens ?? [];
-  return pendingCount(items, reviews) > 0 ? REVIEW_ITEMS : null;
+  if (pendingCount(items, reviews) > 0) {
+    return REVIEW_ITEMS;
+  }
+  // The server refuses these lines only after the document is confirmed, so
+  // the page refuses them first (design, "Review state in the page").
+  const lines = reviewedLines(items, reviews);
+  const oversized = lines.find((line) => line.quantidade > MAX_QUANTITY);
+  if (oversized) {
+    return quantityAboveLimit(codeOf(items, reviews, oversized.produtoId));
+  }
+  return lines.length > MAX_LINES ? TOO_MANY_LINES : null;
+}
+
+// The ERP code of a product of the review, for the person to find it.
+function codeOf(
+  items: readonly TriageOrderItem[],
+  reviews: ItemReviews,
+  produtoId: string,
+): string {
+  for (const item of items) {
+    const review = reviews[itemKey(item)];
+    if (review?.kind === "product" && review.produto.id === produtoId) {
+      return review.produto.codigoErp;
+    }
+    if (item.produto?.id === produtoId) {
+      return item.produto.codigoErp;
+    }
+  }
+  return produtoId;
 }
 
 function lineOf(
@@ -123,7 +161,7 @@ export function reviewedLines(
 ): OrderLine[] {
   const byProduct = new Map<string, number>();
   for (const item of items) {
-    const line = lineOf(item, reviews[item.posicao]);
+    const line = lineOf(item, reviews[itemKey(item)]);
     if (line !== null) {
       byProduct.set(
         line.produtoId,

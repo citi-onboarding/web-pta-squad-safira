@@ -167,12 +167,14 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
           credentials: config.credentials ?? "same-origin",
           signal: requestSignal.signal,
         });
-        noteServerDate(response, sentAt);
-        if (response.ok) {
-          return await response.blob();
-        }
       } finally {
+        // The limit is for the answer to start; a large file may take longer
+        // to arrive, as in `request`.
         requestSignal.cleanup();
+      }
+      noteServerDate(response, sentAt);
+      if (response.ok) {
+        return await response.blob();
       }
 
       const unauthorizedResponse =

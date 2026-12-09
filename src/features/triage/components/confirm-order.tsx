@@ -65,6 +65,14 @@ export function ConfirmOrder({
         return { orderId: order.id, notice: ITEMS_NOT_COPIED };
       }
     },
+    onError: (error) => {
+      // The client or the document changed: show the triage as it is now.
+      if (confirmProblem(error) !== null) {
+        void queryClient.invalidateQueries({
+          queryKey: triageQueryOptions(client, result.id).queryKey,
+        });
+      }
+    },
     onSuccess: ({ orderId, notice }) => {
       // The document is confirmed now; the next read shows it so.
       void queryClient.invalidateQueries({

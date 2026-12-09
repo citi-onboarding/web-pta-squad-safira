@@ -68,6 +68,8 @@ export const CLIENT_BLOCKED =
   "Cliente bloqueado: não é possível montar pedido.";
 export const CLIENT_INACTIVE = "Cliente inativo: não é possível montar pedido.";
 export const REVIEW_ITEMS = "Revise os itens marcados para continuar.";
+export const TOO_MANY_LINES =
+  "O pedido passa de 50 itens. Remova itens para continuar.";
 export const ALREADY_ORDER = "Este documento já virou um pedido.";
 export const DOCUMENT_REFUSED =
   "Não foi possível montar o pedido a partir deste documento.";
@@ -88,6 +90,10 @@ export const DISCARD_FAILED =
 
 export function otherPortfolio(vendedor: string) {
   return `Este cliente é da carteira de ${vendedor}. Só o vendedor da carteira ou a gerente monta o pedido.`;
+}
+
+export function quantityAboveLimit(codigo: string) {
+  return `A quantidade de ${codigo} passa de 9999. Ajuste os itens desse produto.`;
 }
 
 export function rollConversion(conversion: {
