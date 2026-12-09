@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   displayDate,
   formatReais,
+  initialFormValues,
   newContractBody,
   parseDisplayDate,
   parseReais,
@@ -52,6 +53,7 @@ describe("dates", () => {
     "00/01/2026",
     "15/13/2026",
     "15/01/26",
+    "01/01/0000",
   ])("refuses %j", (text) => {
     expect(parseDisplayDate(text)).toBeNull();
   });
@@ -153,6 +155,32 @@ describe("validateContractForm", () => {
     ).toEqual({ fim: "O fim da vigência não pode ser antes do início." });
   });
 
+  it("refuses a notice deadline before the year 1", () => {
+    expect(
+      validateContractForm(
+        values({
+          inicio: "01/01/0001",
+          fim: "05/01/0001",
+          avisoPrevioDias: "10",
+        }),
+      ),
+    ).toEqual({
+      fim: "Confira o fim da vigência: ele não pode ser antes do início, nem deixar a data limite antes do ano 1.",
+    });
+  });
+
+  it("accepts a notice deadline on 01/01/0001", () => {
+    expect(
+      validateContractForm(
+        values({
+          inicio: "01/01/0001",
+          fim: "05/01/0001",
+          avisoPrevioDias: "4",
+        }),
+      ),
+    ).toEqual({});
+  });
+
   it.each([
     ["29", "A antecedência mínima é de 30 dias."],
     ["", "A antecedência mínima é de 30 dias."],
@@ -226,5 +254,18 @@ describe("newContractBody", () => {
     });
     expect(body).not.toHaveProperty("dataLimiteAviso");
     expect(body).not.toHaveProperty("documentoId");
+  });
+});
+
+describe("initialFormValues", () => {
+  it("shows an initial date that is not AAAA-MM-DD as it came", () => {
+    const form = initialFormValues({
+      inicio: "15/01/2026",
+      fim: "2026-1-5",
+      arquivo: "CT-EX-01.pdf",
+    });
+
+    expect(form.inicio).toBe("15/01/2026");
+    expect(form.fim).toBe("2026-1-5");
   });
 });

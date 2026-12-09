@@ -5,6 +5,10 @@ import {
   contractInvalidProblemSchema,
 } from "../types/contracts";
 
+// The server reports an end before the start on `fim`, and a notice
+// deadline before the year 1 on `avisoPrevioDias`: both read as the end date.
+const END_DATE_PATHS = new Set(["fim", "avisoPrevioDias"]);
+
 export type ContractSaveProblem =
   | "CONTRATO_JA_CADASTRADO"
   | "CLIENTE_NAO_ENCONTRADO"
@@ -29,7 +33,7 @@ export function contractSaveProblem(
     const problem = contractInvalidProblemSchema.safeParse(error.body);
     const aboutEnd =
       problem.success &&
-      problem.data.errors.some((item) => item.path === "fim");
+      problem.data.errors.some((item) => END_DATE_PATHS.has(item.path));
     return aboutEnd ? "FIM_INVALIDO" : null;
   }
   return null;

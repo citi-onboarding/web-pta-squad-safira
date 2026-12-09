@@ -397,6 +397,25 @@ describe("contract review form", () => {
       expect(sent).toEqual([]);
     });
 
+    it("offers a keyboard with the slash for the dates", () => {
+      serveContracts();
+      renderForm();
+
+      expect(field("Início da vigência")).not.toHaveAttribute("inputmode");
+      expect(field("Fim da vigência")).not.toHaveAttribute("inputmode");
+      expect(field("Aviso prévio (dias)")).toHaveAttribute(
+        "inputmode",
+        "numeric",
+      );
+    });
+
+    it("shows an excerpt with only spaces nowhere", () => {
+      serveContracts();
+      renderForm({ ...EXAMPLE, trechos: { cliente: "   ", numero: " " } });
+
+      expect(screen.queryByText(/^Do contrato:/)).not.toBeInTheDocument();
+    });
+
     it("moves the focus to the first wrong field", async () => {
       serveContracts();
       renderForm({ ...EXAMPLE, inicio: undefined, fim: undefined });
@@ -541,6 +560,42 @@ describe("contract review form", () => {
 
       expect(await screen.findByText(message)).toBeVisible();
       expect(field("Número do contrato")).toHaveValue("CT-EX-01");
+    });
+
+    it("clears the client the server did not find and marks Cliente", async () => {
+      serveContracts(refuse(422, { codigo: "CLIENTE_NAO_ENCONTRADO" }));
+      renderForm();
+      const user = userEvent.setup({ delay: null });
+
+      await user.click(save());
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole("searchbox", { name: "Cliente" }),
+        ).toHaveFocus();
+      });
+      expect(screen.getByText("Escolha o cliente.")).toBeVisible();
+      expect(
+        screen.queryByText("Comercial Jaçanã Ltda · C9001"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("shows a 400 about the notice period on the end date", async () => {
+      serveContracts(
+        refuse(400, {
+          errors: [{ path: "avisoPrevioDias", message: "Too early." }],
+        }),
+      );
+      renderForm();
+      const user = userEvent.setup({ delay: null });
+
+      await user.click(save());
+
+      await waitFor(() => {
+        expect(field("Fim da vigência")).toHaveAccessibleDescription(
+          "Confira o fim da vigência: ele não pode ser antes do início, nem deixar a data limite antes do ano 1.",
+        );
+      });
     });
 
     it("shows a 400 about the end date on the end date", async () => {

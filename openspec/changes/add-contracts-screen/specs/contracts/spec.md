@@ -92,7 +92,7 @@ The list SHALL show 25 contracts per page with the portal's pagination and the p
 
 ### Requirement: Contract review form
 
-The portal SHALL offer a contract review form, opened with initial values, with the fields Número do contrato, Cliente, Início da vigência, Fim da vigência, Aviso prévio (dias), Avisar com antecedência de (dias), Renovação automática (Sim or Não), Prazo de pagamento (dias, optional), Volume mínimo mensal (R$, optional), and Tem aditivo (Sim or Não). Dates SHALL read and be typed as `dd/mm/aaaa`. Cliente SHALL be searched by company name, ERP code, or CNPJ, as in the client list, showing at most 8 matches and "Mostrando 8 de {n} clientes. Refine a busca para ver mais." when there are more, and SHALL show the chosen client as "{razão social} · {código}". When the initial values bring the contract excerpt a value came from, the field SHALL show "Do contrato: {excerpt}" below it.
+The portal SHALL offer a contract review form, opened with initial values, with the fields Número do contrato, Cliente, Início da vigência, Fim da vigência, Aviso prévio (dias), Avisar com antecedência de (dias), Renovação automática (Sim or Não), Prazo de pagamento (dias, optional), Volume mínimo mensal (R$, optional), and Tem aditivo (Sim or Não). Dates SHALL read and be typed as `dd/mm/aaaa`, with a keyboard that has the slash on the phone; an initial date that is not `AAAA-MM-DD` SHALL show as it came, for the manager to correct. An excerpt with only spaces SHALL show nothing. Cliente SHALL be searched by company name, ERP code, or CNPJ, as in the client list, showing at most 8 matches and "Mostrando 8 de {n} clientes. Refine a busca para ver mais." when there are more, and SHALL show the chosen client as "{razão social} · {código}". When the initial values bring the contract excerpt a value came from, the field SHALL show "Do contrato: {excerpt}" below it.
 
 #### Scenario: Initial values
 
@@ -154,7 +154,7 @@ The form SHALL show "Data limite de aviso calculada: {dd/mm/aaaa}" with the end 
 
 ### Requirement: Contract form checks
 
-Before sending, the form SHALL require the number ("Informe o número do contrato."), a client ("Escolha o cliente."), valid start and end dates ("Informe a data no formato dd/mm/aaaa."), an end date on or after the start date ("O fim da vigência não pode ser antes do início."), and a notice period from 0 to 3650 days ("Informe o aviso prévio em dias, de 0 a 3650."). The payment term, when filled, SHALL be a whole number of days ("Informe o prazo em dias ou deixe em branco."), and the minimum monthly volume, when filled, SHALL be an amount in reais such as 1.234,56 ("Informe o valor em reais, como 1.234,56, ou deixe em branco."). A form with any of these messages SHALL send nothing.
+Before sending, the form SHALL require the number ("Informe o número do contrato."), a client ("Escolha o cliente."), valid start and end dates from the year 1 on ("Informe a data no formato dd/mm/aaaa."), an end date on or after the start date ("O fim da vigência não pode ser antes do início."), a notice deadline on or after 01/01/0001 ("Confira o fim da vigência: ele não pode ser antes do início, nem deixar a data limite antes do ano 1." on Fim da vigência), and a notice period from 0 to 3650 days ("Informe o aviso prévio em dias, de 0 a 3650."). The payment term, when filled, SHALL be a whole number of days ("Informe o prazo em dias ou deixe em branco."), and the minimum monthly volume, when filled, SHALL be an amount in reais such as 1.234,56 ("Informe o valor em reais, como 1.234,56, ou deixe em branco."). A form with any of these messages SHALL send nothing.
 
 #### Scenario: Missing fields
 
@@ -165,6 +165,11 @@ Before sending, the form SHALL require the number ("Informe o número do contrat
 
 - **WHEN** the start date is 15/01/2026 and the end date is 14/01/2026
 - **THEN** the end date shows "O fim da vigência não pode ser antes do início." and nothing is sent
+
+#### Scenario: Notice deadline before the year 1
+
+- **WHEN** the end date is 05/01/0001 and the notice period is 10 days
+- **THEN** the end date shows "Confira o fim da vigência: ele não pode ser antes do início, nem deixar a data limite antes do ano 1." and nothing is sent
 
 ### Requirement: Saving a contract
 
@@ -182,7 +187,7 @@ Before sending, the form SHALL require the number ("Informe o número do contrat
 
 ### Requirement: Contract save errors
 
-The portal SHALL choose the message of a refused save by the server's `codigo`, never by its text: `CONTRATO_JA_CADASTRADO` shows "Já existe um contrato com este número." on Número do contrato; `CLIENTE_NAO_ENCONTRADO` shows "O cliente escolhido não foi encontrado. Escolha o cliente de novo." in a banner; `DOCUMENTO_NAO_ENCONTRADO` shows "O PDF deste contrato não foi encontrado. Envie o contrato de novo pela triagem." in a banner. A refusal with status 400 that names the end date SHALL show "Confira o fim da vigência: ele não pode ser antes do início, nem deixar a data limite antes do ano 1." on Fim da vigência. Any other failure SHALL show "Não foi possível salvar o contrato. Tente de novo." in a banner. The form SHALL stay open with what was typed.
+The portal SHALL choose the message of a refused save by the server's `codigo`, never by its text: `CONTRATO_JA_CADASTRADO` shows "Já existe um contrato com este número." on Número do contrato; `CLIENTE_NAO_ENCONTRADO` shows "O cliente escolhido não foi encontrado. Escolha o cliente de novo." in a banner, clears the chosen client, and marks Cliente with "Escolha o cliente."; `DOCUMENTO_NAO_ENCONTRADO` shows "O PDF deste contrato não foi encontrado. Envie o contrato de novo pela triagem." in a banner. A refusal with status 400 that names the end date or the notice period (the server reports a notice deadline before the year 1 on `avisoPrevioDias`) SHALL show "Confira o fim da vigência: ele não pode ser antes do início, nem deixar a data limite antes do ano 1." on Fim da vigência. Any other failure SHALL show "Não foi possível salvar o contrato. Tente de novo." in a banner. The form SHALL stay open with what was typed.
 
 #### Scenario: Each code shows its message
 
@@ -191,7 +196,7 @@ The portal SHALL choose the message of a refused save by the server's `codigo`, 
 
 #### Scenario: Invalid end date from the server
 
-- **WHEN** the server answers 400 with an error on `fim`
+- **WHEN** the server answers 400 with an error on `fim` or on `avisoPrevioDias`
 - **THEN** Fim da vigência shows "Confira o fim da vigência: ele não pode ser antes do início, nem deixar a data limite antes do ano 1."
 
 #### Scenario: Unexpected failure

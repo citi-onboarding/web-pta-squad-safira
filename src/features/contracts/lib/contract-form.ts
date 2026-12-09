@@ -1,6 +1,7 @@
 import { formatDate } from "@/shared/lib/format-date";
 
 import type { ContractClient, CreateContract } from "../types/contracts";
+import { CONTRACT_SAVE_MESSAGES } from "./contract-messages";
 
 // The server's limits (CreateContract in openapi.json, develop 088715e).
 export const MAX_NOTICE_DAYS = 3650;
@@ -61,7 +62,9 @@ export function parseDisplayDate(text: string): string | null {
   const [, day, month, year] = match;
   const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
   date.setUTCFullYear(Number(year));
+  // The server takes no date before 01/01/0001.
   const exists =
+    Number(year) >= 1 &&
     date.getUTCFullYear() === Number(year) &&
     date.getUTCMonth() === Number(month) - 1 &&
     date.getUTCDate() === Number(day);
@@ -70,6 +73,24 @@ export function parseDisplayDate(text: string): string | null {
 
 export function displayDate(iso: string): string {
   return formatDate(iso);
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 86_400_000;
+const YEAR_ONE = Date.parse("0001-01-01T00:00:00Z");
+
+// An initial date as the field shows it: an API date as dd/mm/aaaa, anything
+// else as it came, for the manager to correct.
+function initialDate(value: string | undefined): string {
+  if (value === undefined) {
+    return "";
+  }
+  return ISO_DATE.test(value) ? displayDate(value) : value;
+}
+
+// The server refuses a notice deadline before 01/01/0001.
+function deadlineBeforeYearOne(fim: string, avisoPrevioDias: number): boolean {
+  return Date.parse(`${fim}T00:00:00Z`) - avisoPrevioDias * DAY_MS < YEAR_ONE;
 }
 
 // Whole days, digits only: "30" is 30; "2,5", "-1" and "1e2" are not days.
@@ -115,8 +136,8 @@ export function initialFormValues(
   return {
     numero: initial.numero ?? "",
     cliente: initial.cliente ?? null,
-    inicio: initial.inicio === undefined ? "" : displayDate(initial.inicio),
-    fim: initial.fim === undefined ? "" : displayDate(initial.fim),
+    inicio: initialDate(initial.inicio),
+    fim: initialDate(initial.fim),
     avisoPrevioDias: optional(initial.avisoPrevioDias),
     antecedenciaAvisoDias: String(
       initial.antecedenciaAvisoDias ?? DEFAULT_LEAD_DAYS,
@@ -160,6 +181,12 @@ export function validateContractForm(
   const aviso = parseWholeDays(values.avisoPrevioDias);
   if (aviso === null || aviso > MAX_NOTICE_DAYS) {
     errors.avisoPrevioDias = "Informe o aviso prévio em dias, de 0 a 3650.";
+  } else if (
+    fim !== null &&
+    errors.fim === undefined &&
+    deadlineBeforeYearOne(fim, aviso)
+  ) {
+    errors.fim = CONTRACT_SAVE_MESSAGES.FIM_INVALIDO;
   }
 
   const antecedencia = parseWholeDays(values.antecedenciaAvisoDias);

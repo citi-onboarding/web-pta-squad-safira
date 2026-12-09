@@ -66,9 +66,9 @@ The preview (`lib/notice-deadline-preview.ts`) subtracts calendar days from a ca
 
 The task gives the title, the text, the columns, the status texts, the blocking texts, the legend, the filter format, the action, the empty message, the field names, the lead time sentence, and the preview texts. The rest follows the portal's other screens and is listed for the PM: "Carregando contratos…", "Não foi possível carregar os contratos. Tente de novo.", "Nenhum contrato nesta situação.", "Todas ({total})", the validation messages, the three code messages, the end date message of the 400, "Não foi possível salvar o contrato. Tente de novo.", the client search texts, "Descartar este contrato?", "O que foi conferido não será salvo.", and "Voltar à conferência".
 
-### No ADR
+### ADR-003 for API data shared by features
 
-The change adds one feature and moves two shared helpers without changing their behavior. It is reversible and adds no dependency; the "only the server computes the deadline" rule is RN-19, already decided.
+The code review found that moving `GET /clientes`, its schema, and its query options to `src/shared/lib` bends the rule that API responses are validated at a feature's endpoint boundary. Two features read the same data, and a feature cannot import another, so the move stays. [ADR-003](../../../docs/adr/ADR-003-api-data-shared-by-features.md) records when API data may live in `src/shared/lib` and which rules it keeps. The rest of the change is reversible and adds no dependency; the "only the server computes the deadline" rule is RN-19, already decided.
 
 ## Risks / Trade-offs
 

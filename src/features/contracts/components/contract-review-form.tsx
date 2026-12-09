@@ -91,6 +91,12 @@ export function ContractReviewForm({
       } else if (problem === "FIM_INVALIDO") {
         setErrors({ fim: CONTRACT_SAVE_MESSAGES[problem] });
         setRefusals((count) => count + 1);
+      } else if (problem === "CLIENTE_NAO_ENCONTRADO") {
+        // The chosen client is gone: the manager chooses one again.
+        setValues((current) => ({ ...current, cliente: null }));
+        setErrors({ cliente: "Escolha o cliente." });
+        setBanner(CONTRACT_SAVE_MESSAGES[problem]);
+        setRefusals((count) => count + 1);
       } else {
         setBanner(
           problem === null
@@ -231,19 +237,16 @@ export function ContractReviewForm({
           client={client}
           value={values.cliente}
           error={errors.cliente}
-          excerpt={trechos.cliente}
+          excerpt={trechos.cliente?.trim() ? trechos.cliente : undefined}
           onChange={(cliente) => {
             change("cliente", cliente);
           }}
         />
+        {/* No numeric keypad for the dates: on the phone it has no slash. */}
         {textField("inicio", "Início da vigência", {
-          numeric: true,
           placeholder: "dd/mm/aaaa",
         })}
-        {textField("fim", "Fim da vigência", {
-          numeric: true,
-          placeholder: "dd/mm/aaaa",
-        })}
+        {textField("fim", "Fim da vigência", { placeholder: "dd/mm/aaaa" })}
         {textField("avisoPrevioDias", "Aviso prévio (dias)", {
           numeric: true,
         })}

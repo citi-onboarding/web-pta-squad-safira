@@ -116,15 +116,16 @@ describe("contractSaveProblem", () => {
     expect(contractSaveProblem(problem(status, { codigo }))).toBe(codigo);
   });
 
-  it("reads a 400 that names the end date", () => {
-    expect(
-      contractSaveProblem(
-        problem(400, {
-          errors: [{ path: "fim", message: "Too early." }],
-        }),
-      ),
-    ).toBe("FIM_INVALIDO");
-  });
+  it.each(["fim", "avisoPrevioDias"])(
+    "reads a 400 that names %s as an invalid end date",
+    (path) => {
+      expect(
+        contractSaveProblem(
+          problem(400, { errors: [{ path, message: "Too early." }] }),
+        ),
+      ).toBe("FIM_INVALIDO");
+    },
+  );
 
   it.each([
     [
