@@ -39,4 +39,4 @@
 - [x] 7.1 SDD: update the delta (no block without a high-band client, except while it shows the message of a contact refused in it), the proposal and the design (the compact contact state shared with the page); validate in strict mode.
 - [x] 7.2 Red: developer writes the tests first: no block with only medium-band clients, the block kept with the refusal message when the list read again has no high-band client, the compact contact state; e2e updated. Confirm they fail for the expected reason.
 - [x] 7.3 Green: the block returns nothing without high-band clients unless it has a message; it uses `ContactState` compact and `ContactRecording`; remove `SELLER_NOBODY_AT_HIGH_RISK`.
-- [ ] 7.4 Run the gates and update `docs/changes/add-seller-churn-risk-block.md`.
+- [ ] 7.4 Run the gates and update `docs/changes/add-seller-churn-risk-block.md`. Open for the same reason as task 7.6 of `add-churn-risk-screen`: `pnpm test:coverage` has 3 pre-existing failures of the client search, fixed in a separate pull request.
