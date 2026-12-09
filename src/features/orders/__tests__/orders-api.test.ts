@@ -2,16 +2,16 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
+import {
+  getProductCatalog,
+  productCatalogQueryOptions,
+} from "@/shared/lib/product-catalog";
 import { server } from "@/shared/testing/msw/server";
 
 import { getOrder } from "../api/get-order";
 import { openOrderDraft } from "../api/open-order-draft";
 import { saveOrderItems } from "../api/save-order-items";
-import { getProductCatalog } from "../api/get-product-catalog";
-import {
-  orderQueryOptions,
-  productCatalogQueryOptions,
-} from "../queries/orders-query";
+import { orderQueryOptions } from "../queries/orders-query";
 import {
   API_URL,
   CLIENTE_ID,

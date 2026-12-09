@@ -84,4 +84,10 @@ export const handlers: HttpHandler[] = [
   ),
   // POST /contratos (S3T01): tests that save a contract answer it themselves.
   http.post("*/contratos", () => notFound()),
+  // The triage routes (IA-02, IA-03): tests that use them answer them.
+  http.post("*/triagem", () => notFound()),
+  http.get("*/triagem/:id", () => notFound()),
+  http.get("*/triagem/:id/arquivo", () => notFound()),
+  http.put("*/triagem/:id/cliente", () => notFound()),
+  http.post("*/triagem/:id/descartar", () => notFound()),
 ];

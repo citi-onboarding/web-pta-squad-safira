@@ -37,6 +37,12 @@ export type ApiClient = {
   // The server's time now, by the Date header of its latest answer; the
   // browser's clock until an answer brings one.
   serverNow(): number;
+  // A file, such as a PDF, read with the session. A refusal is an ApiError
+  // with the parsed problem, like `request`.
+  download(
+    path: string,
+    options?: { signal?: AbortSignal; timeoutMs?: number },
+  ): Promise<Blob>;
 };
 
 function createUrl(
@@ -145,6 +151,50 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
     serverNow() {
       return Date.now() + serverOffsetMs;
     },
+    async download(path, options = {}) {
+      const url = createUrl(baseUrl, path, undefined);
+      const headers = new Headers(await config.getAuthHeaders?.());
+      const requestSignal = createRequestSignal(
+        options.signal,
+        options.timeoutMs ?? config.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      );
+      let response: Response;
+      const sentAt = Date.now();
+
+      try {
+        response = await fetchImplementation(url, {
+          headers,
+          credentials: config.credentials ?? "same-origin",
+          signal: requestSignal.signal,
+        });
+      } finally {
+        // The limit is for the answer to start; a large file may take longer
+        // to arrive, as in `request`.
+        requestSignal.cleanup();
+      }
+      noteServerDate(response, sentAt);
+      if (response.ok) {
+        return await response.blob();
+      }
+
+      const unauthorizedResponse =
+        response.status === 401 ? response.clone() : null;
+      const responseBody = await readResponseBody(response);
+      let unauthorizedCause: unknown;
+      if (unauthorizedResponse && config.onUnauthorized) {
+        try {
+          await config.onUnauthorized(unauthorizedResponse);
+        } catch (error) {
+          unauthorizedCause = error;
+        }
+      }
+      throw new ApiError(errorMessage(response, responseBody), {
+        status: response.status,
+        url: url.toString(),
+        body: responseBody,
+        cause: unauthorizedCause,
+      });
+    },
     async request<TSchema extends z.ZodType>(
       path: string,
       options: RequestOptions<TSchema>,
@@ -169,7 +219,10 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         headers.set("Accept", "application/json");
       }
 
-      if (body !== undefined && !headers.has("Content-Type")) {
+      // A FormData body (a file upload) goes as it is: the browser sets the
+      // multipart type with its boundary.
+      const isForm = body instanceof FormData;
+      if (body !== undefined && !isForm && !headers.has("Content-Type")) {
         headers.set("Content-Type", "application/json");
       }
 
@@ -181,7 +234,12 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         response = await fetchImplementation(url, {
           ...requestInit,
           headers,
-          body: body === undefined ? undefined : JSON.stringify(body),
+          body:
+            body === undefined
+              ? undefined
+              : isForm
+                ? body
+                : JSON.stringify(body),
           credentials: config.credentials ?? "same-origin",
           signal: requestSignal.signal,
         });

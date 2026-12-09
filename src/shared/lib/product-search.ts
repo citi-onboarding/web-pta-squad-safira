@@ -1,6 +1,7 @@
 import Fuse from "fuse.js";
 
-import type { ProductListItem } from "../types/orders";
+// What the search reads of a product.
+export type SearchableProduct = { codigoErp: string; descricao: string };
 
 const THRESHOLD = 0.35;
 const CODE = /^(?:[a-z]+[-_]?)?\d[\d./-]*$/i;
@@ -9,7 +10,9 @@ function normalize(text: string) {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
-export function createProductSearch(products: readonly ProductListItem[]) {
+export function createProductSearch<T extends SearchableProduct>(
+  products: readonly T[],
+) {
   const entries = products.map((product) => ({
     product,
     code: normalize(product.codigoErp),
@@ -23,7 +26,7 @@ export function createProductSearch(products: readonly ProductListItem[]) {
     tokenMatch: "all",
   });
 
-  return (rawTerm: string): ProductListItem[] => {
+  return (rawTerm: string): T[] => {
     const term = normalize(rawTerm.trim());
     if (!/[\p{L}\p{N}]/u.test(term)) {
       return [];

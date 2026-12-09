@@ -28,6 +28,7 @@
     "spec:validate": "openspec validate --all --strict --no-interactive",
     "skills:check": "node scripts/check-agent-skills.mjs",
     "skills:sync": "node scripts/check-agent-skills.mjs --sync",
+    "understanding:skip": "node scripts/understanding-check.mjs skip",
     "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm spec:validate && pnpm skills:check",
     "init:project": "node scripts/initialize-project.mjs",
     "gen:feature": "node scripts/generate-feature.mjs",

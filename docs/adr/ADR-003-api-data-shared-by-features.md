@@ -31,6 +31,13 @@ FRONT-09 applies this to the client portfolio and its search, and to the contrac
 - `src/shared/lib/client-search.ts`: the search, generic over `{ razaoSocial, codigoErp, cnpj }`;
 - `src/shared/lib/contract-list.ts`: `GET /contratos`, under the query key `["contracts", "list"]`, read by the contracts page and the dashboard's notices (each screen keeps its own `select` and refresh).
 
+FRONT-08 (`add-triage-screen`) applies it to the product catalog, read by the order screen and the triage review:
+
+- `src/shared/lib/product-catalog.ts`: `GET /produtos`, every page, under the query key `["orders", "products"]`;
+- `src/shared/lib/product-search.ts`: the search, generic over `{ codigoErp, descricao }`.
+
+The triage reads only the order id from `POST /pedidos` and `PUT /pedidos/:id/itens`, so it keeps its own minimal schema for them (the third rule below).
+
 These rules must hold:
 
 - shared API modules never import from `src/features` or `src/app`;
@@ -69,4 +76,5 @@ Not available: ADR-002 keeps the client search in the browser until the portfoli
 
 - OpenSpec change `openspec/changes/add-contracts-screen/` (design, "Client portfolio and search in `src/shared`").
 - Change summary `docs/changes/add-contracts-screen.md`.
+- OpenSpec change `openspec/changes/add-triage-screen/` and change summary `docs/changes/add-triage-screen.md` (the product catalog).
 - [ADR-002](ADR-002-list-search-and-pages-in-the-browser.md): search and pages of lists in the browser.
