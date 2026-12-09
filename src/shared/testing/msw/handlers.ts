@@ -15,6 +15,10 @@ export const handlers: HttpHandler[] = [
   http.get("*/sync/status", () =>
     HttpResponse.json({ ultimaSincronizacaoOk: null, ultimoResultado: null }),
   ),
+  // GET /sync/registros (BACK-04): no cycle recorded yet.
+  http.get("*/sync/registros", () =>
+    HttpResponse.json({ itens: [], total: 0, pagina: 1, tamanhoPagina: 20 }),
+  ),
   // GET /clientes (BACK-05): an empty portfolio.
   http.get("*/clientes", () =>
     HttpResponse.json({ itens: [], total: 0, pagina: 1, tamanhoPagina: 60 }),

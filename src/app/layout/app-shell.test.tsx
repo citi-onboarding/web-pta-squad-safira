@@ -75,7 +75,7 @@ describe("signed-in layout", () => {
   it.each([
     ["VENDEDOR", "/clientes", "Patrícia Lins", "Vendedor"],
     ["GERENTE", "/painel", "Fernanda Cavalcanti", "Gerente comercial"],
-    ["FINANCEIRO", "/fila", "Sérgio Barros", "Financeiro"],
+    ["FINANCEIRO", "/clientes", "Sérgio Barros", "Financeiro"],
     ["ADMINISTRADOR", "/usuarios", "Lucas Moura", "Administrador (TI)"],
   ] as const)(
     "shows the logo, the name and role and the theme switch in the header (%s)",

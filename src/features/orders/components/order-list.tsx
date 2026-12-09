@@ -9,6 +9,7 @@ import { StatusChip } from "@/shared/components/ui/status-chip";
 import { apiTimestamp } from "@/shared/lib/datetime";
 import { formatDay } from "@/shared/lib/format-date-time";
 import { formatMoney } from "@/shared/lib/format-money";
+import { lastPage } from "@/shared/lib/paginate";
 
 import {
   NO_ERP_NUMBER,
@@ -116,7 +117,7 @@ export function OrderList({
   listAddress,
   showSeller = false,
 }: OrderListProps) {
-  const pageCount = Math.max(1, Math.ceil(page.total / page.tamanhoPagina));
+  const pageCount = lastPage(page.total, page.tamanhoPagina);
 
   // After a page change the focus goes to the top of the new page, where
   // screen readers also hear the page number. A new filter goes back to the
