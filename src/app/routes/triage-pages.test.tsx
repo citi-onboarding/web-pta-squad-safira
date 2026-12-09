@@ -201,6 +201,24 @@ describe("triage upload", () => {
     expect(uploads[0].get("clienteId")).toBe(JACANA.id);
   });
 
+  it("sends no client when the address brings an invalid one", async () => {
+    serveTriage(orderResult());
+    server.use(
+      http.post(`${API}/triagem`, async ({ request }) => {
+        uploads.push(await request.formData());
+        return HttpResponse.json(orderResult(), { status: 201 });
+      }),
+    );
+    renderAt("/triagem?cliente=abc");
+    const u = user();
+
+    await u.upload(await screen.findByLabelText("Escolher arquivo"), pdfFile());
+    await u.click(screen.getByRole("button", { name: "Enviar documento" }));
+
+    await findResult();
+    expect(uploads[0].has("clienteId")).toBe(false);
+  });
+
   it("refuses a file that is not a PDF", async () => {
     server.use(
       http.post(`${API}/triagem`, () => {
@@ -610,16 +628,24 @@ describe("client of the document", () => {
     });
   });
 
-  it("replaces a chosen client", async () => {
+  it("replaces a chosen client, or keeps it with Cancelar", async () => {
     serveTriage(orderResult());
     renderAt(RESULT_PATH);
+    const u = user();
 
-    await user().click(
+    await u.click(
       await screen.findByRole("button", { name: "Trocar cliente" }),
     );
-
     expect(
       screen.getByRole("button", { name: "Buscar outro cliente…" }),
+    ).toBeVisible();
+    await u.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(
+      screen.queryByRole("button", { name: "Buscar outro cliente…" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Trocar cliente" }),
     ).toBeVisible();
   });
 
@@ -1047,6 +1073,22 @@ describe("confirming the order", () => {
     ]);
   });
 
+  it("shows the notice once: reloading the order screen drops it", async () => {
+    serveTriage(orderResult());
+    serveOrder();
+    const { router } = renderAt(RESULT_PATH);
+    const u = await resolveItems();
+
+    await u.click(confirm());
+
+    expect(
+      await screen.findByText("Itens conferidos. Revise o pedido e envie."),
+    ).toBeVisible();
+    await waitFor(() => {
+      expect(router.state.location.state).toBeNull();
+    });
+  });
+
   it("opens the order anyway when the items cannot be copied", async () => {
     serveTriage(orderResult());
     serveOrder(undefined, () => refusal(422, "PRODUTO_INDISPONIVEL"));
@@ -1079,6 +1121,20 @@ describe("confirming the order", () => {
       "/pedidos",
     );
     expect(itemsSent).toEqual([]);
+  });
+
+  it("reads the triage again after a refused confirmation", async () => {
+    serveTriage(orderResult());
+    serveOrder(() => refusal(422, "CLIENTE_BLOQUEADO"));
+    renderAt(RESULT_PATH);
+    const u = await resolveItems();
+    const readsBefore = triageReads;
+
+    await u.click(confirm());
+
+    await waitFor(() => {
+      expect(triageReads).toBeGreaterThan(readsBefore);
+    });
   });
 
   it.each([

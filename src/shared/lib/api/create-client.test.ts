@@ -272,6 +272,32 @@ describe("createApiClient", () => {
     expect(new Headers(init?.headers).get("X-Test")).toBe("1");
   });
 
+  it("limits the wait for the answer, not the time to read the file", async () => {
+    // Like the browser: aborting the request also fails the body being read.
+    const fetchMock = vi.fn<typeof fetch>((_url, init) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          init?.signal?.addEventListener("abort", () => {
+            controller.error(init.signal?.reason);
+          });
+          setTimeout(() => {
+            controller.enqueue(new TextEncoder().encode("%PDF-1.7"));
+            controller.close();
+          }, 50);
+        },
+      });
+      return Promise.resolve(new Response(body, { status: 200 }));
+    });
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: fetchMock,
+    });
+
+    const file = await client.download("triagem/1/arquivo", { timeoutMs: 10 });
+
+    expect(await file.text()).toBe("%PDF-1.7");
+  });
+
   it("turns a refused download into an ApiError with the problem", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()

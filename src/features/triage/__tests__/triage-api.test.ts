@@ -18,7 +18,10 @@ import {
   confirmProblem,
   uploadProblem,
 } from "../lib/triage-problems";
-import { triageQueryOptions } from "../queries/triage-query";
+import {
+  triageFileQueryOptions,
+  triageQueryOptions,
+} from "../queries/triage-query";
 import {
   JACANA,
   ORDER_ID,
@@ -158,6 +161,13 @@ describe("getTriage", () => {
   it("keys the query by the triage", () => {
     expect(triageQueryOptions(api(), TRIAGE_ID).queryKey).toEqual([
       "triage",
+      TRIAGE_ID,
+    ]);
+  });
+
+  it("keys the file apart, so reading the result again keeps the PDF", () => {
+    expect(triageFileQueryOptions(api(), TRIAGE_ID).queryKey).toEqual([
+      "triage-file",
       TRIAGE_ID,
     ]);
   });

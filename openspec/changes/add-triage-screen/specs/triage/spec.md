@@ -25,7 +25,7 @@ Before sending, the portal SHALL refuse:
 - a file that is not a PDF, with "Envie um arquivo PDF.";
 - a file larger than 5 MB (5,242,880 bytes), with "O arquivo passou de 5 MB. Envie um PDF de até 5 MB.".
 
-The server SHALL decide everything else, such as the page count. When the address brings `?cliente=<id>`, the upload SHALL send that `clienteId` with the file.
+The server SHALL decide everything else, such as the page count. When the address brings `?cliente=<id>`, the upload SHALL send that `clienteId` with the file. A value that is not a client id SHALL count as no client.
 
 While the server works, the page SHALL announce "O agente está lendo o documento e consultando o portal…" and SHALL not accept another upload. The upload SHALL wait up to 90 seconds. After the server records the triage, the portal SHALL open `/triagem/<id>`.
 
@@ -133,7 +133,7 @@ The result SHALL show the client section.
 - "O CNPJ {CNPJ do documento} não identificou o cliente. Ele cita "{nome no documento}". Escolha o cliente:" when it has both;
 - "O agente não identificou o cliente do documento. Escolha o cliente:" otherwise.
 
-**Choosing a client.** Each candidate SHALL be offered as "{razão social} · {código} · {cidade}/{UF}". "Buscar outro cliente…" SHALL open a search by name, code, or CNPJ, as in the client list. Choosing a client SHALL save the choice and show the updated result. While the triage awaits confirmation, a chosen client SHALL be replaceable with "Trocar cliente".
+**Choosing a client.** Each candidate SHALL be offered as "{razão social} · {código} · {cidade}/{UF}". "Buscar outro cliente…" SHALL open a search by name, code, or CNPJ, as in the client list. Choosing a client SHALL save the choice and show the updated result. While the triage awaits confirmation, a chosen client SHALL be replaceable with "Trocar cliente". "Cancelar" SHALL keep the client chosen.
 
 A refused choice SHALL keep the result:
 
@@ -247,14 +247,16 @@ For an order awaiting confirmation, the result SHALL offer "Confirmar e montar o
 2. "Cliente bloqueado: não é possível montar pedido.";
 3. "Cliente inativo: não é possível montar pedido.";
 4. "Este cliente é da carteira de {vendedor}. Só o vendedor da carteira ou a gerente monta o pedido.";
-5. "Revise os itens marcados para continuar.".
+5. "Revise os itens marcados para continuar.";
+6. "A quantidade de {código do produto} passa de 9999. Ajuste os itens desse produto.", when the items of one product add up to more than 9999;
+7. "O pedido passa de 50 itens. Remova itens para continuar.", when the reviewed items have more than 50 products.
 
 Confirming SHALL open the draft with the client and the document. It SHALL then send the reviewed items: each item's product and quantity, without removed items, with the items of the same product added together. After that it SHALL open the order screen with "Itens conferidos. Revise o pedido e envie.". The confirmation SHALL be sent once while in progress.
 
 A refused confirmation SHALL keep the result:
 
-- `CLIENTE_BLOQUEADO` and `CLIENTE_INATIVO` show the matching reason of the list above;
-- `DOCUMENTO_JA_CONFIRMADO` shows "Este documento já virou um pedido." with a link to the orders;
+- `CLIENTE_BLOQUEADO` and `CLIENTE_INATIVO` show the matching reason of the list above and read the triage again;
+- `DOCUMENTO_JA_CONFIRMADO` shows "Este documento já virou um pedido." with a link to the orders, and reads the triage again;
 - `DOCUMENTO_DE_OUTRO_CLIENTE`, `DOCUMENTO_INVALIDO`, and `DOCUMENTO_NAO_ENCONTRADO` show "Não foi possível montar o pedido a partir deste documento.";
 - any other failure shows "Não foi possível montar o pedido. Tente de novo.".
 
@@ -262,7 +264,7 @@ When the items cannot be sent after the draft opened, the document is already co
 
 #### Scenario: Button disabled for each reason
 
-- **WHEN** the client is missing, blocked, inactive, outside the user's portfolio, or an item is pending
+- **WHEN** the client is missing, blocked, inactive, outside the user's portfolio, an item is pending, one product adds up to more than 9999, or there are more than 50 products
 - **THEN** the button is disabled and shows the matching reason
 
 #### Scenario: Confirm and go to the order
@@ -326,7 +328,7 @@ A discarded triage SHALL read "Este documento foi descartado.". A confirmed tria
 
 ### Requirement: Notice on the order screen
 
-The order screen SHALL show, in a banner, the notice it was opened with from the triage. It SHALL show no notice when opened in any other way.
+The order screen SHALL show, in a banner, the notice it was opened with from the triage. It SHALL show no notice when opened in any other way, including reloading it after the notice was shown.
 
 #### Scenario: Order opened from the triage
 

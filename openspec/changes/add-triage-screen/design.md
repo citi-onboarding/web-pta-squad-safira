@@ -63,7 +63,7 @@ Alternative rejected: an `<iframe>` pointing at `GET /triagem/:id/arquivo`. The 
 
 ### The document beside the result
 
-The file is a query (`["triage", id, "file"]`, `gcTime: 0`, no retry on 404). The page turns the `Blob` into a `blob:` URL with `URL.createObjectURL` in an effect and revokes it in the effect's cleanup, so leaving the page or reading another file releases it. "Abrir o PDF" is a link to the same `blob:` URL, opened in a new tab.
+The file is a query with its own key, so that reading the result again never downloads the PDF again (`["triage-file", id]`, `gcTime: 0`, no retry on 404). The page turns the `Blob` into a `blob:` URL with `URL.createObjectURL` in an effect and revokes it in the effect's cleanup, so leaving the page or reading another file releases it. "Abrir o PDF" is a link to the same `blob:` URL, opened in a new tab.
 
 ### Queries and mutations
 
@@ -86,7 +86,7 @@ The review is local to the result. Per item `posicao` it keeps one of:
 
 `CONFERIDO` items need nothing. Pending items are counted from that state. A new client choice recalculates `pedido` on the server but keeps the same lines and positions, so the review state is kept across choices.
 
-The body of `PUT /pedidos/:id/itens` takes each kept item's product and quantity (the server's for `CONFERIDO` and `CONFIRMAR_SOMA`, the typed one otherwise) and adds together items of the same product. A sum above 9999 is refused by the server, which falls into "Não foi possível copiar os itens.".
+The reviews are kept by the item's PDF lines (`trechos`), not by its position, so a result rebuilt after a new client choice never moves a choice to another line. The body of `PUT /pedidos/:id/itens` takes each kept item's product and quantity (the server's for `CONFERIDO` and `CONFIRMAR_SOMA`, the typed one otherwise) and adds together items of the same product. The draft opens before the items are sent, and opening it confirms the document. So the button also stays disabled when one product adds up to more than 9999 or there are more than 50 products, which the server would refuse after the document is already confirmed (code review).
 
 ### Product catalog and search in `src/shared`
 
@@ -145,6 +145,7 @@ The new shared code follows ADR-003. The API client change is additive, keeps ev
 2. **Discarded or confirmed triage opened by its address:** the result for reading only, with "Este documento foi descartado." or "Este documento já virou um pedido." and the link to the orders.
 3. **Upload errors:** 503 `IA_INDISPONIVEL` and 422 `CLIENTE_NAO_ENCONTRADO`, with the texts in the spec.
 4. **Observations without a text in the task:** they show the model's text, for reading only.
+5. **"O arquivo não foi guardado porque passou de 5 MB.":** the server also answers `ARQUIVO_NAO_GUARDADO` for content that is not a PDF. Since the portal refuses files above 5 MB before sending, that reason will rarely be the true one. Should the text be "O arquivo não foi guardado." instead? The task's text is kept until the PM answers (code review).
 
 ## Files compared with the task
 

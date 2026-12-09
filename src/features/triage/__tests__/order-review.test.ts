@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   confirmBlock,
   isPending,
+  itemKey,
   parseQuantity,
   reviewedLines,
 } from "../lib/order-review";
@@ -31,9 +32,9 @@ const LAMP = {
 
 // Every pending item of ITEMS_OF_EACH_STATUS resolved.
 const ALL_RESOLVED: ItemReviews = {
-  1: { kind: "quantity", quantidade: "3" },
-  2: { kind: "sum" },
-  3: { kind: "product", produto: LAMP, quantidade: "4" },
+  [itemKey(unitMismatch)]: { kind: "quantity", quantidade: "3" },
+  [itemKey(merged)]: { kind: "sum" },
+  [itemKey(unmatched)]: { kind: "product", produto: LAMP, quantidade: "4" },
 };
 
 describe("parseQuantity", () => {
@@ -115,6 +116,57 @@ describe("confirmBlock", () => {
     );
   });
 
+  it("refuses a product that adds up to more than 9999", () => {
+    const a = orderItem({
+      posicao: 4,
+      trechos: ["6000 luminárias"],
+      produto: null,
+      quantidade: null,
+      situacao: "SEM_CORRESPONDENCIA",
+    });
+    const b = orderItem({ ...a, posicao: 5, trechos: ["5000 luminárias"] });
+    const result = orderResult({
+      pedido: { ...orderResult().pedido!, itens: [a, b] },
+    });
+
+    expect(
+      confirmBlock(result, {
+        [itemKey(a)]: { kind: "product", produto: LAMP, quantidade: "6000" },
+        [itemKey(b)]: { kind: "product", produto: LAMP, quantidade: "5000" },
+      }),
+    ).toBe(
+      "A quantidade de P4004 passa de 9999. Ajuste os itens desse produto.",
+    );
+  });
+
+  it("refuses more than 50 products", () => {
+    const itens = Array.from({ length: 51 }, (_, index) =>
+      orderItem({
+        posicao: index,
+        trechos: [`linha ${String(index)}`],
+        produto: {
+          ...SOCKET,
+          id: `70000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+        },
+      }),
+    );
+    const result = orderResult({
+      pedido: { ...orderResult().pedido!, itens },
+    });
+
+    expect(confirmBlock(result, {})).toBe(
+      "O pedido passa de 50 itens. Remova itens para continuar.",
+    );
+  });
+
+  it("keeps a review on its document lines, not on its position", () => {
+    const moved = { ...unitMismatch, posicao: 7 };
+
+    expect(isPending(moved, ALL_RESOLVED[itemKey(moved)])).toBe(false);
+    expect(itemKey(moved)).toBe(itemKey(unitMismatch));
+    expect(itemKey(merged)).not.toBe(itemKey(unitMismatch));
+  });
+
   it("gives the client reason before the items", () => {
     expect(confirmBlock(orderByNameResult(), {})).toBe(
       "Escolha o cliente para continuar.",
@@ -136,32 +188,27 @@ describe("reviewedLines", () => {
     expect(
       reviewedLines(ITEMS_OF_EACH_STATUS, {
         ...ALL_RESOLVED,
-        3: { kind: "removed" },
+        [itemKey(unmatched)]: { kind: "removed" },
       }),
     ).toHaveLength(3);
   });
 
   it("adds together items of the same product", () => {
+    const another = orderItem({
+      posicao: 1,
+      trechos: ["luminária"],
+      produto: null,
+      quantidade: null,
+      situacao: "SEM_CORRESPONDENCIA",
+    });
     expect(
-      reviewedLines(
-        [
-          checked,
-          orderItem({
-            posicao: 1,
-            trechos: ["luminária"],
-            produto: null,
-            quantidade: null,
-            situacao: "SEM_CORRESPONDENCIA",
-          }),
-        ],
-        {
-          1: {
-            kind: "product",
-            produto: { ...SOCKET },
-            quantidade: "5",
-          },
+      reviewedLines([checked, another], {
+        [itemKey(another)]: {
+          kind: "product",
+          produto: { ...SOCKET },
+          quantidade: "5",
         },
-      ),
+      }),
     ).toEqual([{ produtoId: SOCKET.id, quantidade: 15 }]);
   });
 });
