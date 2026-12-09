@@ -5,6 +5,7 @@ import { Pagination } from "@/shared/components/ui/pagination";
 import { StatusChip } from "@/shared/components/ui/status-chip";
 import { apiTimestamp } from "@/shared/lib/datetime";
 import { formatDateTime } from "@/shared/lib/format-date-time";
+import { lastPage } from "@/shared/lib/past-last-page";
 
 import { NO_SYNC_RUN_YET, SYNC_LOG_CAPTION } from "../types/sync-messages";
 import type { SyncRun, SyncRunPage } from "../types/sync-runs";
@@ -43,7 +44,7 @@ export function SyncRunList({ page, hrefForPage }: SyncRunListProps) {
     return <EmptyState message={NO_SYNC_RUN_YET} />;
   }
 
-  const pageCount = Math.max(1, Math.ceil(page.total / page.tamanhoPagina));
+  const pageCount = lastPage(page.total, page.tamanhoPagina);
 
   return (
     <div className="flex flex-col gap-4">

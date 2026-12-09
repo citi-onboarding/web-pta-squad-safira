@@ -19,8 +19,8 @@ Give the administrator the ERP synchronization log (PRD 4.2, US-002), so Lucas c
 - `erp-sync` gained `getSyncRuns`, `syncRunsQueryOptions` (key `["erp-sync", "runs", pagina]`, previous page kept while the next loads), the `SyncRun` and `SyncRunPage` schemas copied from `openapi.json` of the back end (`develop`, commit `5d2aaef`), the screen texts, `syncLogAddress`, and `SyncRunList`.
 - `StatusChip` accepts the four result codes `SUCESSO`, `PARCIAL`, `FALHA`, and `EM_ANDAMENTO` with the server's text as `label`. The code alone chooses the look: filled with a check, tinted with a warning triangle, the error look with an X, and outlined with a clock. A chip with a server text wraps instead of overflowing.
 - `/sync` (`sync-page.tsx`) is routed and listed in the ADMINISTRADOR menu after "Usuários".
-- "Fila do financeiro" left the FINANCEIRO menu. "Clientes" is now the first entry and the initial page. `/fila` and its placeholder stay in the router, denied to every role.
-- The rule that moves an address past the last page to the last one moved from `/pedidos` to `src/shared/lib/past-last-page.ts` (`pageToMoveTo`), used by both lists.
+- "Fila do financeiro" left the FINANCEIRO menu. "Clientes" is now the first entry and the initial page. The `/fila` placeholder left the router; `/fila` now takes a signed-in user to the initial page of their role.
+- The rule that moves an address past the last page to the last one moved from `/pedidos` to `src/shared/lib/past-last-page.ts` (`pageToMoveTo`), used by both lists. It also exports `lastPage()`, the page count that `/sync`, `/pedidos`, and the rule itself share.
 - MSW answers `GET /sync/registros` with an empty log by default.
 
 ## Resulting behavior
@@ -31,13 +31,13 @@ Give the administrator the ERP synchronization log (PRD 4.2, US-002), so Lucas c
 - Loading shows "Carregando sincronizações…"; a failure shows "Não foi possível carregar as sincronizações. Tente de novo." with "Tentar de novo"; no cycle shows "Nenhuma sincronização registrada ainda.".
 - At 390 px each cycle is a card with the same four labels, without horizontal scrolling.
 - VENDEDOR, GERENTE, and FINANCEIRO see "Você não tem acesso a esta página" at `/sync`, and the portal does not ask for the cycles.
-- Finance signs in to "Clientes", sees "Clientes" and "Pedidos" in the menu, and is denied `/fila`.
+- Finance signs in to "Clientes", sees "Clientes", "Pedidos", and "Painel do comercial" in the menu, and a saved `/fila` link takes them to "Clientes".
 
 ## Impact
 
 - API: consumes `GET /sync/registros` (BACK-04, already in `develop` of the back end). No API change.
 - Shared code: `StatusChip` gained the sync result codes; the existing statuses keep their texts and looks. `/pedidos` uses the shared past-last-page rule with the same behavior.
-- Routing: `/sync` is new; `/fila` is now denied to finance. Bookmarks to `/fila` show the access-denied message.
+- Routing: `/sync` is new; `/fila` redirects to `/`, which sends each role to its initial page, so bookmarks to `/fila` no longer end on a dead page.
 - Conflicts: PR #33 (churn risk screen) and the users screen pull request of S3T08 also change `role-access.ts` and `router.tsx`.
 
 ## Validations executed
@@ -69,4 +69,4 @@ Sign in as an administrator and choose "Sincronização com o ERP" in the menu, 
 
 - Running a synchronization from the screen (US-003, E01) and the detail of each cycle are out of scope.
 - The loading and error texts follow the portal's other lists; the task gives only the empty message.
-- When E07 (US-008) is delivered, it returns "Fila do financeiro" to the FINANCEIRO menu.
+- When E07 (US-008) is delivered, it brings back the page, the `/fila` route, and "Fila do financeiro" in the FINANCEIRO menu.

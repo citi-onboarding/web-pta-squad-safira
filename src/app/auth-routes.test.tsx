@@ -171,6 +171,27 @@ describe("access by role", () => {
     ).not.toBeInTheDocument();
   });
 
+  // The finance queue returns with US-008 (E07); until then a saved link
+  // takes the user to the initial page of their role.
+  it.each([
+    ["sergio@distrilux.test", "/clientes", "Clientes"],
+    ["lucas@distrilux.test", "/usuarios", "Usuários"],
+  ])(
+    "takes %s from /fila to the initial page %s",
+    async (email, path, heading) => {
+      signInAs(email);
+      const { router } = renderApp(["/fila"]);
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: heading }),
+      ).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(path);
+      expect(
+        screen.queryByText("Você não tem acesso a esta página"),
+      ).not.toBeInTheDocument();
+    },
+  );
+
   it.each(["/clientes/", "/Clientes"])(
     "shows the page at %s, as the router matches it",
     async (path) => {

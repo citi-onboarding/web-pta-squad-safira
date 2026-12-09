@@ -37,3 +37,14 @@
   - `pnpm exec vitest run src/features/erp-sync/__tests__/sync-runs.test.tsx`: 1 failed, 13 passed. React warned about two children with the same key (`iniciouEm` and `tipo`).
 - [x] 6.2 Green: make the row key unique.
   - `DataTable` passes the row position to `getRowKey` as an optional second argument; the sync log key adds it. `pnpm exec vitest run src/features/erp-sync src/shared/components/ui` passed 122 tests in 19 files; `pnpm exec tsc --noEmit` and `pnpm lint` passed.
+
+## 7. PM review fixes (PR #35)
+
+- [x] 7.1 Merge `develop` (PR #37): the FINANCEIRO menu keeps "Clientes" and "Pedidos" first and "Painel do comercial" last, and `DataTable` keeps the `rowDetail` of #37 with the row position in `getRowKey`.
+- [x] 7.2 Update the `auth` delta and the design: `/fila` takes a signed-in user to the initial page of their role instead of an access denial.
+- [x] 7.3 Red: `lastPage()` in `past-last-page.test.ts`; `/fila` redirects FINANCEIRO to `/clientes` and ADMINISTRADOR to `/usuarios` in `auth-routes.test.tsx`; `e2e/sync.spec.ts` expects `/clientes` after `/fila`.
+  - `pnpm exec vitest run src/shared/lib/past-last-page.test.ts src/app/auth-routes.test.tsx`: 5 failed and 25 passed. `lastPage is not a function`, and `/fila` showed the access denial instead of the "Clientes" and "Usuários" headings.
+- [x] 7.4 Green: export `lastPage()` from `past-last-page.ts`; replace the `/fila` route with a redirect to `/` and remove `finance-queue-page.tsx`.
+  - The same narrow command, with `src/features/auth`, passed 126 tests in 11 files; `pnpm exec tsc --noEmit` passed.
+- [x] 7.5 Refactor: use `lastPage()` in `pageToMoveTo`, `sync-run-list.tsx`, and `order-list.tsx`.
+  - `pnpm exec vitest run src/shared/lib src/features/erp-sync src/features/orders/__tests__ src/app/routes/sync-page.test.tsx src/app/routes/my-orders-page.test.tsx src/app/auth-routes.test.tsx` passed 381 of 382; the timing-sensitive `order-editor` test "refuses a 51st line" failed under load and passed alone (48 tests).
