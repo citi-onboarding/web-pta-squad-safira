@@ -1,13 +1,15 @@
+import { useQuery } from "@tanstack/react-query";
+
 import { Banner } from "@/shared/components/ui/banner";
 import { Modal } from "@/shared/components/ui/modal";
 import { SelectField } from "@/shared/components/ui/select-field";
 import { TextField } from "@/shared/components/ui/text-field";
 import type { ApiClient } from "@/shared/lib/api/create-client";
-import { ROLE_LABELS } from "@/shared/lib/role-labels";
+import { ROLE_LABELS, roleSchema } from "@/shared/lib/roles";
 
 import { useUserForm } from "../lib/use-user-form";
 import { needsErpSalesperson } from "../lib/user-form";
-import { useErpSalespeopleReady } from "../queries/users-query";
+import { erpSalespeopleQueryOptions } from "../queries/users-query";
 import {
   BACK,
   DEACTIVATE,
@@ -18,7 +20,6 @@ import {
   deactivateTitle,
   editUserLabel,
 } from "../types/user-messages";
-import { roleSchema } from "../types/users";
 import type { Role, User } from "../types/users";
 
 import { ErpSalespersonField } from "./erp-salesperson-field";
@@ -54,15 +55,24 @@ export function UserForm({ client, user, onClose, onSaved }: UserFormProps) {
     submit,
     confirm,
     backFromConfirmation,
-  } = useUserForm(client, user, (saved) => {
-    onClose();
-    onSaved?.(saved);
-  });
-  // No send until the ERP names are shown: the field reads the same query.
-  const namesReady = useErpSalespeopleReady(
+  } = useUserForm(
     client,
-    needsErpSalesperson(values.papel),
+    user,
+    (saved) => {
+      onSaved?.(saved);
+      onClose();
+    },
+    onClose,
   );
+  // The form is the only reader of the ERP names. While it shows "Vendedor
+  // no ERP", it sends only after the names loaded, because a failed or
+  // pending load hides the chosen name.
+  const showsErpSalesperson = needsErpSalesperson(values.papel);
+  const salespeople = useQuery({
+    ...erpSalespeopleQueryOptions(client),
+    enabled: showsErpSalesperson,
+  });
+  const namesReady = !showsErpSalesperson || salespeople.data !== undefined;
 
   if (confirming && user !== undefined) {
     return (
@@ -120,9 +130,11 @@ export function UserForm({ client, user, onClose, onSaved }: UserFormProps) {
             change({ papel: event.target.value as Role });
           }}
         />
-        {needsErpSalesperson(values.papel) ? (
+        {showsErpSalesperson ? (
           <ErpSalespersonField
-            client={client}
+            salespeople={salespeople.data}
+            failed={salespeople.isError && !salespeople.isFetching}
+            onRetry={() => void salespeople.refetch()}
             value={values.codigoVendedor}
             error={errors.codigoVendedor}
             editedUserId={user?.id}

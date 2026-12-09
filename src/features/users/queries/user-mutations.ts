@@ -21,13 +21,12 @@ export function useCreateUser(client: ApiClient) {
   });
 }
 
-export function useUpdateUser(client: ApiClient, id: string) {
-  const queryClient = useQueryClient();
+// The users page reads the list again after an edit, because a change of
+// one's own role must not read what the new role cannot see.
+export function useUpdateUser(client: ApiClient) {
   return useMutation({
-    mutationFn: (changes: UserChanges) => updateUser(client, id, changes),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: USERS_KEY });
-    },
+    mutationFn: ({ id, changes }: { id: string; changes: UserChanges }) =>
+      updateUser(client, id, changes),
   });
 }
 

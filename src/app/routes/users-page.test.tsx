@@ -811,13 +811,115 @@ describe("users page", () => {
         body: {
           nome: "Patrícia Lins Souza",
           papel: "GERENTE",
-          ativo: true,
           codigoVendedor: null,
         },
       });
       expect(
         await (await table()).findByText("Patrícia Lins Souza"),
       ).toBeVisible();
+    });
+
+    it("sends only the name, keeping what another administrator changed meanwhile", async () => {
+      serveUsers();
+      renderAt("/usuarios");
+      const user = userEvent.setup();
+
+      await user.click(
+        await (
+          await table()
+        ).findByRole("button", { name: "Editar Patrícia Lins" }),
+      );
+      const dialog = within(
+        screen.getByRole("dialog", { name: "Editar Patrícia Lins" }),
+      );
+      await dialog.findByRole("option", { name: "Patrícia Lins" });
+      // Another administrator makes her a manager while the form is open.
+      users = users.map((each) =>
+        each.id === seller.id
+          ? { ...each, papel: "GERENTE", codigoVendedor: null }
+          : each,
+      );
+      const name = dialog.getByRole("textbox", { name: "Nome" });
+      await user.clear(name);
+      await user.type(name, "Patrícia Lins Souza");
+      await user.click(dialog.getByRole("button", { name: "Salvar" }));
+
+      await waitFor(() => {
+        expect(sent).toHaveLength(1);
+      });
+      expect(sent[0].body).toEqual({ nome: "Patrícia Lins Souza" });
+      expect(users.find((each) => each.id === seller.id)).toMatchObject({
+        nome: "Patrícia Lins Souza",
+        papel: "GERENTE",
+        codigoVendedor: null,
+      });
+    });
+
+    it("does not send a cleared ERP link to a user who has none", async () => {
+      serveUsers();
+      renderAt("/usuarios");
+      const user = userEvent.setup();
+
+      await user.click(
+        await (
+          await table()
+        ).findByRole("button", { name: `Editar ${inactiveManager.nome}` }),
+      );
+      const dialog = within(screen.getByRole("dialog"));
+      await user.selectOptions(
+        dialog.getByRole("combobox", { name: "Situação" }),
+        "Ativo",
+      );
+      await user.click(dialog.getByRole("button", { name: "Salvar" }));
+
+      await waitFor(() => {
+        expect(sent).toHaveLength(1);
+      });
+      expect(sent[0].body).toEqual({ ativo: true });
+    });
+
+    it("closes without sending when nothing changed", async () => {
+      serveUsers();
+      renderAt("/usuarios");
+      const user = userEvent.setup();
+
+      await user.click(
+        await (
+          await table()
+        ).findByRole("button", { name: "Editar Lucas Moura" }),
+      );
+      await user.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Salvar",
+        }),
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+      expect(sent).toEqual([]);
+    });
+
+    it("keeps one reader of the ERP salespeople while the form is open", async () => {
+      serveUsers();
+      renderAt("/usuarios");
+      const user = userEvent.setup();
+
+      await user.click(
+        await (
+          await table()
+        ).findByRole("button", { name: "Editar Patrícia Lins" }),
+      );
+      await within(screen.getByRole("dialog")).findByRole("option", {
+        name: "Patrícia Lins",
+      });
+
+      expect(
+        queryClient
+          .getQueryCache()
+          .find({ queryKey: ["users", "erp-salespeople"] })
+          ?.getObserversCount(),
+      ).toBe(1);
     });
 
     it("shows the current ERP salesperson while the list loads", async () => {
@@ -1026,6 +1128,81 @@ describe("users page", () => {
       expect(
         within(menu).queryByRole("link", { name: "Usuários" }),
       ).not.toBeInTheDocument();
+    });
+
+    it("forgets the users and does not read them again after a change of their own role", async () => {
+      serveUsers();
+      renderAt("/usuarios");
+      serveSessionFromUsers();
+      const user = userEvent.setup();
+
+      const dialog = await editSelf(user);
+      await user.selectOptions(
+        dialog.getByRole("combobox", { name: "Papel" }),
+        "Financeiro",
+      );
+      const readsBeforeSave = listReads;
+      await user.click(dialog.getByRole("button", { name: "Salvar" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Clientes" }),
+      ).toBeVisible();
+      expect(listReads).toBe(readsBeforeSave);
+      // No e-mail or role of anyone stays in the cache.
+      expect(
+        queryClient
+          .getQueryCache()
+          .findAll({ queryKey: ["users"] })
+          .map((query) => query.state.data)
+          .filter((data) => data !== undefined),
+      ).toEqual([]);
+    });
+
+    it("stays and offers Tentar de novo when the sign-out fails after deactivating their own account", async () => {
+      serveUsers();
+      const router = renderAt("/usuarios");
+      serveSessionFromUsers();
+      let signOutFails = true;
+      server.use(
+        http.post(`${API}/auth/logout`, () =>
+          signOutFails
+            ? HttpResponse.json(
+                { title: "Internal Server Error", status: 500 },
+                { status: 500 },
+              )
+            : new HttpResponse(null, { status: 204 }),
+        ),
+      );
+      const user = userEvent.setup();
+
+      let dialog = await editSelf(user);
+      await user.selectOptions(
+        dialog.getByRole("combobox", { name: "Situação" }),
+        "Inativo",
+      );
+      await user.click(dialog.getByRole("button", { name: "Salvar" }));
+      dialog = within(
+        screen.getByRole("dialog", { name: "Desativar Lucas Moura?" }),
+      );
+      await user.click(dialog.getByRole("button", { name: "Desativar" }));
+
+      expect(
+        await screen.findByText(
+          "Sua conta foi desativada, mas não foi possível sair do portal. Tente de novo.",
+        ),
+      ).toBeVisible();
+      expect(router.state.location.pathname).toBe("/usuarios");
+
+      signOutFails = false;
+      await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "Entrar no portal",
+        }),
+      ).toBeVisible();
+      expect(router.state.location.pathname).toBe("/entrar");
     });
 
     it("signs out after deactivating their own account", async () => {

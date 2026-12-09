@@ -83,12 +83,22 @@ The list SHALL show 25 users per page with the portal's pagination, with the pag
 
 ### Requirement: User editing and deactivation
 
-"Editar {nome}" on each row SHALL open a form with the user's name, role, ERP salesperson (only for Vendedor), and situation (Ativo or Inativo). Saving a role other than Vendedor SHALL clear the user's ERP salesperson, which frees that name. The user's own ERP salesperson SHALL be available in the options. When the ERP no longer lists it, it SHALL stay the chosen option and read "{name} (não está mais no ERP)", so the form never sends a name the field does not show. When the situation changes from Ativo to Inativo, saving SHALL first ask on the screen "Desativar {nome}?" with "A pessoa perde o acesso ao portal.", "Desativar", and "Voltar", and SHALL send only after "Desativar". After a successful save, the form SHALL close, and the list and the ERP salespeople SHALL be read again.
+"Editar {nome}" on each row SHALL open a form with the user's name, role, ERP salesperson (only for Vendedor), and situation (Ativo or Inativo). Saving SHALL send only the fields the administrator changed in the form, so a save never undoes what another administrator changed in the meantime in a field left untouched. When nothing changed, "Salvar" SHALL close the form without sending. Saving a role other than Vendedor for a user linked to an ERP salesperson SHALL clear that link, which frees the name; a user with no link SHALL not receive a cleared link. The user's own ERP salesperson SHALL be available in the options. When the ERP no longer lists it, it SHALL stay the chosen option and read "{name} (não está mais no ERP)", so the form never sends a name the field does not show. When the situation changes from Ativo to Inativo, saving SHALL first ask on the screen "Desativar {nome}?" with "A pessoa perde o acesso ao portal.", "Desativar", and "Voltar", and SHALL send only after "Desativar". After a successful save, the form SHALL close, and the list and the ERP salespeople SHALL be read again.
 
 #### Scenario: Change of name and role
 
 - **WHEN** the administrator edits a salesperson, changes the name, chooses Gerente comercial, and saves
 - **THEN** the server receives the new name, the role `GERENTE`, and `codigoVendedor` null, and the list is read again
+
+#### Scenario: Only the name changed
+
+- **WHEN** the administrator edits a manager, changes only the name, and saves
+- **THEN** the server receives only the new name, without the role, the situation, or an ERP salesperson
+
+#### Scenario: Nothing changed
+
+- **WHEN** the administrator opens "Editar {nome}" and saves without changing anything
+- **THEN** the form closes and nothing is sent
 
 #### Scenario: ERP salesperson no longer in the ERP
 
@@ -107,7 +117,7 @@ The list SHALL show 25 users per page with the portal's pagination, with the pag
 
 ### Requirement: Editing one's own account
 
-When the administrator saves a change to their own account, the portal SHALL read the session again, so the menu, the header, and the permissions follow the saved role and name at once. When the saved role is not ADMINISTRADOR, the portal SHALL take them to the initial page of the new role. When they deactivated their own account, the portal SHALL sign them out, clearing the session cookie as "Sair" does, and take them to the sign-in page, so a later reactivation does not reopen that browser without a password.
+When the administrator saves a change to their own account, the portal SHALL read the session again, so the menu, the header, and the permissions follow the saved role and name at once. When the saved role is not ADMINISTRADOR, the portal SHALL take them to the initial page of the new role. In both cases the portal SHALL forget the users and the ERP salespeople it read, and SHALL not ask the server for them again. When they deactivated their own account, the portal SHALL sign them out, clearing the session cookie as "Sair" does, and take them to the sign-in page, so a later reactivation does not reopen that browser without a password. It SHALL leave only after the server confirms the sign-out; when the sign-out fails, the page SHALL show "Sua conta foi desativada, mas não foi possível sair do portal. Tente de novo." with "Tentar de novo", which asks the server again.
 
 #### Scenario: Own role changed
 
@@ -118,6 +128,16 @@ When the administrator saves a change to their own account, the portal SHALL rea
 
 - **WHEN** the signed-in administrator sets their own account to Inativo and confirms, with another active administrator
 - **THEN** the portal signs them out and shows the sign-in page
+
+#### Scenario: Sign-out fails after an own deactivation
+
+- **WHEN** the signed-in administrator deactivates their own account and the server fails the sign-out, then accepts it after "Tentar de novo"
+- **THEN** the page shows "Sua conta foi desativada, mas não foi possível sair do portal. Tente de novo." and stays, and after "Tentar de novo" the portal shows the sign-in page
+
+#### Scenario: Administrator data forgotten after an own role change
+
+- **WHEN** the signed-in administrator changes their own role to Financeiro and saves
+- **THEN** the portal no longer keeps the users or the ERP salespeople and does not ask the server for them again
 
 #### Scenario: Another user's account
 

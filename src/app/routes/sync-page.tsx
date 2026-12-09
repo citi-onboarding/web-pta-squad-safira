@@ -51,6 +51,7 @@ export function SyncPage() {
       <RemoteContent
         data={runs.data}
         isFetching={runs.isFetching}
+        isError={runs.isError}
         loadingLabel={LOADING_SYNC_RUNS}
         errorMessage={SYNC_RUNS_LOAD_FAILED}
         onRetry={() => void runs.refetch()}

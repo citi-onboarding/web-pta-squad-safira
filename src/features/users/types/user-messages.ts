@@ -1,4 +1,4 @@
-import { ROLE_LABELS } from "@/shared/lib/role-labels";
+import { ROLE_LABELS } from "@/shared/lib/roles";
 
 import type { Role, UserErrorCode } from "./users";
 
@@ -70,3 +70,7 @@ export const CODE_MESSAGES: Record<UserErrorCode, string> = {
   ULTIMO_ADMINISTRADOR:
     "O portal precisa de pelo menos um administrador ativo.",
 };
+
+// After deactivating one's own account, when the sign-out request fails.
+export const SIGN_OUT_AFTER_DEACTIVATION_FAILED =
+  "Sua conta foi desativada, mas não foi possível sair do portal. Tente de novo.";

@@ -15,6 +15,7 @@ import type {
   ErpSalesperson,
   NewUser,
   Role,
+  User,
   UserChanges,
   UserErrorCode,
 } from "../types/users";
@@ -77,16 +78,31 @@ export function newUserBody(values: UserFormValues): NewUser {
   };
 }
 
-// Another role clears the link, which frees the ERP salesperson name.
-export function userChangesBody(values: UserFormValues): UserChanges {
-  return {
-    nome: values.nome.trim(),
-    papel: values.papel,
-    ativo: values.ativo,
-    codigoVendedor: needsErpSalesperson(values.papel)
-      ? values.codigoVendedor
-      : null,
-  };
+// Only what the administrator changed in the form, so a save never undoes
+// what another administrator changed meanwhile in an untouched field.
+// Another role clears an existing link, which frees the ERP salesperson name.
+export function userChangesBody(
+  user: User,
+  values: UserFormValues,
+): UserChanges {
+  const changes: UserChanges = {};
+  const nome = values.nome.trim();
+  if (nome !== user.nome) {
+    changes.nome = nome;
+  }
+  if (values.papel !== user.papel) {
+    changes.papel = values.papel;
+  }
+  if (values.ativo !== user.ativo) {
+    changes.ativo = values.ativo;
+  }
+  const codigoVendedor = needsErpSalesperson(values.papel)
+    ? values.codigoVendedor
+    : null;
+  if (codigoVendedor !== user.codigoVendedor) {
+    changes.codigoVendedor = codigoVendedor;
+  }
+  return changes;
 }
 
 // Where the message of each code goes in the form.

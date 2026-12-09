@@ -13,19 +13,23 @@ import { ResetPasswordForm } from "@/features/users/components/reset-password-fo
 import { UserForm } from "@/features/users/components/user-form";
 import { UserList } from "@/features/users/components/user-list";
 import { userListAddress } from "@/features/users/lib/user-list-address";
-import { usersQueryOptions } from "@/features/users/queries/users-query";
+import {
+  USERS_KEY,
+  usersQueryOptions,
+} from "@/features/users/queries/users-query";
 import {
   LOADING_USERS,
   REGISTER_USER,
+  SIGN_OUT_AFTER_DEACTIVATION_FAILED,
   USERS_LOAD_FAILED,
   USERS_TEXT,
   USERS_TITLE,
 } from "@/features/users/types/user-messages";
 import type { User } from "@/features/users/types/users";
 import { Button } from "@/shared/components/ui/button";
+import { ErrorState } from "@/shared/components/ui/error-state";
 import { RemoteContent } from "@/shared/components/ui/remote-content";
 import { paginate, parsePage } from "@/shared/lib/paginate";
-import { lastPage } from "@/shared/lib/past-last-page";
 
 // The administrator's users (FRONT-12, US-001). Pages of 25, like the other
 // lists; the page lives in the address.
@@ -41,9 +45,14 @@ export function UsersPage() {
   const client = useAuthApiClient();
   const [searchParams] = useSearchParams();
   const pagina = parsePage(searchParams.get("pagina"));
-  const users = useQuery(usersQueryOptions(client));
-  const [form, setForm] = useState<OpenForm>(null);
   const session = useSession();
+  // Only an administrator reads the users. After a change of one's own role
+  // the session is dropped, so the page stops reading before it leaves.
+  const users = useQuery({
+    ...usersQueryOptions(client),
+    enabled: session.data?.papel === "ADMINISTRADOR",
+  });
+  const [form, setForm] = useState<OpenForm>(null);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const signOut = useSignOut();
@@ -52,43 +61,51 @@ export function UsersPage() {
   };
 
   // A page past the last shows the last one and moves the address there.
-  const last =
+  const paged =
     users.data === undefined
-      ? null
-      : lastPage(users.data.length, USERS_PER_PAGE);
-  const moveTo = last !== null && pagina > last ? last : null;
+      ? undefined
+      : paginate(users.data, pagina, USERS_PER_PAGE);
+  const moveTo =
+    paged !== undefined && paged.page !== pagina ? paged.page : null;
   useEffect(() => {
     if (moveTo !== null) {
       void navigate(userListAddress(moveTo), { replace: true });
     }
   }, [moveTo, navigate]);
 
-  // A change to one's own account takes effect at once: the session is read
-  // again, another role goes to its initial page, and a deactivated account
-  // goes to the sign-in page.
+  // Like "Sair": the cookie goes too, so a reactivation later does not
+  // reopen this browser without a password. The page leaves only after the
+  // server confirms; `useSignOut` clears the queries then.
+  function leaveAfterDeactivation() {
+    signOut.mutate(undefined, {
+      onSuccess: () => {
+        void navigate("/entrar", { replace: true });
+      },
+    });
+  }
+
+  // After an edit the list and the ERP names are read again. A change to
+  // one's own account takes effect at once: the session is read again,
+  // another role forgets the administrator's data and goes to its initial
+  // page, and a deactivated account signs out.
   function handleSaved(saved: User) {
-    if (saved.id !== session.data?.id) {
+    const own = saved.id === session.data?.id;
+    if (own && !saved.ativo) {
+      leaveAfterDeactivation();
       return;
     }
-    if (!saved.ativo) {
-      // Like "Sair": the cookie goes too, so a reactivation later does not
-      // reopen this browser without a password.
-      signOut.mutate(undefined, {
-        onSettled: () => {
-          queryClient.clear();
-          void navigate("/entrar", { replace: true });
-        },
-      });
-      return;
-    }
-    if (saved.papel !== "ADMINISTRADOR") {
+    if (own && saved.papel !== "ADMINISTRADOR") {
       // Without a kept session the protected route waits for the new one,
       // instead of showing the old page's access denial for a moment.
+      queryClient.removeQueries({ queryKey: USERS_KEY });
       queryClient.removeQueries({ queryKey: sessionQueryKey });
       void navigate("/", { replace: true });
       return;
     }
-    void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+    void queryClient.invalidateQueries({ queryKey: USERS_KEY });
+    if (own) {
+      void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+    }
   }
 
   return (
@@ -108,16 +125,23 @@ export function UsersPage() {
           {REGISTER_USER}
         </Button>
       </div>
+      {signOut.isError && !signOut.isPending ? (
+        <ErrorState
+          message={SIGN_OUT_AFTER_DEACTIVATION_FAILED}
+          onRetry={leaveAfterDeactivation}
+        />
+      ) : null}
       <RemoteContent
-        data={users.data}
+        data={paged}
         isFetching={users.isFetching}
+        isError={users.isError}
         loadingLabel={LOADING_USERS}
         errorMessage={USERS_LOAD_FAILED}
         onRetry={() => void users.refetch()}
       >
-        {(list) => (
+        {(page) => (
           <UserList
-            page={paginate(list, pagina, USERS_PER_PAGE)}
+            page={page}
             hrefForPage={userListAddress}
             onEdit={(user) => {
               setForm({ kind: "edit", user });

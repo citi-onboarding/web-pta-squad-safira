@@ -32,12 +32,13 @@ export function useUserForm(
   client: ApiClient,
   user: User | undefined,
   onSaved: (saved: User) => void,
+  onUnchanged: () => void,
 ) {
   const [values, setValues] = useState(() => initialValues(user));
   const [errors, setErrors] = useState<UserFormErrors>({});
   const [confirming, setConfirming] = useState(false);
   const create = useCreateUser(client);
-  const update = useUpdateUser(client, user?.id ?? "");
+  const update = useUpdateUser(client);
 
   function change(next: Partial<UserFormValues>) {
     setValues((current) => ({ ...current, ...next }));
@@ -60,10 +61,18 @@ export function useUserForm(
       });
       return;
     }
-    update.mutate(userChangesBody(values), {
-      onSuccess: onSaved,
-      onError: refused,
-    });
+    const changes = userChangesBody(user, values);
+    if (Object.keys(changes).length === 0) {
+      onUnchanged();
+      return;
+    }
+    update.mutate(
+      { id: user.id, changes },
+      {
+        onSuccess: onSaved,
+        onError: refused,
+      },
+    );
   }
 
   function submit() {

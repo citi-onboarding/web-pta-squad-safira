@@ -25,7 +25,8 @@ Let the administrator create and maintain every portal account from the screen (
 - `/usuarios` (`users-page.tsx`) replaces the placeholder. The list is split into pages of 25 in the browser, because `GET /users` has no pages.
 - `SelectOption` in the shared `SelectField` gained an optional `disabled`, used for ERP salespeople already linked to someone else.
 - `RemoteContent` (`src/shared/components/ui/remote-content.tsx`) holds the loading and error-with-retry states that `/sync` and `/usuarios` repeated.
-- An edit that saves a role other than Vendedor sends `codigoVendedor: null`, which frees the ERP name. That is how the administrator frees the name of an inactive salesperson.
+- An edit sends only the fields the administrator changed, so it never undoes another administrator's change to an untouched field; with no change, "Salvar" closes the form without a request. Saving a role other than Vendedor for a linked user sends `codigoVendedor: null`, which frees the ERP name. That is how the administrator frees the name of an inactive salesperson.
+- `UserForm` is the only reader of the ERP salespeople and gives them to `ErpSalespersonField`. `useUpdateUser(client)` takes the id with the changes. `RemoteContent` shows the error only for a failed query that is not fetching.
 - After a successful save, the form state is discarded and the mutation is reset with `gcTime: 0`, so no password stays in the query client.
 - MSW answers `GET /users` and `GET /users/vendedores-erp` with empty lists by default.
 
@@ -37,7 +38,7 @@ Let the administrator create and maintain every portal account from the screen (
   - For Vendedor it adds "Vendedor no ERP". Names already linked are unavailable and read "ligado a {nome}, {papel}" or "ligado a {nome}, {papel}, inativo". While the names load, the field shows the chosen name; while they load or cannot load, "Cadastrar" or "Salvar" is unavailable. A name the ERP no longer lists reads "{nome} (não está mais no ERP)".
   - Any role can be created, including another administrator.
 - "Editar {nome}" changes the name, role, ERP salesperson, and situation. Saving an active user as Inativo first asks "Desativar {nome}?" with "A pessoa perde o acesso ao portal.", "Desativar", and "Voltar".
-- An administrator who changes their own account sees it at once: the session is read again, another role goes to its initial page, and deactivating their own account signs them out, cookie included, and goes to the sign-in page.
+- An administrator who changes their own account sees it at once: the session is read again, another role goes to its initial page, another role also forgets the users and the ERP salespeople without reading them again, and deactivating their own account signs them out, cookie included, and goes to the sign-in page once the server confirms. If the sign-out fails, the page says "Sua conta foi desativada, mas não foi possível sair do portal. Tente de novo." and offers "Tentar de novo".
 - "Redefinir senha de {nome}" sets a new password of at least 8 characters and shows "A pessoa passa a entrar só com a nova senha.".
 - A refusal shows the message of its `codigo`:
   - `EMAIL_JA_CADASTRADO`;
@@ -56,7 +57,7 @@ Let the administrator create and maintain every portal account from the screen (
   - Consumes `GET /users`, `POST /users`, `PATCH /users/{id}`, and `POST /users/{id}/redefinir-senha` (BACK-01, already in `develop`).
   - Also consumes `GET /users/vendedores-erp` and the coded errors of BACK-14 (back end PR #57). PR #57 and #59 are on `develop`; the MSW statuses follow `USER_PROBLEM_STATUS`, and the screen answers an unknown body with the generic message.
   - No API change is requested.
-- Shared code: `SelectField` options accept `disabled`, and existing selects are unchanged. The role names live once in `src/shared/lib/role-labels.ts`; the header now reads "Administrador" instead of "Administrador (TI)", like the users list. `/sync` uses `RemoteContent` with the same texts and behavior.
+- Shared code: `SelectField` options accept `disabled`, and existing selects are unchanged. The roles (`roleSchema`, `Role`, and `ROLE_LABELS` as `Record<Role, string>`) live once in `src/shared/lib/roles.ts`, read by the session and the users schemas; the header now reads "Administrador" instead of "Administrador (TI)", like the users list. `/sync` uses `RemoteContent` with the same texts and behavior.
 - Security: passwords use `type="password"` and `autocomplete="new-password"`. They are never shown after saving, never logged, and never stored outside the open form.
 - Behavior to confirm with the PM: changing a salesperson to another role clears the ERP link.
 - Conflicts: this branch is stacked on `feat/erpSyncLogScreen` (PR #35). PR #33 also changes `role-access.ts` and `router.tsx`.
@@ -74,7 +75,7 @@ Run after the PM review fixes and the local code review, one gate at a time.
 | `pnpm test:e2e`                                         | 126 passed in 5.8 min, including `e2e/users.spec.ts` (desktop and 390 px, light and dark, axe; registering a salesperson and an administrator, deactivating, and the `ULTIMO_ADMINISTRADOR` refusal) and `e2e/sync.spec.ts`.                                                                                                                            |
 | `openspec validate add-user-management-screen --strict` | Valid.                                                                                                                                                                                                                                                                                                                                                  |
 
-Red, Green, and Refactor evidence is in `tasks.md`: 27 failing tests in the first Red, 8 in the Red of the PM review fixes (section 7), and 3 in the Red of the local code review fixes (section 8).
+Red, Green, and Refactor evidence is in `tasks.md`: 27 failing tests in the first Red, 8 in the Red of the PM review fixes (section 7), 3 in the Red of the local code review fixes (section 8), and 8 in the Red of the second PM review (section 9).
 
 ## Related artifacts
 

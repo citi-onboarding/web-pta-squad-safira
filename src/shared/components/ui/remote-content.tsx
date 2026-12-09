@@ -7,6 +7,7 @@ type RemoteContentProps<Data> = {
   // The server data; undefined until it arrives.
   data: Data | undefined;
   isFetching: boolean;
+  isError: boolean;
   loadingLabel: string;
   errorMessage: string;
   onRetry: () => void;
@@ -18,6 +19,7 @@ type RemoteContentProps<Data> = {
 export function RemoteContent<Data>({
   data,
   isFetching,
+  isError,
   loadingLabel,
   errorMessage,
   onRetry,
@@ -26,9 +28,10 @@ export function RemoteContent<Data>({
   if (data !== undefined) {
     return children(data);
   }
-  return isFetching ? (
-    <LoadingState label={loadingLabel} />
-  ) : (
+  // A paused or disabled query has not failed: it still waits.
+  return isError && !isFetching ? (
     <ErrorState message={errorMessage} onRetry={onRetry} />
+  ) : (
+    <LoadingState label={loadingLabel} />
   );
 }

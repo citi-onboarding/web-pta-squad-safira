@@ -5,7 +5,7 @@ import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Pagination } from "@/shared/components/ui/pagination";
 import { StatusChip } from "@/shared/components/ui/status-chip";
 import type { Paged } from "@/shared/lib/paginate";
-import { ROLE_LABELS } from "@/shared/lib/role-labels";
+import { ROLE_LABELS } from "@/shared/lib/roles";
 
 import {
   NO_ERP_SALESPERSON,

@@ -20,7 +20,7 @@ import logo from "@/shared/assets/brand/logo-horizontal.svg";
 import { SelectField } from "@/shared/components/ui/select-field";
 import { ThemeSwitch } from "@/shared/components/ui/theme-switch";
 import { cn } from "@/shared/lib/cn";
-import { ROLE_LABELS } from "@/shared/lib/role-labels";
+import { ROLE_LABELS } from "@/shared/lib/roles";
 
 export function AppShell() {
   const navigate = useNavigate();

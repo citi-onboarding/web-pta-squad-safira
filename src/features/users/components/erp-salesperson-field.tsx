@@ -1,17 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 import { FieldMessage } from "@/shared/components/ui/field-message";
 import { SelectField } from "@/shared/components/ui/select-field";
-import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { erpSalespersonOptions } from "../lib/user-form";
-import { erpSalespeopleQueryOptions } from "../queries/users-query";
 import { ERP_SALESPEOPLE_LOAD_FAILED, TRY_AGAIN } from "../types/user-messages";
+import type { ErpSalesperson } from "../types/users";
 
 type ErpSalespersonFieldProps = {
-  client: ApiClient;
+  // The ERP names the form read; undefined until they load.
+  salespeople: readonly ErpSalesperson[] | undefined;
+  // Whether the names could not load and no read is running.
+  failed: boolean;
+  onRetry: () => void;
   value: string;
   onChange: (value: string) => void;
   error?: string;
@@ -21,21 +23,18 @@ type ErpSalespersonFieldProps = {
 
 // "Vendedor no ERP": the names of the synchronized clients' salespeople.
 export function ErpSalespersonField({
-  client,
+  salespeople,
+  failed,
+  onRetry,
   value,
   onChange,
   error,
   editedUserId,
 }: ErpSalespersonFieldProps) {
-  const salespeople = useQuery(erpSalespeopleQueryOptions(client));
   const messageId = useId();
 
   // A failed read again keeps the names already loaded.
-  if (
-    salespeople.data === undefined &&
-    salespeople.isError &&
-    !salespeople.isFetching
-  ) {
+  if (salespeople === undefined && failed) {
     return (
       <div className="flex flex-col gap-1.5">
         <p className="text-caption font-semibold text-foreground">
@@ -46,7 +45,7 @@ export function ErpSalespersonField({
           variant="text"
           className="self-start"
           aria-describedby={error ? messageId : undefined}
-          onClick={() => void salespeople.refetch()}
+          onClick={onRetry}
         >
           {TRY_AGAIN}
         </Button>
@@ -60,7 +59,7 @@ export function ErpSalespersonField({
       label="Vendedor no ERP"
       value={value}
       error={error}
-      options={erpSalespersonOptions(salespeople.data, editedUserId, value)}
+      options={erpSalespersonOptions(salespeople, editedUserId, value)}
       onChange={(event) => {
         onChange(event.target.value);
       }}
