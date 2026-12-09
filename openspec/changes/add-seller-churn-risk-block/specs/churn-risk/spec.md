@@ -26,27 +26,32 @@ A signed-in VENDEDOR who opens `/clientes` SHALL see, above the client search, a
 
 ### Requirement: Content of each client in the salesperson's block
 
-Each listed client SHALL show the company name as a link to its profile and the main reason. It SHALL also show the contact state: "Contato registrado em DD/MM/AAAA HH:mm por {name}" when a contact was recorded at or after the client's calculation; otherwise "Contato atrasado" in words with an icon when the API marks the contact as late; otherwise "Contato até DD/MM/AAAA" from the contact deadline. The block SHALL offer no way to record a contact.
+Each listed client SHALL show the company name as a link to its profile and the main reason. It SHALL also show the contact state: "Contato em DD/MM/AAAA: <resultado>" when a contact was recorded at or after the client's calculation (only "Contato em DD/MM/AAAA" for a contact recorded before the DistriLux answer to question 20, which has no result); otherwise "Contato atrasado" in words with an icon when the API marks the contact as late; otherwise "Contato até DD/MM/AAAA" from the contact deadline (2 business days). A client without a contact on the current calculation SHALL offer "Registrar contato", named "Registrar contato com <empresa>", with the same dialog, fields, answers and messages as the page "Clientes em risco" (requirement "Recording the contact attempt"); the salesperson records the contacts of their own portfolio (question 20, 08/12/2026). After the contact is recorded, the entry SHALL show "Contato em DD/MM/AAAA: <resultado>" in place of the deadline, with the focus on it, and the block SHALL show "Contato com <empresa> registrado.".
 
 #### Scenario: Contact within the deadline
 
-- **WHEN** the high-risk client has the contact deadline 2026-12-14, no contact, and is not late
-- **THEN** its entry shows a link "Construtora Exemplo Ltda" to its profile, "Está há 75 dias sem comprar." and "Contato até 14/12/2026"
+- **WHEN** the high-risk client has the contact deadline 2026-12-09, no contact, and is not late
+- **THEN** its entry shows a link "Construtora Exemplo Ltda" to its profile, "Está há 75 dias sem comprar.", "Contato até 09/12/2026" and "Registrar contato com Construtora Exemplo Ltda"
 
 #### Scenario: Late contact
 
 - **WHEN** the high-risk client has no contact and the API marks the contact as late
 - **THEN** its entry shows "Contato atrasado" and no "Contato até"
 
-#### Scenario: Contact already recorded by the manager
+#### Scenario: Contact already recorded
 
-- **WHEN** the high-risk client has a contact recorded by Fernanda on 08/12/2026 at 10:30 in Recife, after its calculation
-- **THEN** its entry shows "Contato registrado em 08/12/2026 10:30 por Fernanda" and neither "Contato até" nor "Contato atrasado"
+- **WHEN** the high-risk client has a contact recorded on 08/12/2026 at 10:30 in Recife, after its calculation, with the result `SEM_RESPOSTA`
+- **THEN** its entry shows "Contato em 08/12/2026: Não atendeu", neither "Contato até" nor "Contato atrasado", and no "Registrar contato"
 
-#### Scenario: No contact action for the salesperson
+#### Scenario: Salesperson records the contact
 
-- **WHEN** the block lists a high-risk client
-- **THEN** the block shows no "Marcar contato"
+- **WHEN** the salesperson chooses "Registrar contato com Construtora Exemplo Ltda", chooses "Cliente perdido", types "Fechou com outro distribuidor." and confirms
+- **THEN** the API receives `{ "resultado": "CLIENTE_PERDIDO", "proximaAcao": "Fechou com outro distribuidor." }` for that risk, and the entry shows "Contato em 08/12/2026: Cliente perdido" in place of the deadline
+
+#### Scenario: Contact refused by the API
+
+- **WHEN** the API answers 409 `CONTATO_JA_REGISTRADO`
+- **THEN** the block shows "O contato deste cliente já foi registrado." and reads the list again
 
 ### Requirement: States of the salesperson's block
 

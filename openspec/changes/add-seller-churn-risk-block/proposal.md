@@ -10,7 +10,7 @@ The salesperson should open the portal and see at once which clients of their ow
   - the time of the calculation (RN-20) and a link "Ver todos os clientes em risco" to `/clientes-em-risco`;
   - "Nenhum cliente da sua carteira em risco alto." when the latest calculation has no high-band client; no block before the first calculation;
   - a loading text and a failure text with "Tentar de novo" that never hide the client search.
-- The salesperson does not record the contact here (the manager does, US-027).
+- The salesperson records the contact attempt here ("Registrar contato", with "Resultado" and "Próxima ação"), with the same dialog as the page "Clientes em risco" (DistriLux answer to question 20, 08/12/2026; backend PR #62). After recording, the entry shows "Contato em DD/MM/AAAA: <resultado>" in place of the deadline.
 - GERENTE and FINANCEIRO keep `/clientes` as it is: no block and no request.
 
 ## Capabilities
@@ -26,7 +26,7 @@ None.
 ## Impact
 
 - Business: the salesperson sees the clients they must call without opening another page; the manager still chases late contacts on "Clientes em risco".
-- Security: the server decides the portfolio from the session (RN-08); the block never sends `vendedor` and offers no action that changes data.
+- Security: the server decides the portfolio from the session (RN-08); the block never sends `vendedor`; the server accepts the salesperson's contact only for their portfolio (404 otherwise).
 - API contract: consumes `ChurnRiskList` as published in `openapi.json` of the backend at `948f349` (PR #48), through the schemas of `add-churn-risk-screen`. No contract change and no backend work. Until backend PR #53 is deployed, tests and browser checks use MSW.
 - Dependencies: none new. This branch starts from `feat/churnRiskScreen` (web, S3T05), whose pull request must merge first.
 
@@ -36,7 +36,7 @@ None.
 
 ## Out of scope
 
-- Recording the contact as a salesperson, a contact history, notifications.
+- A contact history, editing a contact, notifications.
 - The medium band in the block (it stays on `/clientes-em-risco`).
 - The manager app (S3T13) and the dashboard count (S3T07).
-- Holidays in the contact deadline (question 20 stays provisional in the backend).
+- Holidays in the contact deadline (still open with DistriLux).

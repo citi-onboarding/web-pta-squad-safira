@@ -9,7 +9,8 @@ DATA-06 writes a churn risk for every active client each week, and the backend c
   - per client: name and code (link to the profile), salesperson (all-portfolio roles only), band, main reason, last purchase, revenue in the last 12 months, and the contact state (deadline, "Contato atrasado", or the recorded contact);
   - filters by salesperson (GERENTE and FINANCEIRO) and by segment (every role), kept in the page address and sent to the server;
   - loading, error, "not calculated yet", and empty states, and the 390 px phone layout.
-- "Marcar contato" for GERENTE only: a confirmation, then `POST /clientes-em-risco/{riscoId}/contato`; the row shows who recorded it and when. The two 409 answers (`CONTATO_JA_REGISTRADO`, `RISCO_DESATUALIZADO`) and a 404 reload the list and explain why.
+- "Registrar contato" for GERENTE (any client) and VENDEDOR (own portfolio), as the DistriLux answer to question 20 (08/12/2026) asks: a dialog with "Resultado" and "Próxima ação", then `POST /clientes-em-risco/{riscoId}/contato` with `{ resultado, proximaAcao }` (backend PR #62, `94ac0d0`); the row shows the date, who recorded it, the result and the next action. The two 409 answers (`CONTATO_JA_REGISTRADO`, `RISCO_DESATUALIZADO`) and a 404 reload the list and explain why. The contact deadline is 2 business days, computed by the API.
+- The card "Clientes em risco alto" of the sales dashboard (S3T07) gains "Ver lista" to this page.
 - Menu: "Clientes em risco" for the three roles. ADMINISTRADOR keeps no access.
 - Client profile: the reserved churn-risk card shows the band, the main reason and the calculation date from `CustomerProfile.risco`, and keeps the current text when `risco` is `null`.
 - A shared risk band chip (Alto, Médio, Baixo) following DESIGN.md: words, outline/fill and icon; no green or yellow, and red stays for errors.
@@ -24,12 +25,13 @@ DATA-06 writes a churn risk for every active client each week, and the backend c
 
 - `auth`: "Menu by role" gains "Clientes em risco".
 - `customers`: "Profile states" shows the calculated churn risk instead of only the reserved text.
+- `sales-dashboard`: the high-risk card links to the page (introduced by the active change `add-sales-dashboard-screen`).
 
 ## Impact
 
 - Business: the manager chases the right salesperson and sees late contacts at a glance; the salesperson sees the at-risk clients of their own portfolio.
-- Security: the server decides the portfolio from the session (RN-08); the page never sends `vendedor` for a VENDEDOR (the contract answers 403), and only shows "Marcar contato" to GERENTE, whom the server also checks.
-- API contract: consumes `ChurnRiskList`, `ChurnRiskListItem`, `ChurnRiskContactProblem` and `CustomerProfile.risco` as published in `openapi.json` of the backend at `948f349`, validated with Zod at the feature boundary. No contract change. Until PR #53 is deployed, the profile answers `risco: null` and the list route does not exist: tests and the browser checks use the contract shapes through MSW and page routing.
+- Security: the server decides the portfolio from the session (RN-08); the page never sends `vendedor` for a VENDEDOR (the contract answers 403), and only shows "Registrar contato" to GERENTE and VENDEDOR, whom the server also checks (a salesperson gets 404 for another portfolio, finance 403).
+- API contract: consumes `ChurnRiskList`, `ChurnRiskListItem`, `ChurnRiskContact`, `RecordChurnRiskContact`, `ChurnRiskContactProblem` and `CustomerProfile.risco` as published in `openapi.json` of the backend at `948f349` and, for question 20, at `94ac0d0` (PR #62), validated with Zod at the feature boundary. No contract change from the web side. Tests and the browser checks use the contract shapes through MSW and page routing.
 - Dependencies: none new.
 
 ## In scope
@@ -40,5 +42,6 @@ DATA-06 writes a churn risk for every active client each week, and the backend c
 
 - The manager app tab (MOB-02, S3T13) and the salesperson's home banner (US-028 "Should", E02).
 - The dashboard card that counts clients at risk (S3T07).
-- Editing or deleting a contact, a contact history, holidays in the deadline (question 20 stays provisional in the backend).
+- Editing or deleting a contact, a contact history, holidays in the deadline (still open with DistriLux).
+- From the S3T05 card text, left for a PM decision: the filter "Só com contato atrasado", the banner "O cálculo desta semana não rodou. Mostrando o de {data}.", 25 clients per page and the address `/risco` (this page keeps `/clientes-em-risco`).
 - A warning when the weekly calculation did not run (US-026); the page shows the calculation time so a stale list is visible.

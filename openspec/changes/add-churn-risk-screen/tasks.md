@@ -27,3 +27,11 @@
 - [x] 5.2 Take the screenshots (desktop and 390 px, light and dark) for the pull request.
 - [x] 5.3 Write `docs/changes/add-churn-risk-screen.md` and evaluate an ADR (not needed: local and reversible).
 - [ ] 5.4 Verify the page against the deployed backend after PR #53 reaches `develop`.
+
+## 6. PM reviews (08/12 and 09/12) and question 20
+
+- [x] 6.1 Merge `develop` (sales dashboard, ERP sync log and users screens) and keep both menus.
+- [x] 6.2 Update the specs: result and next action, 2 business days, the salesperson records, filters outside the data, offline, profile lookup without the segment, refusal message in the profile, navigation origin key, the dashboard link.
+- [x] 6.3 Red: schema and API body, the late read of the list, the dialog fields and validation, the texts, the focus, the refusals in the profile, the filters while loading and after a failure, offline, the origin in another letter case, the dashboard link, the salesperson's block recording.
+- [x] 6.4 Green: `useContactRecording`, `ContactDialog` with "Resultado" and "Próxima ação", `TextAreaField`, `Modal.onCloseFocus`, `cancelQueries` before `setQueriesData`, the profile reading the unfiltered list, `navigation-origin.ts`, `FIGURE` in `src/shared/lib/figure.ts`, `CHURN_RISK_PATH` in the router and the block.
+- [x] 6.5 Run the gates and the full e2e suite; update `docs/changes/add-churn-risk-screen.md`.

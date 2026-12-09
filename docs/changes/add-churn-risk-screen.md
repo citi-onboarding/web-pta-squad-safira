@@ -1,8 +1,8 @@
 ---
 change_id: add-churn-risk-screen
-date: 2026-12-07
+date: 2026-12-09
 status: in-progress
-owners: [Gabriel]
+owners: [Gabriel, Safira]
 tags: [front-end, churn-risk, customers, permissions]
 related_adrs: []
 openspec_change: openspec/changes/add-churn-risk-screen/
@@ -12,35 +12,41 @@ openspec_change: openspec/changes/add-churn-risk-screen/
 
 ## Objective
 
-Show the sales manager, finance and each salesperson the clients at high and medium churn risk of the latest weekly calculation, let the manager record that the salesperson already called, and show the risk in the client profile (US-027, US-004, RN-08, RN-18, RN-20).
+Show the sales manager, finance and each salesperson the clients at high and medium churn risk of the latest weekly calculation, let the manager and the salesperson record the contact attempt with its result and next action (DistriLux answer to question 20, 08/12/2026), and show the risk in the client profile (US-027, US-004, RN-08, RN-18, RN-20).
 
 ## Change made
 
-New feature `src/features/churn-risk` reads `GET /clientes-em-risco` and posts `POST /clientes-em-risco/{riscoId}/contato`, both validated with Zod against the S3T05 contract (backend PR #48, `948f349`). The page `/clientes-em-risco` lives in `src/app/routes` and keeps the salesperson and segment filters in the address. A recorded contact replaces the item in every cached list; a refusal (409 or 404) invalidates the lists. The shared `RiskChip` draws the bands and the late contact without green, yellow or red. The customer profile schema gains `risco`, and the profile card shows it.
+New feature `src/features/churn-risk` reads `GET /clientes-em-risco` and posts `POST /clientes-em-risco/{riscoId}/contato` with `{ resultado, proximaAcao }`, both validated with Zod against the S3T05 contract (backend PR #48, `948f349`) and its question 20 update (backend PR #62, `94ac0d0`). The page `/clientes-em-risco` lives in `src/app/routes` and keeps the salesperson and segment filters in the address, rendered outside the part that depends on the answer. `useContactRecording` is the single contact flow of the page, the profile and the salesperson's block: the dialog with "Resultado" and "Próxima ação" (new shared `TextAreaField`), the mutation, the banner and the focus (new `Modal.onCloseFocus`). A recorded contact cancels pending list reads and replaces the item in every cached list; a refusal (409 or 404) invalidates the lists and, in the profile, the profile query. The profile reads the unfiltered list (shared cache, one-minute `staleTime`) and finds the client by id. The list sends its address under its own navigation state key (`src/shared/lib/navigation-origin.ts`), read by the menu and the back link without letter case. The dashboard's high-risk card links to the page. The shared `RiskChip` draws the bands and the late contact without green, yellow or red; `FIGURE` moved to `src/shared/lib/figure.ts`.
 
 ## Resulting behavior
 
 - GERENTE, FINANCEIRO and VENDEDOR see "Clientes em risco" in the menu; ADMINISTRADOR gets the access-denied page.
 - The page shows the calculation time, the count, and per client: link to the profile, ERP code, salesperson (all-portfolio roles), band, main reason, last purchase ("Sem compras" when none), 12-month revenue, and the contact state.
-- High risk shows "Prazo: DD/MM/AAAA" and, when late, "Contato atrasado"; medium risk shows "Sem prazo". A contact recorded on the current calculation replaces the deadline with "Contato registrado em … por …"; an older contact shows "Último contato em … por …" and keeps "Marcar contato".
-- Only GERENTE sees "Marcar contato", confirmed in a dialog. Refusals are explained and the list is read again; any other failure keeps the dialog open with an error.
+- High risk without a contact shows "Contato até DD/MM/AAAA" (2 business days, from the API) or the chip "Contato atrasado"; medium risk shows "Sem prazo". A contact recorded on the current calculation shows "Contato em DD/MM/AAAA por {nome}: {resultado}. Próxima ação: {próxima ação}." (only "Contato em DD/MM/AAAA por {nome}" for contacts recorded before the answer); an older contact shows "Último contato em DD/MM/AAAA por {nome}" and keeps "Registrar contato".
+- GERENTE and VENDEDOR see "Registrar contato"; FINANCEIRO does not. The dialog asks for the result (Vai voltar a comprar, Sem interesse, Problema com a DistriLux, Não atendeu, Cliente perdido) and the next action (required, up to 500 characters). After recording, the focus goes to the contact text. `CONTATO_JA_REGISTRADO` shows "O contato deste cliente já foi registrado."; `RISCO_DESATUALIZADO` and 404 show "O risco foi recalculado. Atualize a lista."; both read the list again and take the focus. Any other failure keeps the dialog open with what was typed.
+- The filters stay, with the focus, while a new filter loads and after a failure; an offline browser shows the loading state, not the failure.
+- In the profile, the contact state appears for a client whose segment changed after the calculation, and the refusal message stays even when the client leaves the list.
+- A profile opened from the page keeps "Clientes em risco" marked and "← Clientes em risco" returns to the page with its filters, also from an address in another letter case.
+- "Ver lista" on the dashboard card "Clientes em risco alto" opens the page.
 - Loading, failure with retry, "not calculated yet", nobody at risk, and nobody with the filters each have their own message.
-- At 390 px each client is a card; both themes pass axe.
+- At 390 px each client is a card; both themes pass axe, including the dialog with its field errors.
 
 ## Impact
 
-Consumes the S3T05 contract without changing it. Until backend PR #53 is deployed, the profile answers `risco: null` (the card keeps its old text) and the list route does not exist, so the page shows its load error against a real backend. "Menu by role" is also modified by `add-all-orders-for-managers`: archive that change first.
+Consumes the S3T05 contract and its question 20 update (backend PR #62) without changing them; the backend of both is in `develop`. "Menu by role" is also modified by `add-all-orders-for-managers`, `add-sales-dashboard-screen` and `add-erp-sync-log-screen`: this delta repeats the full requirement with their entries, so archive those first. The `sales-dashboard` delta adds the card link to the requirement of the active change `add-sales-dashboard-screen`. `Modal` gains an optional prop; other modals keep returning the focus to their opener.
 
 ## Validations executed
 
-On 2026-12-07, on `94e684d`:
+On 2026-12-07, on `94e684d` (first version): `pnpm verify` 826 tests, `pnpm test:e2e` 120 passed.
 
-- Red (`c24a4c7`): the focused files had 54 failing and 93 passing tests; the new e2e spec did not build.
+On 2026-12-09, after the merge of `develop` and the PM reviews of 08/12 and 09/12 (question 20):
+
+- Red: 37 failing tests in the page and API files, 10 in the salesperson's block, the dashboard and the query hook; the late-read test also fails with `cancelQueries` removed.
 - `pnpm format:check`: passed.
-- `pnpm verify` (typecheck, lint, 826 Vitest tests, `openspec validate --all --strict` 12/12, skills check): passed.
-- `pnpm test:coverage`: 826 tests passed; all files 98.5% statements.
+- `pnpm verify` (typecheck, lint, 1071 Vitest tests, `openspec validate --all --strict` 16/16, skills check): passed.
+- `pnpm test:coverage`: 1070 of 1071 passed; the one failure is `order-editor.test.tsx` "refuses a 51st line…" (orders, untouched here), which renders 50 rows and times out under the full coverage load; it passes alone with coverage (48/48) and `pnpm verify` passes it.
 - `pnpm build`: passed.
-- `pnpm test:e2e`: 120 passed (15 new in `e2e/churn-risk.spec.ts`).
+- `pnpm test:e2e`: 150 passed (after updating the finance menu in `e2e/sync.spec.ts`, which came from `develop`).
 
 ## Related artifacts
 
@@ -48,13 +54,16 @@ On 2026-12-07, on `94e684d`:
 - Specs: `openspec/changes/add-churn-risk-screen/specs/`
 - Design: `openspec/changes/add-churn-risk-screen/design.md`
 - Tasks: `openspec/changes/add-churn-risk-screen/tasks.md`
+- Salesperson's block: `openspec/changes/add-seller-churn-risk-block/`
 - ADR: Not applicable (a local, reversible screen).
 
 ## Usage
 
-Sign in as the sales manager, finance or a salesperson and choose "Clientes em risco" in the menu, or open `/clientes-em-risco?vendedor=<código>&segmento=<segmento>`.
+Sign in as the sales manager, finance or a salesperson and choose "Clientes em risco" in the menu, or open `/clientes-em-risco?vendedor=<código>&segmento=<segmento>`. The manager also gets there from "Ver lista" on the dashboard card "Clientes em risco alto".
 
 ## Implementation notes
 
 - "Current contact" is decided on the client: `contato.em >= calculadoEm` of the item. The server still refuses a second record with `CONTATO_JA_REGISTRADO`.
-- The deadline rule (5 business days, no holidays) is provisional in the backend (question 20); the page only shows the dates the API sends.
+- The deadline (2 business days, no holidays) is computed by the backend (question 20); whether Pernambuco holidays count is still open with DistriLux. The page only shows the dates the API sends.
+- The five results are a provisional PM decision recorded with DistriLux; changing them is the enum in `types/churn-risk.ts` and `OUTCOME_LABELS`.
+- Not done from the S3T05 card text, left for the PM: the filter "Só com contato atrasado", the banner for a calculation older than 7 days, 25 clients per page and the address `/risco`.

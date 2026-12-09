@@ -26,3 +26,10 @@
 - [x] 5.2 Take the screenshots (desktop and 390 px, light and dark) for the pull request.
 - [x] 5.3 Write `docs/changes/add-seller-churn-risk-block.md` and evaluate an ADR (not needed: local and reversible).
 - [ ] 5.4 Verify the block against the deployed backend after PR #53 reaches `develop`.
+
+## 6. Question 20 (DistriLux answer of 08/12)
+
+- [x] 6.1 Update the delta: "Registrar contato" in the block, "Contato em DD/MM/AAAA: <resultado>" after recording, 2 business days.
+- [x] 6.2 Red: recording from the block (body, text in place of the deadline, focus, banner), the two 409, the contact without result; e2e with axe on the dialog.
+- [x] 6.3 Green: the block uses `useContactRecording` and `RecordContactButton` of `add-churn-risk-screen`.
+- [x] 6.4 Rewrite `docs/changes/add-seller-churn-risk-block.md` with `docs/templates/change.md`.

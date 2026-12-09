@@ -2,7 +2,7 @@
 
 ### Requirement: Menu by role
 
-The menu SHALL list the entries of the signed-in role, followed by "Sair". VENDEDOR sees "Clientes", "Clientes em risco" and "Meus pedidos". GERENTE sees "Painel do comercial", "Clientes em risco", "Clientes" and "Pedidos". FINANCEIRO sees "Fila do financeiro", "Clientes", "Clientes em risco" and "Pedidos". ADMINISTRADOR sees "Usuários". The initial page of each role SHALL retain its current destination.
+The menu SHALL list the entries of the signed-in role, followed by "Sair". VENDEDOR sees "Clientes", "Clientes em risco" and "Meus pedidos". GERENTE sees "Painel do comercial", "Clientes em risco", "Clientes" and "Pedidos". FINANCEIRO sees "Clientes", "Clientes em risco", "Pedidos" and "Painel do comercial" (FRONT-07). ADMINISTRADOR sees "Usuários" and "Sincronização com o ERP". "Fila do financeiro" SHALL stay out of every menu until the finance queue (US-008) is delivered. Until then, opening `/fila` SHALL take a signed-in user to the initial page of their role. The initial page of each role SHALL retain its current destination. A page opened from another entry's list SHALL keep that entry marked when the list sends its address in the navigation state key of its own (`origin`), compared ignoring letter case.
 
 #### Scenario: Each role sees its own menu
 
