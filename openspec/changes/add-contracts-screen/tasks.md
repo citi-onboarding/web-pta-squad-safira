@@ -23,8 +23,8 @@
 
 ## 5. Consolidation
 
-- [ ] 5.1 Add `e2e/contracts.spec.ts` with axe at desktop and 390 px, in both themes.
-- [ ] 5.2 Update the status chip table of `DESIGN.md`.
-- [ ] 5.3 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, `openspec validate --strict`, skills), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, one at a time, and record the results.
-- [ ] 5.4 Write `docs/changes/add-contracts-screen.md` from the template and evaluate the ADR.
-- [ ] 5.5 Review the local changes with `/citi-code-review` and `/code-review` and fix the findings with tests.
+- [x] 5.1 Add `e2e/contracts.spec.ts` with axe at desktop and 390 px, in both themes. 9 passed; `sign-in.spec.ts` also gets the new manager menu.
+- [x] 5.2 Update the status chip table of `DESIGN.md`.
+- [x] 5.3 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, `openspec validate --strict`, skills), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, one at a time, and record the results. Results in `docs/changes/add-contracts-screen.md`; the only failures are the known timing tests of `customer-pages.test.tsx` and `order-editor.test.tsx`.
+- [x] 5.4 Write `docs/changes/add-contracts-screen.md` from the template and evaluate the ADR. ADR-003 records the API data moved to `src/shared/lib`.
+- [x] 5.5 Review the local changes with `/citi-code-review` and `/code-review` and fix the findings with tests. Fixed: the client search states and the focus were untested; a notice deadline before the year 1 and a 400 on `avisoPrevioDias`; the date keyboard; a non-ISO initial date; a client not found; a blank excerpt. Kept: `avisoTratadoEm` stays `null` until E03 changes the contract.

@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                     | Title                                                                          | Status      | Related ADRs |
 | ----------------------------- | ------------------------------------------------------------------------------ | ----------- | ------------ |
+| add-contracts-screen          | Contracts list and review form (FRONT-09)                                      | in-progress | ADR-003      |
 | add-sales-dashboard-screen    | Sales dashboard screen (FRONT-07)                                              | in-progress | —            |
 | adjust-order-screen           | New order screen adjustments (FRONT-04)                                        | in-progress | ADR-002      |
 | add-all-orders-for-managers   | Orders for sales managers and finance (FRONT-17)                               | in-progress | —            |
