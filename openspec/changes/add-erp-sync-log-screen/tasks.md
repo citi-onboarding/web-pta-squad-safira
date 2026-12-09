@@ -59,3 +59,4 @@
   - `parsePage` caps at `MAX_PAGE` (10000); `sync-page.tsx` shows the loading state for an empty placeholder; `SyncRunList` focuses "Página X de Y."; `resultado` is `z.string()` and `StatusChip` falls back to the informative chip; the server text sits in a `min-w-0 break-words` span. The same narrow command with `src/shared/lib` passed 164 tests in 20 files; `pnpm exec tsc --noEmit` passed.
 - [x] 8.4 Refactor: `lastPage()` moves to `paginate.ts`; the row key is the row position alone.
   - `pnpm exec vitest run src/shared src/features/erp-sync src/app/routes/sync-page.test.tsx src/app/routes/my-orders-page.test.tsx` passed 274 tests in 37 files; `pnpm exec tsc --noEmit` and `pnpm lint` passed.
+- [x] 8.5 Run the gates one at a time and record them in `docs/changes/add-erp-sync-log-screen.md`.
