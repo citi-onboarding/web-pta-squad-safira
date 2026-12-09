@@ -7,7 +7,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAuthApiClient } from "@/features/auth/api/auth-api-client";
 import { AuthApiClientProvider } from "@/features/auth/components/auth-api-client-provider";
@@ -17,9 +17,13 @@ import {
   contactProblem,
   currentContact,
   highRisk,
+  mediumRisk,
   riskList,
 } from "@/features/churn-risk/__tests__/churn-risk-test-data";
-import type { ChurnRiskList } from "@/features/churn-risk/types/churn-risk";
+import type {
+  ChurnRiskList,
+  ChurnRiskListItem,
+} from "@/features/churn-risk/types/churn-risk";
 import {
   customerOrderPage,
   customerProfile,
@@ -273,7 +277,7 @@ describe("churn risk page: the list", () => {
     expect(headers()).toEqual([
       "Cliente",
       "Vendedor",
-      "Risco",
+      "Faixa",
       "Motivo principal",
       "Última compra",
       "Faturamento 12 meses",
@@ -913,6 +917,45 @@ describe("churn risk page: recording the contact", () => {
     },
   );
 
+  it("closes the dialog and explains a refusal before the list read again answers", async () => {
+    let release = () => undefined as void;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    answerList(async () => {
+      if (asked.length > 1) {
+        await released;
+      }
+      return riskList();
+    });
+    answerContact(() =>
+      HttpResponse.json(contactProblem("CONTATO_JA_REGISTRADO"), {
+        status: 409,
+      }),
+    );
+    renderAt("/clientes-em-risco");
+    const user = userEvent.setup();
+
+    try {
+      const dialog = await openDialog(user);
+      await fillContact(user, dialog);
+      await user.click(
+        dialog.getByRole("button", { name: "Registrar contato" }),
+      );
+
+      const notice = await screen.findByText(
+        "O contato deste cliente já foi registrado.",
+      );
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(notice.closest("[tabindex]")).toHaveFocus();
+      });
+      expect(asked.length).toBe(2);
+    } finally {
+      release();
+    }
+  });
+
   it("keeps the dialog open with what was typed on a server failure", async () => {
     answerList();
     answerContact(() => HttpResponse.json({ title: "Error" }, { status: 500 }));
@@ -1069,16 +1112,23 @@ describe("contact in the client profile", () => {
 
   let profileReads = 0;
 
+  // `reread` is the risk of the profile from its second read on, as after
+  // a new calculation.
   function serveProfile(
     risco: CustomerChurnRisk | null = PROFILE_RISK,
     segmento = "Construtora",
+    reread: CustomerChurnRisk | null = risco,
   ) {
     profileReads = 0;
     server.use(
       http.get(`${API}/clientes/:id`, () => {
         profileReads += 1;
         return HttpResponse.json(
-          customerProfile({ id: CLIENTE_ALTO_ID, risco, segmento }),
+          customerProfile({
+            id: CLIENTE_ALTO_ID,
+            risco: profileReads === 1 ? risco : reread,
+            segmento,
+          }),
         );
       }),
       http.get(`${API}/pedidos`, () =>
@@ -1193,18 +1243,29 @@ describe("contact in the client profile", () => {
     ).toBeVisible();
   });
 
+  const OUTDATED = () =>
+    HttpResponse.json(contactProblem("RISCO_DESATUALIZADO"), { status: 409 });
+  const NOT_FOUND = () =>
+    HttpResponse.json({ title: "Not Found" }, { status: 404 });
+
   it.each([
+    ["RISCO_DESATUALIZADO", OUTDATED, PROFILE_RISK, "Risco alto"],
+    ["404", NOT_FOUND, PROFILE_RISK, "Risco alto"],
     [
-      "RISCO_DESATUALIZADO",
-      () =>
-        HttpResponse.json(contactProblem("RISCO_DESATUALIZADO"), {
-          status: 409,
-        }),
+      "RISCO_DESATUALIZADO, read again with a low band,",
+      OUTDATED,
+      { ...PROFILE_RISK, faixa: "BAIXO", motivoPrincipal: "Voltou a comprar." },
+      "Risco baixo",
     ],
-    ["404", () => HttpResponse.json({ title: "Not Found" }, { status: 404 })],
-  ])(
-    "explains %s even when the client leaves the list, and reads the profile again",
-    async (_code, answer) => {
+    [
+      "404, read again without a risk,",
+      NOT_FOUND,
+      null,
+      "O risco de deixar de comprar aparece aqui quando estiver calculado.",
+    ],
+  ] as const)(
+    "explains %s even when the client leaves the list, reads the profile again and keeps the focus",
+    async (_code, answer, reread, shown) => {
       let first = true;
       answerList(() => {
         const list = first ? riskList() : riskList([]);
@@ -1212,24 +1273,23 @@ describe("contact in the client profile", () => {
         return list;
       });
       answerContact(answer);
-      serveProfile();
+      serveProfile(PROFILE_RISK, "Construtora", reread);
       renderAt(`/clientes/${CLIENTE_ALTO_ID}`);
 
-      const card = await findRiskCard();
-      await recordFromProfile(card);
+      await recordFromProfile(await findRiskCard());
 
-      expect(
-        await card.findByText("O risco foi recalculado. Atualize a lista."),
-      ).toBeVisible();
-      await waitFor(() => {
-        expect(asked.length).toBe(2);
-      });
       await waitFor(() => {
         expect(profileReads).toBe(2);
       });
-      expect(
-        card.getByText("O risco foi recalculado. Atualize a lista."),
-      ).toBeVisible();
+      const card = await findRiskCard();
+      expect(await card.findByText(shown)).toBeVisible();
+      const notice = card.getByText(
+        "O risco foi recalculado. Atualize a lista.",
+      );
+      expect(notice).toBeVisible();
+      await waitFor(() => {
+        expect(notice.closest("[tabindex]")).toHaveFocus();
+      });
     },
   );
 
@@ -1348,5 +1408,255 @@ describe("contact in the client profile", () => {
     } finally {
       onlineManager.setOnline(true);
     }
+  });
+});
+
+// A list of `count` high-risk clients, "Cliente 01" to "Cliente NN", in the
+// order the API sends them.
+function manyRisks(count: number): ChurnRiskListItem[] {
+  return Array.from({ length: count }, (_, index) => {
+    const number = String(index + 1).padStart(2, "0");
+    const id = String(index + 1).padStart(12, "0");
+    return highRisk({
+      riscoId: `019a0000-0000-7000-8000-${id}`,
+      cliente: {
+        id: `019a0000-0000-7000-9000-${id}`,
+        codigoErp: `C${number}`,
+        razaoSocial: `Cliente ${number}`,
+        segmento: "Construtora",
+      },
+    });
+  });
+}
+
+async function clientNames() {
+  return (await findRows()).map(
+    (row) => within(row).getAllByRole("link")[0].textContent,
+  );
+}
+
+function lateOnlyBox() {
+  return screen.getByRole("checkbox", { name: "Só com contato atrasado" });
+}
+
+describe("churn risk page: only the late contacts", () => {
+  const LATE_AND_ON_TIME = () =>
+    riskList([
+      mediumRisk(),
+      highRisk({ contatoAtrasado: true }),
+      highRisk({
+        riscoId: "019a0000-0000-7000-8000-000000000199",
+        cliente: {
+          id: "019a0000-0000-7000-8000-000000000099",
+          codigoErp: "C9099",
+          razaoSocial: "Iluminação Exemplo Ltda",
+          segmento: "Construtora",
+        },
+      }),
+    ]);
+
+  it("lists only the late clients, in the address and without asking the API again", async () => {
+    answerList(LATE_AND_ON_TIME);
+    const router = renderAt("/clientes-em-risco");
+    await findTable();
+
+    expect(lateOnlyBox()).not.toBeChecked();
+    await userEvent.setup().click(lateOnlyBox());
+
+    expect(address(router)).toBe("/clientes-em-risco?atrasado=1");
+    await waitFor(async () => {
+      expect(await clientNames()).toEqual(["Construtora Exemplo Ltda"]);
+    });
+    expect(screen.getByText("1 cliente")).toBeVisible();
+    expect(asked).toEqual([{}]);
+  });
+
+  it("restores the late filter from the address and never sends it", async () => {
+    answerList(LATE_AND_ON_TIME);
+    renderAt("/clientes-em-risco?atrasado=1&segmento=Construtora", "VENDEDOR");
+
+    expect(await clientNames()).toEqual(["Construtora Exemplo Ltda"]);
+    expect(lateOnlyBox()).toBeChecked();
+    expect(asked).toEqual([{ segmento: "Construtora" }]);
+  });
+
+  it("says when no client is late, and keeps the filters", async () => {
+    answerList(() => riskList([highRisk(), mediumRisk()]));
+    renderAt("/clientes-em-risco?atrasado=1");
+
+    expect(
+      await screen.findByText("Nenhum cliente em risco com esses filtros."),
+    ).toBeVisible();
+    expect(lateOnlyBox()).toBeChecked();
+    expect(segmentSelect()).toBeVisible();
+  });
+
+  it("shows every client again when it is turned off", async () => {
+    answerList(LATE_AND_ON_TIME);
+    const router = renderAt("/clientes-em-risco?atrasado=1");
+    await findTable();
+
+    await userEvent.setup().click(lateOnlyBox());
+
+    expect(address(router)).toBe("/clientes-em-risco");
+    await waitFor(async () => {
+      expect(await clientNames()).toHaveLength(3);
+    });
+    expect(asked).toEqual([{}]);
+  });
+});
+
+describe("churn risk page: pages of 25", () => {
+  it("shows the first 25 clients and the total", async () => {
+    answerList(() => riskList(manyRisks(26)));
+    renderAt("/clientes-em-risco");
+
+    const names = await clientNames();
+    expect(names).toHaveLength(25);
+    expect(names[0]).toBe("Cliente 01");
+    expect(names[24]).toBe("Cliente 25");
+    expect(screen.getByText("26 clientes")).toBeVisible();
+    expect(
+      within(screen.getByRole("navigation", { name: "Paginação" })).getByRole(
+        "link",
+        { name: "Página 2" },
+      ),
+    ).toHaveAttribute("href", "/clientes-em-risco?pagina=2");
+  });
+
+  it("shows the second page from the address without asking the API again", async () => {
+    answerList(() => riskList(manyRisks(26)));
+    const router = renderAt("/clientes-em-risco");
+    await findTable();
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("link", { name: "Página 2" }));
+
+    expect(address(router)).toBe("/clientes-em-risco?pagina=2");
+    await waitFor(async () => {
+      expect(await clientNames()).toEqual(["Cliente 26"]);
+    });
+    expect(screen.getByText("26 clientes")).toBeVisible();
+    expect(asked).toEqual([{}]);
+  });
+
+  it("moves a page out of range to the last page", async () => {
+    answerList(() => riskList(manyRisks(26)));
+    const router = renderAt("/clientes-em-risco?pagina=9");
+
+    await waitFor(async () => {
+      expect(await clientNames()).toEqual(["Cliente 26"]);
+    });
+    await waitFor(() => {
+      expect(address(router)).toBe("/clientes-em-risco?pagina=2");
+    });
+  });
+
+  it("goes back to page 1 when the segment changes", async () => {
+    answerList(() => riskList(manyRisks(26)));
+    const router = renderAt("/clientes-em-risco?pagina=2");
+    await findTable();
+
+    await userEvent.setup().selectOptions(segmentSelect(), "Construtora");
+
+    expect(address(router)).toBe("/clientes-em-risco?segmento=Construtora");
+    await waitFor(async () => {
+      expect((await clientNames())[0]).toBe("Cliente 01");
+    });
+  });
+
+  it("goes back to page 1 when the late filter changes, and counts the filtered clients", async () => {
+    answerList(() =>
+      riskList(
+        manyRisks(30).map((item, index) => ({
+          ...item,
+          contatoAtrasado: index % 2 === 0,
+        })),
+      ),
+    );
+    const router = renderAt("/clientes-em-risco?pagina=2");
+    await findTable();
+
+    await userEvent.setup().click(lateOnlyBox());
+
+    expect(address(router)).toBe("/clientes-em-risco?atrasado=1");
+    await waitFor(() => {
+      expect(screen.getByText("15 clientes")).toBeVisible();
+    });
+    expect((await clientNames())[0]).toBe("Cliente 01");
+    expect(
+      screen.queryByRole("navigation", { name: "Paginação" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("goes back to page 1 when the salesperson changes", async () => {
+    answerList(() => riskList(manyRisks(26)));
+    const router = renderAt("/clientes-em-risco?pagina=2");
+    await findTable();
+
+    await userEvent.setup().selectOptions(sellerSelect(), "Patrícia");
+
+    expect(address(router)).toBe(
+      "/clientes-em-risco?vendedor=Patr%C3%ADcia+Lins",
+    );
+  });
+});
+
+describe("churn risk page: stale calculation warning", () => {
+  const STALE = "O cálculo desta semana não rodou. Mostrando o de 07/12/2026.";
+
+  // Only the date is faked: MSW and the user events keep their timers.
+  function today(iso: string) {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(iso));
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("warns when the calculation is 8 days old", async () => {
+    today("2026-12-15T12:00:00-03:00");
+    answerList();
+    renderAt("/clientes-em-risco");
+
+    expect(await screen.findByText(STALE)).toBeVisible();
+  });
+
+  it("warns from the start of the eighth day in Recife", async () => {
+    today("2026-12-15T00:00:00-03:00");
+    answerList();
+    renderAt("/clientes-em-risco");
+
+    expect(await screen.findByText(STALE)).toBeVisible();
+  });
+
+  it.each([
+    ["exactly 7 days old", "2026-12-14T12:00:00-03:00"],
+    ["7 days old in Recife and 8 in UTC", "2026-12-14T23:30:00-03:00"],
+    ["from this week", "2026-12-09T12:00:00-03:00"],
+  ])("does not warn when the calculation is %s", async (_case, now) => {
+    today(now);
+    answerList();
+    renderAt("/clientes-em-risco");
+
+    await findTable();
+    expect(
+      screen.queryByText(/O cálculo desta semana não rodou/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not warn before the first calculation", async () => {
+    today("2026-12-30T12:00:00-03:00");
+    answerList(() => riskList([], { calculadoEm: null }));
+    renderAt("/clientes-em-risco");
+
+    expect(
+      await screen.findByText("O risco ainda não foi calculado."),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(/O cálculo desta semana não rodou/),
+    ).not.toBeInTheDocument();
   });
 });

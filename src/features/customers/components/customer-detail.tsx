@@ -76,6 +76,8 @@ const overdueColumns = [
 ];
 
 // RN-20, US-004: the latest churn risk, any band, with its reason and date.
+// One card for both cases, so the contact slot keeps its place (and the
+// focus inside it) when the profile is read again with or without a risk.
 function ChurnRiskCard({
   risco,
   contact,
@@ -85,41 +87,40 @@ function ChurnRiskCard({
 }) {
   const titleId = useId();
 
-  if (!risco) {
-    return (
-      <Card aria-labelledby={titleId}>
-        <CardHeader>
-          <CardTitle id={titleId}>Risco de deixar de comprar</CardTitle>
-        </CardHeader>
-        <CardContent>
+  return (
+    <Card aria-labelledby={titleId}>
+      <CardHeader
+        className={
+          risco ? "flex-row flex-wrap items-center gap-x-3 gap-y-2" : undefined
+        }
+      >
+        <CardTitle id={titleId}>Risco de deixar de comprar</CardTitle>
+        {risco ? <RiskChip value={risco.faixa} /> : null}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {risco ? (
+          <dl className="flex flex-col gap-1">
+            <dt className="text-body font-semibold text-foreground">
+              Motivo principal
+            </dt>
+            <dd className="text-body text-foreground">
+              {risco.motivoPrincipal}
+            </dd>
+          </dl>
+        ) : (
           <p className="text-body text-muted">
             O risco de deixar de comprar aparece aqui quando estiver calculado.
           </p>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  return (
-    <Card aria-labelledby={titleId}>
-      <CardHeader className="flex-row flex-wrap items-center gap-x-3 gap-y-2">
-        <CardTitle id={titleId}>Risco de deixar de comprar</CardTitle>
-        <RiskChip value={risco.faixa} />
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <dl className="flex flex-col gap-1">
-          <dt className="text-body font-semibold text-foreground">
-            Motivo principal
-          </dt>
-          <dd className="text-body text-foreground">{risco.motivoPrincipal}</dd>
-        </dl>
+        )}
         {contact}
       </CardContent>
-      <CardFooter className="border-t pt-4">
-        <p className="text-body text-muted tabular-nums">
-          {`Calculado em ${formatDateTime(apiTimestamp(risco.calculadoEm))}`}
-        </p>
-      </CardFooter>
+      {risco ? (
+        <CardFooter className="border-t pt-4">
+          <p className="text-body text-muted tabular-nums">
+            {`Calculado em ${formatDateTime(apiTimestamp(risco.calculadoEm))}`}
+          </p>
+        </CardFooter>
+      ) : null}
     </Card>
   );
 }

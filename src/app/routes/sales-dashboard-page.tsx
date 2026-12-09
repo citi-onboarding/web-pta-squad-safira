@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
 import { useSession } from "@/features/auth/queries/session-query";
-import { CHURN_RISK_PATH } from "@/features/churn-risk/lib/churn-risk-address";
+import { CHURN_RISK_PATH } from "@/shared/lib/app-paths";
 import { ContractNotices } from "@/features/dashboard/components/contract-notices";
 import { OverduePanel } from "@/features/dashboard/components/overdue-panel";
 import {

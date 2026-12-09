@@ -4,7 +4,7 @@ import { useLocation, useParams } from "react-router-dom";
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
 import { useSession } from "@/features/auth/queries/session-query";
 import { ProfileContact } from "@/features/churn-risk/components/profile-contact";
-import { CHURN_RISK_PATH } from "@/features/churn-risk/lib/churn-risk-address";
+import { CHURN_RISK_PATH } from "@/shared/lib/app-paths";
 import { CustomerDetail } from "@/features/customers/components/customer-detail";
 import { CustomerOrders } from "@/features/customers/components/customer-orders";
 import { customerListAddress } from "@/features/customers/lib/customer-list-address";
@@ -97,21 +97,23 @@ export function CustomerPage() {
       backTo={back.to}
       backLabel={back.label}
       riskContact={
-        customer.data.risco && customer.data.risco.faixa !== "BAIXO" ? (
-          <ProfileContact
-            client={client}
-            customerId={customer.data.id}
-            scope={
-              role === "GERENTE" || role === "FINANCEIRO" ? "all" : "assigned"
-            }
-            canRecord={role === "GERENTE" || role === "VENDEDOR"}
-            onRiskChanged={() => {
-              void queryClient.invalidateQueries({
-                queryKey: customerQuery.queryKey,
-              });
-            }}
-          />
-        ) : undefined
+        <ProfileContact
+          client={client}
+          customerId={customer.data.id}
+          scope={
+            role === "GERENTE" || role === "FINANCEIRO" ? "all" : "assigned"
+          }
+          listed={
+            customer.data.risco !== null &&
+            customer.data.risco.faixa !== "BAIXO"
+          }
+          canRecord={role === "GERENTE" || role === "VENDEDOR"}
+          onRiskChanged={() => {
+            void queryClient.invalidateQueries({
+              queryKey: customerQuery.queryKey,
+            });
+          }}
+        />
       }
       orders={
         <CustomerOrders

@@ -72,4 +72,56 @@ describe("useRecordChurnRiskContact", () => {
     });
     unsubscribe();
   });
+
+  it("lets a list still on its first read finish loading after a contact", async () => {
+    server.use(
+      http.get(`${API_URL}/clientes-em-risco`, async ({ request }) => {
+        if (new URL(request.url).searchParams.has("segmento")) {
+          // The list of another filter, still on its first read.
+          await delay(50);
+        }
+        return HttpResponse.json(riskList([highRisk()]));
+      }),
+      http.post(`${API_URL}/clientes-em-risco/:riscoId/contato`, () =>
+        HttpResponse.json(highRisk({ contato: currentContact() })),
+      ),
+    );
+    const client = createTestClient();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const all = churnRiskListQueryOptions(client, {}, "all");
+    const bySegment = churnRiskListQueryOptions(
+      client,
+      { segmento: "Construtora" },
+      "all",
+    );
+    await queryClient.fetchQuery(all);
+    const unsubscribeAll = new QueryObserver(queryClient, all).subscribe(
+      () => undefined,
+    );
+    const unsubscribeSegment = new QueryObserver(
+      queryClient,
+      bySegment,
+    ).subscribe(() => undefined);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useRecordChurnRiskContact(client), {
+      wrapper,
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        riscoId: RISCO_ALTO_ID,
+        input: { resultado: "VAI_VOLTAR_A_COMPRAR", proximaAcao: "Ligar." },
+      });
+    });
+
+    await waitFor(() => {
+      expect(queryClient.getQueryData(bySegment.queryKey)).toBeDefined();
+    });
+    unsubscribeAll();
+    unsubscribeSegment();
+  });
 });

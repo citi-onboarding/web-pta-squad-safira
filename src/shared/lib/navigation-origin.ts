@@ -11,13 +11,16 @@ export function originState(address: string): Record<string, string> {
   return { [ORIGIN_KEY]: address };
 }
 
-// The address a page was opened from, when the state has one.
+// The address a page was opened from, when the state has one. It must be a
+// path of this portal: "//host" is an address of another site.
 export function fromOfState(state: unknown): string | undefined {
   if (typeof state !== "object" || state === null || !(ORIGIN_KEY in state)) {
     return undefined;
   }
   const origin: unknown = (state as Record<string, unknown>)[ORIGIN_KEY];
-  return typeof origin === "string" && origin.startsWith("/")
+  return typeof origin === "string" &&
+    origin.startsWith("/") &&
+    !origin.startsWith("//")
     ? origin
     : undefined;
 }

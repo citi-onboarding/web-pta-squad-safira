@@ -396,6 +396,63 @@ describe("recording the contact from the salesperson's block", () => {
   );
 });
 
+describe("refused contact of the last high-risk client", () => {
+  it("keeps the block with the message when the list read again has no high-risk client", async () => {
+    let first = true;
+    answerList(() => {
+      const list = first ? riskList() : riskList([mediumRisk()]);
+      first = false;
+      return list;
+    });
+    server.use(
+      http.post(`${API}/clientes-em-risco/:riscoId/contato`, () =>
+        HttpResponse.json(contactProblem("RISCO_DESATUALIZADO"), {
+          status: 409,
+        }),
+      ),
+    );
+    renderAt("/clientes");
+    const user = userEvent.setup();
+
+    const entry = await findEntryOf("Construtora Exemplo Ltda");
+    await user.click(
+      entry.getByRole("button", {
+        name: "Registrar contato com Construtora Exemplo Ltda",
+      }),
+    );
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Registrar contato" }),
+    );
+    await user.selectOptions(
+      dialog.getByRole("combobox", { name: "Resultado" }),
+      "Não atendeu",
+    );
+    await user.type(
+      dialog.getByRole("textbox", { name: "Próxima ação" }),
+      "Ligar amanhã.",
+    );
+    await user.click(dialog.getByRole("button", { name: "Registrar contato" }));
+
+    await waitFor(() => {
+      expect(asked).toHaveLength(2);
+    });
+    const block = await findBlock();
+    const notice = await block.findByText(
+      "O risco foi recalculado. Atualize a lista.",
+    );
+    await waitFor(() => {
+      expect(
+        block.queryByRole("link", { name: "Construtora Exemplo Ltda" }),
+      ).not.toBeInTheDocument();
+    });
+    expect(notice).toBeVisible();
+    expect(notice.closest("[tabindex]")).toHaveFocus();
+    expect(
+      block.queryByText("Nenhum cliente da sua carteira em risco alto."),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("states of the salesperson's block", () => {
   it("shows a loading text while the list loads", async () => {
     server.use(
@@ -412,17 +469,22 @@ describe("states of the salesperson's block", () => {
     );
   });
 
-  it("says so when no client of the portfolio is at high risk", async () => {
+  it("shows no block when no client of the portfolio is at high risk", async () => {
     answerList(() => riskList([mediumRisk()]));
     renderAt("/clientes");
 
-    const block = await findBlock();
+    expect(await screen.findByText(PORTFOLIO_SHOWN)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(asked).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("region", { name: "Clientes em risco" }),
+      ).not.toBeInTheDocument();
+    });
     expect(
-      await block.findByText("Nenhum cliente da sua carteira em risco alto."),
-    ).toBeInTheDocument();
-    expect(
-      block.getByText("Calculado em 07/12/2026 06:00"),
-    ).toBeInTheDocument();
+      screen.queryByText("Nenhum cliente da sua carteira em risco alto."),
+    ).not.toBeInTheDocument();
   });
 
   it("shows no block before the first calculation", async () => {

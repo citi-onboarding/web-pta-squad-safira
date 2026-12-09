@@ -15,10 +15,10 @@ import { LoadingState } from "@/shared/components/ui/loading-state";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { apiTimestamp } from "@/shared/lib/datetime";
 import { FIGURE } from "@/shared/lib/figure";
+import { CHURN_RISK_PATH } from "@/shared/lib/app-paths";
 import { formatDateTime } from "@/shared/lib/format-date-time";
 
-import { CHURN_RISK_PATH } from "../lib/churn-risk-address";
-import { hasCurrentContact } from "../lib/current-contact";
+import { useContactRecording } from "../lib/use-contact-recording";
 import { churnRiskListQueryOptions } from "../queries/churn-risk-query";
 import {
   CHURN_RISK_TITLE,
@@ -26,13 +26,11 @@ import {
   SEE_ALL_AT_RISK,
   SELLER_BLOCK_LIST,
   SELLER_BLOCK_TEXT,
-  SELLER_NOBODY_AT_HIGH_RISK,
   SELLER_RISKS_LOAD_FAILED,
   calculatedAt,
 } from "../types/churn-risk-messages";
-import { RecordContactButton } from "./contact-state";
-import { SellerContact } from "./seller-contact";
-import { useContactRecording } from "./use-contact-recording";
+import { ContactRecording } from "./contact-recording";
+import { ContactState } from "./contact-state";
 
 // E02 (US-028): the high-risk clients of the salesperson's own portfolio, on
 // their initial page. The server keeps the list to the session's portfolio
@@ -44,18 +42,19 @@ export function SellerChurnRiskBlock({ client }: { client: ApiClient }) {
   const list = useQuery(churnRiskListQueryOptions(client, {}, "assigned"));
   const contact = useContactRecording(client);
 
-  // Before the first calculation there is nothing to say here.
-  if (list.data && list.data.calculadoEm === null) {
+  const high = list.data?.itens.filter((item) => item.faixa === "ALTO");
+
+  // Before the first calculation, or without a high-risk client, there is
+  // nothing to say here (PM review of 09/12), unless the block still shows
+  // the message of a contact sent from it.
+  if (high?.length === 0 && contact.notice === null) {
     return null;
   }
 
   let content;
-  if (list.data) {
-    const high = list.data.itens.filter((item) => item.faixa === "ALTO");
+  if (high) {
     content =
-      high.length === 0 ? (
-        <p className="text-body text-muted">{SELLER_NOBODY_AT_HIGH_RISK}</p>
-      ) : (
+      high.length === 0 ? null : (
         <ul aria-label={SELLER_BLOCK_LIST} className="flex flex-col divide-y">
           {high.map((item) => (
             <li
@@ -69,17 +68,13 @@ export function SellerChurnRiskBlock({ client }: { client: ApiClient }) {
                 {item.cliente.razaoSocial}
               </Link>
               <span className="text-body">{item.motivoPrincipal}</span>
-              <span className="text-caption">
-                <SellerContact item={item} />
-              </span>
-              {hasCurrentContact(item) ? null : (
-                <span>
-                  <RecordContactButton
-                    item={item}
-                    onRecordContact={contact.start}
-                  />
-                </span>
-              )}
+              <div className="text-caption">
+                <ContactState
+                  variant="compact"
+                  item={item}
+                  onRecordContact={contact.start}
+                />
+              </div>
             </li>
           ))}
         </ul>
@@ -110,7 +105,7 @@ export function SellerChurnRiskBlock({ client }: { client: ApiClient }) {
         ) : null}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {contact.notice}
+        <ContactRecording recording={contact} />
         {content}
       </CardContent>
       {list.data ? (
@@ -123,7 +118,6 @@ export function SellerChurnRiskBlock({ client }: { client: ApiClient }) {
           </Link>
         </CardFooter>
       ) : null}
-      {contact.dialog}
     </Card>
   );
 }

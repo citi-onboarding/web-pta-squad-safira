@@ -14,6 +14,10 @@ describe("navigation origin", () => {
     ["a text", "x"],
     ["another page's state", { from: "/clientes-em-risco" }],
     ["an address that is not a path", { origin: "https://example.com" }],
+    [
+      "a protocol-relative address of another site",
+      { origin: "//example.com/clientes-em-risco" },
+    ],
     ["a value that is not text", { origin: 3 }],
   ])("finds no origin in %s", (_case, state) => {
     expect(fromOfState(state)).toBeUndefined();

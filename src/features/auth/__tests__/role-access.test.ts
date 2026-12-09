@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
 
+import { CHURN_RISK_PATH } from "@/shared/lib/app-paths";
+
 import { canOpen, initialPathFor, menuByRole } from "../types/role-access";
 
 describe("role access table", () => {
+  it("takes the address of Clientes em risco from the shared paths", () => {
+    expect(CHURN_RISK_PATH).toBe("/clientes-em-risco");
+    for (const role of ["VENDEDOR", "GERENTE", "FINANCEIRO"] as const) {
+      expect(
+        menuByRole[role].find((entry) => entry.label === "Clientes em risco")
+          ?.path,
+      ).toBe(CHURN_RISK_PATH);
+    }
+  });
+
   it.each([
     [
       "VENDEDOR",

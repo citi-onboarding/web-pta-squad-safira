@@ -68,7 +68,8 @@ const onTime = {
   contatoAtrasado: false,
 };
 
-async function simulateApi(page: Page) {
+// `withHighRisk` false answers a calculation with only a medium-band client.
+async function simulateApi(page: Page, withHighRisk = true) {
   let contact: Record<string, string> | null = null;
 
   await page.route(`${API}/**`, async (route: Route) => {
@@ -120,7 +121,16 @@ async function simulateApi(page: Page) {
           calculadoEm: CALCULADO_EM,
           segmentos: ["Construtora", "Instaladora"],
           vendedores: [{ codigoVendedor: "Patrícia Lins", nome: "Patrícia" }],
-          itens: [{ ...high, contato: contact }, onTime],
+          itens: withHighRisk
+            ? [{ ...high, contato: contact }, onTime]
+            : [
+                {
+                  ...onTime,
+                  faixa: "MEDIO",
+                  prazoContato: null,
+                  contatoAtrasado: false,
+                },
+              ],
         },
       });
       return;
@@ -253,3 +263,27 @@ for (const viewport of VIEWPORTS) {
     });
   }
 }
+
+test.describe("salesperson without a high-risk client", () => {
+  test("the initial page shows no block", async ({ page }) => {
+    await simulateApi(page, false);
+    const answered = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/clientes-em-risco",
+    );
+    await page.goto("/clientes");
+    await answered;
+
+    await expect(
+      page
+        .getByRole("link", { name: "Construtora Exemplo Ltda" })
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Clientes em risco" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText("Nenhum cliente da sua carteira em risco alto."),
+    ).toHaveCount(0);
+  });
+});

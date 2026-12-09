@@ -1,5 +1,7 @@
 import { matchPath, matchRoutes } from "react-router-dom";
 
+import { CHURN_RISK_PATH } from "@/shared/lib/app-paths";
+
 import type { Role } from "./session";
 
 export type MenuEntry = {
@@ -13,13 +15,13 @@ export type MenuEntry = {
 export const menuByRole: Record<Role, readonly MenuEntry[]> = {
   VENDEDOR: [
     { path: "/clientes", label: "Clientes" },
-    { path: "/clientes-em-risco", label: "Clientes em risco" },
+    { path: CHURN_RISK_PATH, label: "Clientes em risco" },
     { path: "/pedidos", label: "Meus pedidos" },
   ],
   // Prototype menus and PRD 4.2: manager and finance see every client.
   GERENTE: [
     { path: "/painel", label: "Painel do comercial" },
-    { path: "/clientes-em-risco", label: "Clientes em risco" },
+    { path: CHURN_RISK_PATH, label: "Clientes em risco" },
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Pedidos" },
   ],
@@ -28,7 +30,7 @@ export const menuByRole: Record<Role, readonly MenuEntry[]> = {
   // page of the role.
   FINANCEIRO: [
     { path: "/clientes", label: "Clientes" },
-    { path: "/clientes-em-risco", label: "Clientes em risco" },
+    { path: CHURN_RISK_PATH, label: "Clientes em risco" },
     { path: "/pedidos", label: "Pedidos" },
     { path: "/painel", label: "Painel do comercial" },
   ],

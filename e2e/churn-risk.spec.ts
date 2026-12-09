@@ -308,6 +308,7 @@ test.describe("clients at risk, phone cards", () => {
       .getByRole("listitem")
       .filter({ hasText: "Construtora Exemplo Ltda" });
     for (const text of [
+      "Faixa",
       "Risco alto",
       "Está há 75 dias sem comprar.",
       "23/09/2026",
@@ -370,5 +371,51 @@ test.describe("clients at risk, recording a contact", () => {
     await expect(
       page.getByRole("link", { name: "Elétrica Exemplo Ltda" }),
     ).toBeVisible();
+  });
+});
+
+test.describe("clients at risk, filters in the browser", () => {
+  test("the band column reads Faixa", async ({ page }) => {
+    await simulateApi(page);
+    await page.goto("/clientes-em-risco");
+
+    await expect(
+      page
+        .getByRole("table", { name: "Clientes em risco" })
+        .getByRole("columnheader", { name: "Faixa" }),
+    ).toBeVisible();
+  });
+
+  test("only the late contacts, kept in the address and never sent", async ({
+    page,
+  }) => {
+    const queries: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (request.method() === "GET" && url.pathname === "/clientes-em-risco") {
+        queries.push(url.search);
+      }
+    });
+    await simulateApi(page);
+    await page.goto("/clientes-em-risco");
+    await expect(
+      page.getByRole("link", { name: "Elétrica Exemplo Ltda" }),
+    ).toBeVisible();
+
+    await page
+      .getByRole("checkbox", { name: "Só com contato atrasado" })
+      .check();
+
+    await expect(page).toHaveURL(/atrasado=1/);
+    await expect(
+      page.getByRole("link", { name: "Elétrica Exemplo Ltda" }),
+    ).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("link", { name: "Construtora Exemplo Ltda" })
+        .filter({ visible: true }),
+    ).toBeVisible();
+    expect(queries.every((query) => !query.includes("atrasado"))).toBe(true);
+    await expectNoAccessibilityViolations(page);
   });
 });

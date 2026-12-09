@@ -25,6 +25,7 @@ export const FILTER_BY_SELLER = "Vendedor";
 export const EVERY_SELLER = "Todos os vendedores";
 export const FILTER_BY_SEGMENT = "Segmento";
 export const EVERY_SEGMENT = "Todos os segmentos";
+export const LATE_ONLY = "Só com contato atrasado";
 
 export const NO_PURCHASE = "Sem compras";
 export const NO_DEADLINE = "Sem prazo";
@@ -56,6 +57,11 @@ export const OUTCOME_LABELS: Record<ChurnContactOutcome, string> = {
 export const CONTACT_ALREADY_RECORDED =
   "O contato deste cliente já foi registrado.";
 export const RISK_RECALCULATED = "O risco foi recalculado. Atualize a lista.";
+
+// The weekly calculation did not run (S3T05 card).
+export function staleCalculation(date: string): string {
+  return `O cálculo desta semana não rodou. Mostrando o de ${date}.`;
+}
 
 export function clientCount(count: number): string {
   return count === 1 ? "1 cliente" : `${String(count)} clientes`;
@@ -141,8 +147,6 @@ export function contactNotice(
 export const SELLER_BLOCK_TEXT =
   "Clientes da sua carteira com risco alto de deixar de comprar.";
 export const SELLER_BLOCK_LIST = "Clientes da sua carteira em risco alto";
-export const SELLER_NOBODY_AT_HIGH_RISK =
-  "Nenhum cliente da sua carteira em risco alto.";
 export const SEE_ALL_AT_RISK = "Ver todos os clientes em risco";
 export const SELLER_RISKS_LOAD_FAILED =
   "Não foi possível carregar os clientes em risco.";

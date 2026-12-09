@@ -34,7 +34,9 @@ export function churnRiskListQueryOptions(
 // Records the contact. A recorded contact replaces the item in every list
 // kept in the cache, so another filter does not show it without the
 // contact; reads still on the way are cancelled first, so a late answer from
-// before the contact does not erase it. A refusal reads the lists again.
+// before the contact does not erase it, and a list cancelled on its first
+// read is read again. A refusal reads the lists again without waiting for
+// them, so the dialog closes at once.
 export function useRecordChurnRiskContact(client: ApiClient) {
   const queryClient = useQueryClient();
 
@@ -59,9 +61,14 @@ export function useRecordChurnRiskContact(client: ApiClient) {
               ),
             },
         );
+        void queryClient.refetchQueries({
+          queryKey: LIST_KEY,
+          type: "active",
+          predicate: (query) => query.state.data === undefined,
+        });
         return;
       }
-      await queryClient.invalidateQueries({ queryKey: LIST_KEY });
+      void queryClient.invalidateQueries({ queryKey: LIST_KEY });
     },
   });
 }

@@ -11,8 +11,9 @@ import {
   LOADING_CONTACT,
   TRY_AGAIN,
 } from "../types/churn-risk-messages";
+import { useContactRecording } from "../lib/use-contact-recording";
+import { ContactRecording } from "./contact-recording";
 import { ContactState } from "./contact-state";
-import { useContactRecording } from "./use-contact-recording";
 
 // The list rarely changes within a minute; a profile opened from the page
 // "Clientes em risco", or another profile right after, reuses it.
@@ -22,6 +23,10 @@ type ProfileContactProps = {
   client: ApiClient;
   customerId: string;
   scope: ChurnRiskScope;
+  // The profile's band is high or medium: only then the client may be in
+  // the list. Kept mounted otherwise, so the message of a refusal and its
+  // focus stay after the profile is read again with a low band or no risk.
+  listed: boolean;
   // "Registrar contato", for the sales manager and the salesperson.
   canRecord: boolean;
   // A refused contact may mean a new calculation: the profile reads its
@@ -40,20 +45,24 @@ export function ProfileContact({
   client,
   customerId,
   scope,
+  listed,
   canRecord,
   onRiskChanged,
 }: ProfileContactProps) {
   const list = useQuery({
     ...churnRiskListQueryOptions(client, {}, scope),
     staleTime: PROFILE_STALE_TIME,
+    enabled: listed,
   });
   const contact = useContactRecording(client, { onRefused: onRiskChanged });
-  const item = list.data?.itens.find(
-    (candidate) => candidate.cliente.id === customerId,
-  );
+  const item = listed
+    ? list.data?.itens.find((candidate) => candidate.cliente.id === customerId)
+    : undefined;
 
   let content;
-  if (item) {
+  if (!listed) {
+    content = undefined;
+  } else if (item) {
     content = (
       <ContactState
         item={item}
@@ -81,13 +90,9 @@ export function ProfileContact({
     );
   }
 
-  if (content === undefined && contact.notice === null) {
-    return null;
-  }
-
   return (
-    <div className="flex flex-col gap-2">
-      {contact.notice}
+    <div className="flex flex-col gap-2 empty:hidden">
+      <ContactRecording recording={contact} />
       {content === undefined ? null : (
         <>
           <h3 className="text-body font-semibold text-foreground">
@@ -96,7 +101,6 @@ export function ProfileContact({
           <div className="text-body">{content}</div>
         </>
       )}
-      {contact.dialog}
     </div>
   );
 }

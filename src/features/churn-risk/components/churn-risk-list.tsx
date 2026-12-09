@@ -8,7 +8,6 @@ import { formatDate } from "@/shared/lib/format-date";
 import { formatMoney } from "@/shared/lib/format-money";
 import { originState } from "@/shared/lib/navigation-origin";
 
-import { hasCurrentContact } from "../lib/current-contact";
 import { CHURN_RISK_CAPTION, NO_PURCHASE } from "../types/churn-risk-messages";
 import type { ChurnRiskListItem } from "../types/churn-risk";
 import { ContactState } from "./contact-state";
@@ -61,7 +60,7 @@ export function ChurnRiskList({
       : []),
     {
       key: "faixa",
-      header: "Risco",
+      header: "Faixa",
       cell: (item) => <RiskChip value={item.faixa} />,
     },
     {
@@ -93,14 +92,7 @@ export function ChurnRiskList({
       header: "Contato",
       mobileDividerBefore: true,
       cell: (item) => (
-        <ContactState
-          item={item}
-          onRecordContact={
-            onRecordContact && !hasCurrentContact(item)
-              ? onRecordContact
-              : undefined
-          }
-        />
+        <ContactState item={item} onRecordContact={onRecordContact} />
       ),
     },
   ];
