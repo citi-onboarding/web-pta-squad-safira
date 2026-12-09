@@ -17,6 +17,7 @@ describe("role access table", () => {
         { path: "/painel", label: "Painel do comercial" },
         { path: "/clientes", label: "Clientes" },
         { path: "/pedidos", label: "Pedidos" },
+        { path: "/contratos", label: "Contratos e avisos" },
       ],
     ],
     [
@@ -97,6 +98,10 @@ describe("role access table", () => {
     ["VENDEDOR", "/triagem", true],
     ["GERENTE", "/triagem", true],
     ["FINANCEIRO", "/triagem", false],
+    ["GERENTE", "/contratos", true],
+    ["FINANCEIRO", "/contratos", false],
+    ["VENDEDOR", "/contratos", false],
+    ["ADMINISTRADOR", "/contratos", false],
   ] as const)("answers whether %s may open %s: %s", (role, path, allowed) => {
     expect(canOpen(role, path)).toBe(allowed);
   });

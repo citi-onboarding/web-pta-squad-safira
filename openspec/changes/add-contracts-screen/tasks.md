@@ -6,8 +6,8 @@
 
 ## 2. Red
 
-- [ ] 2.1 Write the tests before any production code: the API and the schemas (list, create, errors), the four statuses with their chips and blocking texts, the server's order, the tags, the filter with counts and the address, pages, states, the legend, the triage action, access by role and the menu, the deadline preview with and without automatic renewal, the lead time (starts at 30, refuses 29, sends 60), the form checks, the body (no `dataLimiteAviso`, optional fields left out, cents), each save error, saving and returning to the list, and discarding with confirmation.
-- [ ] 2.2 Run the new tests and confirm they fail for the expected reason.
+- [x] 2.1 Write the tests before any production code: the API and the schemas (list, create, errors), the four statuses with their chips and blocking texts, the server's order, the tags, the filter with counts and the address, pages, states, the legend, the triage action, access by role and the menu, the deadline preview with and without automatic renewal, the lead time (starts at 30, refuses 29, sends 60), the form checks, the body (no `dataLimiteAviso`, optional fields left out, cents), each save error, saving and returning to the list, and discarding with confirmation.
+- [x] 2.2 Run the new tests and confirm they fail for the expected reason. Result: 7 files fail; the contracts files cannot resolve the modules that do not exist yet, the status chip has no contract status (`CHIPS[status]` is undefined), and the GERENTE menu has no "Contratos e avisos".
 
 ## 3. Green
 

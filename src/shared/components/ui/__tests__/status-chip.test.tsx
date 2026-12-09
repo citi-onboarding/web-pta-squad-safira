@@ -45,6 +45,50 @@ describe("StatusChip", () => {
     expect(errors).toEqual(["ERRO_DE_ENVIO", "RECUSADO"]);
   });
 
+  // FRONT-09: the deadline status of a contract. The contracts screen writes
+  // the text (Avisar carries its date); the code decides the look, always
+  // blue, never the error look.
+  it.each([
+    ["EM_DIA", "Em dia", "outline"],
+    ["AVISAR", "Avisar até 19/12/2026", "tinted"],
+    ["PRAZO_DE_AVISO_VENCIDO", "Prazo de aviso vencido", "filled"],
+    ["VENCIDO", "Vencido", "dashed"],
+  ] as const)(
+    "shows the contract status %s with the %s text and its own look",
+    (status, text, appearance) => {
+      const { container } = render(<StatusChip status={status} label={text} />);
+
+      expect(screen.getByText(text)).toBeVisible();
+      expect(container.firstElementChild).toHaveAttribute(
+        "data-appearance",
+        appearance,
+      );
+      expect(container.querySelector("svg")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+    },
+  );
+
+  it("gives each contract status its own icon", () => {
+    const { container } = render(
+      <>
+        <StatusChip status="EM_DIA" label="Em dia" />
+        <StatusChip status="AVISAR" label="Avisar até 19/12/2026" />
+        <StatusChip
+          status="PRAZO_DE_AVISO_VENCIDO"
+          label="Prazo de aviso vencido"
+        />
+        <StatusChip status="VENCIDO" label="Vencido" />
+      </>,
+    );
+
+    const icons = [...container.querySelectorAll("svg")].map((icon) =>
+      icon.getAttribute("class"),
+    );
+    expect(new Set(icons).size).toBe(4);
+  });
+
   it("draws an active client differently from a sent order", () => {
     render(
       <>
