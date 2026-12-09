@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { ReactNode } from "react";
 
 import { cn } from "@/shared/lib/cn";
@@ -32,6 +33,8 @@ type DataTableProps<Row> = {
   // Extra classes for each row and phone card, such as `relative` for a link
   // whose clickable area covers the whole row.
   rowClassName?: string;
+  // Shown under the row in the table and inside its card on the phone.
+  rowDetail?: (row: Row) => ReactNode;
 };
 
 // A table on larger screens; stacked cards with the same information on the
@@ -43,6 +46,7 @@ export function DataTable<Row>({
   getRowKey,
   mobileAction,
   rowClassName,
+  rowDetail,
 }: DataTableProps<Row>) {
   const action = columns.find((column) => column.key === mobileAction?.key);
   const mobileColumns = columns
@@ -70,21 +74,31 @@ export function DataTable<Row>({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((row, index) => (
-              <TableRow key={getRowKey(row, index)} className={rowClassName}>
-                {columns.map((column) => (
-                  <TableCell
-                    key={column.key}
-                    data-align={column.align ?? "start"}
-                    className={cn(
-                      column.align === "end" && "text-right tabular-nums",
-                    )}
-                  >
-                    {column.cell(row)}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
+            {rows.map((row, index) => {
+              const detail = rowDetail?.(row);
+              return (
+                <Fragment key={getRowKey(row, index)}>
+                  <TableRow className={rowClassName}>
+                    {columns.map((column) => (
+                      <TableCell
+                        key={column.key}
+                        data-align={column.align ?? "start"}
+                        className={cn(
+                          column.align === "end" && "text-right tabular-nums",
+                        )}
+                      >
+                        {column.cell(row)}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                  {detail ? (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={columns.length}>{detail}</TableCell>
+                    </TableRow>
+                  ) : null}
+                </Fragment>
+              );
+            })}
           </TableBody>
         </Table>
       </div>
@@ -135,6 +149,7 @@ export function DataTable<Row>({
                 </div>
               ))}
             </dl>
+            {rowDetail?.(row) ?? null}
           </li>
         ))}
       </ul>

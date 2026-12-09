@@ -5,6 +5,11 @@ export type ServerPage = {
   tamanhoPagina: number;
 };
 
+// The number of the last page; an empty list still has page 1.
+export function lastPage(total: number, tamanhoPagina: number): number {
+  return Math.max(1, Math.ceil(total / tamanhoPagina));
+}
+
 // A page after the last answers with no item and the real total. Returns the
 // last page to show instead (1 when the list is empty), or null when the
 // requested page is fine or not known yet.
@@ -15,6 +20,6 @@ export function pageToMoveTo(
   if (page === undefined || page.itens.length > 0) {
     return null;
   }
-  const lastPage = Math.max(1, Math.ceil(page.total / page.tamanhoPagina));
-  return requested > lastPage ? lastPage : null;
+  const last = lastPage(page.total, page.tamanhoPagina);
+  return requested > last ? last : null;
 }

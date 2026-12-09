@@ -36,7 +36,7 @@ The title, the text, the column names, and the empty message come from the task 
 
 ### Finance initial page
 
-"Fila do financeiro" leaves the FINANCEIRO menu, so "Clientes" becomes the first entry and the initial page. The `/fila` route and its placeholder stay in the router, and `canOpen` denies the address to every role because no menu lists it. When E07 is delivered, it returns the entry to the menu.
+"Fila do financeiro" leaves the FINANCEIRO menu, so "Clientes" becomes the first entry and the initial page. The `/fila` placeholder leaves the router, and `/fila` redirects to `/`, which sends each signed-in user to the initial page of their role. A saved link therefore lands on a useful page instead of an access denial with no way forward (PM review of PR #35). `canOpen` still denies `/fila` to every role because no menu lists it. When E07 is delivered, it brings back the page, the route, and the menu entry.
 
 ### No ADR
 

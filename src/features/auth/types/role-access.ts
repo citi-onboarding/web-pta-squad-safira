@@ -24,6 +24,7 @@ export const menuByRole: Record<Role, readonly MenuEntry[]> = {
   FINANCEIRO: [
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Pedidos" },
+    { path: "/painel", label: "Painel do comercial" },
   ],
   ADMINISTRADOR: [
     { path: "/usuarios", label: "Usuários" },
