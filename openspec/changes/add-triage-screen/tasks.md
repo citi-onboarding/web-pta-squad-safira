@@ -44,6 +44,6 @@
 ## 5. Consolidation
 
 - [x] 5.1 Add `e2e/triage.spec.ts` with axe at desktop and 390 px, in both themes, and the Patrícia flow. Result: 10 passed, with axe on the upload page and the order result, and the flows of an order without CNPJ and of a PDF of four pages. `DESIGN.md` records the four item chips.
-- [ ] 5.2 Review the local changes with `/citi-code-review` and `/code-review` and fix the findings with tests.
-- [ ] 5.3 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, one at a time, and record the results.
-- [ ] 5.4 Write `docs/changes/add-triage-screen.md` from the template and evaluate the ADR.
+- [x] 5.2 Review the local changes with `/citi-code-review` and `/code-review` and fix the findings with tests. `/code-review` raised 9 findings; 8 were fixed with tests (Red dac4587, Green 67f5ecf), and the `ARQUIVO_NAO_GUARDADO` text became a PM question. `/citi-code-review` approved the change and asked for two improvements: ADR-003 now lists the product catalog, and the change summary was written.
+- [x] 5.3 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, one at a time, and record the results. Results are in `docs/changes/add-triage-screen.md`. `pnpm test:e2e` passed 145 of 145. The only failures were the known timing tests of `customer-pages.test.tsx`, a file this change does not touch.
+- [x] 5.4 Write `docs/changes/add-triage-screen.md` from the template and evaluate the ADR. ADR-003 was extended with the product catalog; no new ADR.
