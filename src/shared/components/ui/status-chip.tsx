@@ -2,6 +2,7 @@ import {
   Check,
   CircleMinus,
   Clock,
+  Info,
   Lock,
   PencilLine,
   TriangleAlert,
@@ -25,6 +26,10 @@ export type OrderStatus =
   | "RECUSADO";
 
 export type ChipStatus = ClientStatus | OrderStatus;
+
+// The result of an ERP synchronization cycle (FRONT-11). The server writes
+// its text, so the chip takes it as `label`.
+export type SyncResultStatus = "SUCESSO" | "PARCIAL" | "FALHA" | "EM_ANDAMENTO";
 
 type Appearance = "outline" | "filled" | "tinted" | "dashed" | "error";
 
@@ -79,6 +84,23 @@ const CHIPS: Record<
   RECUSADO: { text: STATUS_LABELS.RECUSADO, icon: X, appearance: "error" },
 };
 
+// Positive, attention, error, and informative, like the order statuses with
+// the same meaning. The only list of result codes in the portal.
+const SYNC_RESULT_CHIPS: Record<
+  SyncResultStatus,
+  { icon: LucideIcon; appearance: Appearance }
+> = {
+  SUCESSO: { icon: Check, appearance: "filled" },
+  PARCIAL: { icon: TriangleAlert, appearance: "tinted" },
+  FALHA: { icon: X, appearance: "error" },
+  EM_ANDAMENTO: { icon: Clock, appearance: "outline" },
+};
+
+const UNKNOWN_SYNC_RESULT_CHIP: { icon: LucideIcon; appearance: Appearance } = {
+  icon: Info,
+  appearance: "outline",
+};
+
 const APPEARANCE_CLASSES: Record<Appearance, string> = {
   outline: "border-foreground text-foreground",
   filled: "border-foreground bg-foreground text-background",
@@ -87,25 +109,42 @@ const APPEARANCE_CLASSES: Record<Appearance, string> = {
   error: "border-danger bg-danger-surface text-danger",
 };
 
-type StatusChipProps = {
-  status: ChipStatus;
+type StatusChipProps = (
+  | { status: ChipStatus; label?: undefined }
+  // A sync result code; one the portal does not know shows as informative.
+  | { status: string; label: string }
+) & {
   className?: string;
 };
 
-export function StatusChip({ status, className }: StatusChipProps) {
-  const { text, icon: Icon, appearance } = CHIPS[status];
+// A portal status names itself; a sync result shows the server's text.
+function chipFor(props: StatusChipProps) {
+  if (props.label === undefined) {
+    return CHIPS[props.status];
+  }
+  const chip = Object.hasOwn(SYNC_RESULT_CHIPS, props.status)
+    ? SYNC_RESULT_CHIPS[props.status as SyncResultStatus]
+    : UNKNOWN_SYNC_RESULT_CHIP;
+  return { ...chip, text: props.label };
+}
+
+export function StatusChip(props: StatusChipProps) {
+  const { text, icon: Icon, appearance } = chipFor(props);
+  // A server text can be long, so it wraps instead of overflowing.
+  const wraps = props.label !== undefined;
 
   return (
     <span
       data-appearance={appearance}
       className={cn(
-        "inline-flex h-6 items-center gap-1 rounded-tile border px-2 text-caption font-semibold whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-tile border px-2 text-caption font-semibold",
+        wraps ? "min-h-6 py-0.5" : "h-6 whitespace-nowrap",
         APPEARANCE_CLASSES[appearance],
-        className,
+        props.className,
       )}
     >
       <Icon aria-hidden="true" className="size-3.5 shrink-0" />
-      {text}
+      {wraps ? <span className="min-w-0 break-words">{text}</span> : text}
     </span>
   );
 }

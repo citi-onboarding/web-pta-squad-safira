@@ -21,13 +21,7 @@ import logo from "@/shared/assets/brand/logo-horizontal.svg";
 import { SelectField } from "@/shared/components/ui/select-field";
 import { ThemeSwitch } from "@/shared/components/ui/theme-switch";
 import { cn } from "@/shared/lib/cn";
-
-const ROLE_LABELS: Record<Role, string> = {
-  VENDEDOR: "Vendedor",
-  GERENTE: "Gerente comercial",
-  FINANCEIRO: "Financeiro",
-  ADMINISTRADOR: "Administrador (TI)",
-};
+import { ROLE_LABELS } from "@/shared/lib/roles";
 
 function entryOfOrigin(role: Role, state: unknown) {
   if (

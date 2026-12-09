@@ -111,7 +111,7 @@ describe("sign-in and redirection", () => {
   it.each([
     ["patricia@distrilux.test", "Clientes"],
     ["fernanda@distrilux.test", "Painel do comercial"],
-    ["sergio@distrilux.test", "Fila do financeiro"],
+    ["sergio@distrilux.test", "Clientes"],
     ["lucas@distrilux.test", "Usuários"],
   ])("sends %s to the initial page %s", async (email, page) => {
     renderApp(["/entrar"]);
@@ -171,6 +171,27 @@ describe("access by role", () => {
     ).not.toBeInTheDocument();
   });
 
+  // The finance queue returns with US-008 (E07); until then a saved link
+  // takes the user to the initial page of their role.
+  it.each([
+    ["sergio@distrilux.test", "/clientes", "Clientes"],
+    ["lucas@distrilux.test", "/usuarios", "Usuários"],
+  ])(
+    "takes %s from /fila to the initial page %s",
+    async (email, path, heading) => {
+      signInAs(email);
+      const { router } = renderApp(["/fila"]);
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: heading }),
+      ).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(path);
+      expect(
+        screen.queryByText("Você não tem acesso a esta página"),
+      ).not.toBeInTheDocument();
+    },
+  );
+
   it.each(["/clientes/", "/Clientes"])(
     "shows the page at %s, as the router matches it",
     async (path) => {
@@ -202,10 +223,14 @@ describe("menu by role", () => {
     ],
     [
       "sergio@distrilux.test",
-      "/fila",
-      ["Fila do financeiro", "Clientes", "Clientes em risco", "Pedidos"],
+      "/clientes",
+      ["Clientes", "Clientes em risco", "Pedidos", "Painel do comercial"],
     ],
-    ["lucas@distrilux.test", "/usuarios", ["Usuários"]],
+    [
+      "lucas@distrilux.test",
+      "/usuarios",
+      ["Usuários", "Sincronização com o ERP"],
+    ],
   ])("shows %s only the entries of their role", async (email, path, items) => {
     signInAs(email);
     renderApp([path]);
@@ -311,7 +336,7 @@ describe("root address", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Fila do financeiro",
+        name: "Clientes",
       }),
     ).toBeInTheDocument();
   });

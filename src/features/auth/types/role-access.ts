@@ -23,14 +23,19 @@ export const menuByRole: Record<Role, readonly MenuEntry[]> = {
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Pedidos" },
   ],
+  // "Fila do financeiro" (/fila) returns with US-008 (docs/extra.md, E07);
+  // until then no menu lists it, and the router sends /fila to the initial
+  // page of the role.
   FINANCEIRO: [
-    { path: "/fila", label: "Fila do financeiro" },
     { path: "/clientes", label: "Clientes" },
     { path: "/clientes-em-risco", label: "Clientes em risco" },
     { path: "/pedidos", label: "Pedidos" },
+    { path: "/painel", label: "Painel do comercial" },
   ],
-  // Provisional: the squad manager has not confirmed the administrator's initial page.
-  ADMINISTRADOR: [{ path: "/usuarios", label: "Usuários" }],
+  ADMINISTRADOR: [
+    { path: "/usuarios", label: "Usuários" },
+    { path: "/sync", label: "Sincronização com o ERP" },
+  ],
 };
 
 const extraPathsByRole: Partial<Record<Role, readonly string[]>> = {

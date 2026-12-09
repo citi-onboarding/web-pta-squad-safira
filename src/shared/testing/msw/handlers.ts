@@ -15,6 +15,14 @@ export const handlers: HttpHandler[] = [
   http.get("*/sync/status", () =>
     HttpResponse.json({ ultimaSincronizacaoOk: null, ultimoResultado: null }),
   ),
+  // GET /sync/registros (BACK-04): no cycle recorded yet.
+  http.get("*/sync/registros", () =>
+    HttpResponse.json({ itens: [], total: 0, pagina: 1, tamanhoPagina: 20 }),
+  ),
+  // GET /users (BACK-01) and GET /users/vendedores-erp (BACK-14, PR #57):
+  // no user and no ERP salesperson, until a test gives the ones it needs.
+  http.get("*/users", () => HttpResponse.json([])),
+  http.get("*/users/vendedores-erp", () => HttpResponse.json([])),
   // GET /clientes (BACK-05): an empty portfolio.
   http.get("*/clientes", () =>
     HttpResponse.json({ itens: [], total: 0, pagina: 1, tamanhoPagina: 60 }),
@@ -45,4 +53,33 @@ export const handlers: HttpHandler[] = [
   // POST /pedidos/:id/enviar (BACK-08): not found, until a test gives the
   // answer it needs.
   http.post("*/pedidos/:id/enviar", () => notFound()),
+  // GET /painel/semana, /painel/clientes-em-atraso (BACK-09, S3T02) and
+  // GET /contratos (S3T01): a week without sales, no overdue client, no
+  // contract.
+  http.get("*/painel/semana", () =>
+    HttpResponse.json({
+      semana: { inicio: "2026-12-07", fim: "2026-12-13" },
+      vendasCentavos: 0,
+      semanaAnterior: {
+        inicio: "2026-11-30",
+        fim: "2026-12-06",
+        vendasCentavos: 0,
+      },
+      variacaoPercentual: null,
+      porVendedor: [],
+      porUf: [],
+      clientesEmAtraso: { quantidade: 0, vencidoCentavos: 0 },
+      clientesEmRisco: { alto: 0, medio: 0, calculadoEm: null },
+      ultimaSincronizacao: { titulosEm: null },
+    }),
+  ),
+  http.get("*/painel/clientes-em-atraso", () =>
+    HttpResponse.json({ itens: [] }),
+  ),
+  http.get("*/contratos", () =>
+    HttpResponse.json({
+      contratos: [],
+      resumo: { emDia: 0, avisar: 0, prazoDeAvisoVencido: 0, vencido: 0 },
+    }),
+  ),
 ];
