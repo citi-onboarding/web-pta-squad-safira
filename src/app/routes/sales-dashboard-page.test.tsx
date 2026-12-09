@@ -17,10 +17,10 @@ import {
   weeklySummary,
 } from "@/features/dashboard/__tests__/dashboard-test-data";
 import type {
-  ContractList,
   OverdueClientList,
   WeeklySummary,
 } from "@/features/dashboard/types/dashboard";
+import type { ContractList } from "@/shared/lib/contract-list";
 import { env } from "@/shared/lib/env/env";
 import { server } from "@/shared/testing/msw/server";
 

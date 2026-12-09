@@ -19,9 +19,12 @@ export const menuByRole: Record<Role, readonly MenuEntry[]> = {
     { path: "/pedidos", label: "Meus pedidos" },
   ],
   // Prototype menus and PRD 4.2: manager and finance see every client.
+  // The prototype's order: "Clientes em risco" (S3T05) and "Contratos e
+  // avisos" (FRONT-09) right after "Painel do comercial".
   GERENTE: [
     { path: "/painel", label: "Painel do comercial" },
     { path: CHURN_RISK_PATH, label: "Clientes em risco" },
+    { path: "/contratos", label: "Contratos e avisos" },
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Pedidos" },
   ],

@@ -1,8 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { contractListQueryOptions } from "@/shared/lib/contract-list";
 
-import { getContracts } from "../api/get-contracts";
 import { getOverdueClients } from "../api/get-overdue-clients";
 import { getOverdueReceivables } from "../api/get-overdue-receivables";
 import { getWeeklySummary } from "../api/get-weekly-summary";
@@ -42,8 +42,9 @@ export function contractNoticesQueryOptions(
   enabled: boolean,
 ) {
   return queryOptions({
-    queryKey: ["dashboard", "contracts"] as const,
-    queryFn: () => getContracts(client),
+    // The contracts page's list and key (ADR-003), so saving a contract
+    // also refreshes the notices.
+    ...contractListQueryOptions(client),
     select: (list) =>
       list.contratos.filter(
         (contract) =>

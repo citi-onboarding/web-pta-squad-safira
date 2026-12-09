@@ -6,10 +6,10 @@ import { ApiContractError } from "@/shared/lib/api/errors";
 import { env } from "@/shared/lib/env/env";
 import { server } from "@/shared/testing/msw/server";
 
-import { getContracts } from "../api/get-contracts";
 import { getOverdueClients } from "../api/get-overdue-clients";
 import { getOverdueReceivables } from "../api/get-overdue-receivables";
 import { getWeeklySummary } from "../api/get-weekly-summary";
+import { contractNoticesQueryOptions } from "../queries/dashboard-query";
 import {
   DELTA_ID,
   contractList,
@@ -89,11 +89,27 @@ describe("getOverdueClients", () => {
   });
 });
 
-describe("getContracts", () => {
-  it("reads every contract without filters", async () => {
-    answer("contratos", contractList());
+describe("contractNoticesQueryOptions", () => {
+  // Saving a contract reads the list again, so the notices follow it.
+  it("reads the contracts under the key of the contracts list", () => {
+    expect(contractNoticesQueryOptions(client(), true).queryKey).toEqual([
+      "contracts",
+      "list",
+    ]);
+  });
 
-    await expect(getContracts(client())).resolves.toEqual(contractList());
+  it("keeps only the contracts that need notice", async () => {
+    answer("contratos", contractList());
+    const options = contractNoticesQueryOptions(client(), true);
+
+    const list = await options.queryFn!({} as never);
+    expect(
+      options.select!(list).every(
+        (item) =>
+          item.situacao === "AVISAR" ||
+          item.situacao === "PRAZO_DE_AVISO_VENCIDO",
+      ),
+    ).toBe(true);
     expect(asked).toEqual([{}]);
   });
 });

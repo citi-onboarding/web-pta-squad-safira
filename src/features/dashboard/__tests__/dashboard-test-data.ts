@@ -1,6 +1,9 @@
 import type {
   ContractList,
   ContractListItem,
+} from "@/shared/lib/contract-list";
+
+import type {
   OverdueClient,
   OverdueClientList,
   WeeklySummary,
@@ -116,6 +119,7 @@ export function contract(
     inicio: "2025-12-01",
     fim: "2027-01-31",
     avisoPrevioDias: 60,
+    antecedenciaAvisoDias: 30,
     renovacaoAutomatica: true,
     temAditivo: false,
     dataLimiteAviso: "2026-12-02",

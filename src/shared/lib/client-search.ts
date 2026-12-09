@@ -1,12 +1,18 @@
 import Fuse from "fuse.js";
 
-import type { CustomerListItem } from "../types/customer";
+// What the search reads of a client: the portfolio of GET /clientes, or any
+// list with the same three fields.
+export type SearchableClient = {
+  razaoSocial: string;
+  codigoErp: string;
+  cnpj: string;
+};
 
 // Company name order, like the API: Portuguese rules, accents and letter case
 // ignored, the code breaking ties between equal names.
 const collator = new Intl.Collator("pt-BR", { sensitivity: "base" });
 
-function byName(a: CustomerListItem, b: CustomerListItem) {
+function byName(a: SearchableClient, b: SearchableClient) {
   return (
     collator.compare(a.razaoSocial, b.razaoSocial) ||
     a.codigoErp.localeCompare(b.codigoErp)
@@ -38,9 +44,9 @@ function normalize(text: string) {
     .replace(SOCIEDADE_ANONIMA, "sa");
 }
 
-export function createCustomerSearch(
-  customers: readonly CustomerListItem[],
-): (term: string) => CustomerListItem[] {
+export function createClientSearch<T extends SearchableClient>(
+  customers: readonly T[],
+): (term: string) => T[] {
   const inNameOrder = [...customers].sort(byName);
   const normalizedName = new Map(
     inNameOrder.map((customer) => [customer, normalize(customer.razaoSocial)]),
