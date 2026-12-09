@@ -155,7 +155,9 @@ async function renderOffline(path: string) {
   answerSession();
 }
 
-// Fills the dialog "Registrar contato".
+// Fills the dialog "Registrar contato". The next action is pasted: typing
+// it key by key is slow under coverage, and how it is typed does not matter
+// here.
 async function fillContact(
   user: ReturnType<typeof userEvent.setup>,
   dialog: ReturnType<typeof within>,
@@ -166,10 +168,8 @@ async function fillContact(
     dialog.getByRole("combobox", { name: "Resultado" }),
     resultado,
   );
-  await user.type(
-    dialog.getByRole("textbox", { name: "Próxima ação" }),
-    proximaAcao,
-  );
+  await user.click(dialog.getByRole("textbox", { name: "Próxima ação" }));
+  await user.paste(proximaAcao);
 }
 
 function sellerSelect() {
