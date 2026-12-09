@@ -21,7 +21,6 @@ import {
   RESULT_FAILED,
   RESULT_LOADING,
   RESULT_NOT_FOUND,
-  TYPE_NAMES,
   UNREAD_TEXT,
   UNREAD_TITLE,
 } from "../types/triage-messages";
@@ -33,6 +32,7 @@ import { DiscardTriageAction } from "./discard-triage-action";
 import { DocumentPreview } from "./document-preview";
 import { Notes } from "./notes";
 import { OrderDraftItems } from "./order-draft-items";
+import { ResultHeader } from "./result-header";
 
 type TriageResultProps = {
   client: ApiClient;
@@ -107,19 +107,7 @@ function ResultView({ client, result, role, onOrderOpened }: ResultViewProps) {
       />
 
       <div className="flex min-w-0 flex-col gap-6">
-        <div className="flex flex-col gap-1">
-          <p className="text-caption break-words text-muted">
-            {result.arquivo}
-          </p>
-          {result.tipo === null ? null : (
-            <>
-              <p className="text-title-3 font-semibold">
-                {`O agente classificou como ${TYPE_NAMES[result.tipo]}`}
-              </p>
-              <p className="text-body">{result.motivo}</p>
-            </>
-          )}
-        </div>
+        <ResultHeader result={result} />
 
         {result.situacao === "DESCARTADO" ? (
           <Banner tone="info">{DISCARDED}</Banner>
