@@ -199,7 +199,11 @@ test("finance starts at Clientes and does not see the finance queue", async ({
 
   await expect(page).toHaveURL("/clientes");
   const menu = page.getByRole("navigation", { name: "Menu" });
-  await expect(menu.getByRole("link")).toHaveText(["Clientes", "Pedidos"]);
+  await expect(menu.getByRole("link")).toHaveText([
+    "Clientes",
+    "Pedidos",
+    "Painel do comercial",
+  ]);
 
   // A saved link to the finance queue lands on the initial page (E07).
   await page.goto("/fila");
