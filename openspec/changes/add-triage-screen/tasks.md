@@ -39,11 +39,11 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Improve names and structure without changing behavior; keep the tests green.
+- [x] 4.1 Improve names and structure without changing behavior; keep the tests green. Done: the inactive product label uses an explicit rule instead of a property check, with a page test for it. The triage tests pass 124 of 124; typecheck and lint are clean.
 
 ## 5. Consolidation
 
-- [ ] 5.1 Add `e2e/triage.spec.ts` with axe at desktop and 390 px, in both themes, and the Patrícia flow.
+- [x] 5.1 Add `e2e/triage.spec.ts` with axe at desktop and 390 px, in both themes, and the Patrícia flow. Result: 10 passed, with axe on the upload page and the order result, and the flows of an order without CNPJ and of a PDF of four pages. `DESIGN.md` records the four item chips.
 - [ ] 5.2 Review the local changes with `/citi-code-review` and `/code-review` and fix the findings with tests.
 - [ ] 5.3 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, one at a time, and record the results.
 - [ ] 5.4 Write `docs/changes/add-triage-screen.md` from the template and evaluate the ADR.

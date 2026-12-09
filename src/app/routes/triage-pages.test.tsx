@@ -10,6 +10,7 @@ import { AuthApiClientProvider } from "@/features/auth/components/auth-api-clien
 import {
   JACANA,
   JACANA_FILHO,
+  ITEMS_OF_EACH_STATUS,
   ORDER_ID,
   TRIAGE_ID,
   chosenClient,
@@ -836,6 +837,33 @@ describe("order items read", () => {
     ).toBeVisible();
     expect(
       screen.getByText("Itens lidos · 4 itens · 2 para revisar"),
+    ).toBeVisible();
+  });
+
+  it("marks an unmatched item whose product is inactive", async () => {
+    serveTriage(
+      orderResult({
+        pedido: triageOrder({
+          itens: [
+            {
+              ...ITEMS_OF_EACH_STATUS[3],
+              produto: {
+                id: "70000000-0000-4000-8000-000000000009",
+                codigoErp: "P9099",
+                descricao: "Luminária antiga",
+                unidade: "UN",
+                ativo: false,
+                precoTabelaCentavos: 5_000,
+              },
+            },
+          ],
+        }),
+      }),
+    );
+    renderAt(RESULT_PATH);
+
+    expect(
+      await screen.findByText("P9099 · Luminária antiga (inativo)"),
     ).toBeVisible();
   });
 

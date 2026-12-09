@@ -128,6 +128,9 @@ function ItemRows({ client, item, editable, review, onReview }: ItemRowsProps) {
       ? parseQuantity(review.quantidade)
       : item.quantidade;
   const status = resolved && !removed ? "CONFERIDO" : item.situacao;
+  // An unmatched item may come with an inactive product, until another one
+  // is chosen.
+  const inactive = review?.kind !== "product" && item.produto?.ativo === false;
   const asksSomething = item.situacao !== "CONFERIDO";
 
   return (
@@ -147,7 +150,7 @@ function ItemRows({ client, item, editable, review, onReview }: ItemRowsProps) {
           <span className="flex flex-col items-start gap-1">
             <span className="break-words">
               {product
-                ? `${product.codigoErp} · ${product.descricao}${"ativo" in product && !product.ativo ? " (inativo)" : ""}`
+                ? `${product.codigoErp} · ${product.descricao}${inactive ? " (inativo)" : ""}`
                 : "—"}
             </span>
             {removed ? null : (
