@@ -30,8 +30,7 @@ export const TYPE_NAMES = {
 export const AGENT_NOTE =
   "O agente só consulta: buscar cliente, consultar crédito e títulos, buscar produto e consultar contratos. Ele não grava, não envia e não aprova nada. Cada triagem fica registrada com estes passos.";
 
-export const FILE_NOT_KEPT =
-  "O arquivo não foi guardado porque passou de 5 MB.";
+export const FILE_NOT_KEPT = "O arquivo não foi guardado.";
 export const FILE_FAILED = "Não foi possível mostrar o documento.";
 
 export const UNREAD_TITLE = "Não foi possível ler este arquivo.";

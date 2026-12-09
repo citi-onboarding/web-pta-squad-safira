@@ -145,7 +145,7 @@ The new shared code follows ADR-003. The API client change is additive, keeps ev
 2. **Discarded or confirmed triage opened by its address:** the result for reading only, with "Este documento foi descartado." or "Este documento já virou um pedido." and the link to the orders.
 3. **Upload errors:** 503 `IA_INDISPONIVEL` and 422 `CLIENTE_NAO_ENCONTRADO`, with the texts in the spec.
 4. **Observations without a text in the task:** they show the model's text, for reading only.
-5. **"O arquivo não foi guardado porque passou de 5 MB.":** the server also answers `ARQUIVO_NAO_GUARDADO` for content that is not a PDF. Since the portal refuses files above 5 MB before sending, that reason will rarely be the true one. Should the text be "O arquivo não foi guardado." instead? The task's text is kept until the PM answers (code review).
+5. **`ARQUIVO_NAO_GUARDADO`:** the server also answers it for content that is not a PDF, and the portal refuses files above 5 MB before sending, so the text names no reason: "O arquivo não foi guardado." (PM decision on the PR, 09/12).
 
 ## Files compared with the task
 

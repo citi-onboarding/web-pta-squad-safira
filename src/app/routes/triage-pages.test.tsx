@@ -370,9 +370,7 @@ describe("triage result", () => {
     renderAt(RESULT_PATH);
 
     expect(
-      await screen.findByText(
-        "O arquivo não foi guardado porque passou de 5 MB.",
-      ),
+      await screen.findByText("O arquivo não foi guardado."),
     ).toBeVisible();
   });
 

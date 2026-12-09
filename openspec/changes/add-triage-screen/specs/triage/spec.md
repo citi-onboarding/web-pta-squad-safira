@@ -66,7 +66,7 @@ A refused upload SHALL show its message and keep the chosen file:
 
 **Document.** The page SHALL show the document beside the result, with "Abrir o PDF". On a 390 px screen the document SHALL come above the result, without horizontal scrolling. The document SHALL be read with the session and shown from a local copy, released when the page closes.
 
-- When the server answers `ARQUIVO_NAO_GUARDADO`, the document area SHALL read "O arquivo não foi guardado porque passou de 5 MB.".
+- When the server answers `ARQUIVO_NAO_GUARDADO`, the document area SHALL read "O arquivo não foi guardado.".
 - When the document cannot be read for another reason, it SHALL read "Não foi possível mostrar o documento.".
 
 **Classification.** A result with a type SHALL read "O agente classificou como {Pedido de compra | Contrato de fornecimento | Outro documento}" and the reason given by the agent.
@@ -97,7 +97,7 @@ A refused upload SHALL show its message and keep the chosen file:
 #### Scenario: File not kept
 
 - **WHEN** the server answers 404 `ARQUIVO_NAO_GUARDADO` for the file
-- **THEN** the document area reads "O arquivo não foi guardado porque passou de 5 MB."
+- **THEN** the document area reads "O arquivo não foi guardado."
 
 #### Scenario: Result not found
 
