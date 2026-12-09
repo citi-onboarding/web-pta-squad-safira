@@ -18,6 +18,7 @@ Describe compatibility concerns, migrations, environment variables, or rollback 
 
 ## Checklist
 
+- [ ] `/citi-understanding-check` ran for this task before the pull request went up.
 - [ ] The change follows the app → features → shared dependency direction.
 - [ ] New API data is validated at runtime.
 - [ ] Query keys include every input that changes the response.
