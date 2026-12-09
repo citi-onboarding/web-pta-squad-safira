@@ -20,6 +20,10 @@ See `proposal.md` for the motivation. The `erp-sync` feature already reads `GET 
 
 `StatusChip` gains the four result codes `SUCESSO`, `PARCIAL`, `FALHA`, and `EM_ANDAMENTO`. For these codes the chip requires the text as a property, because the server writes it (`resultadoTexto`). The look comes from the code: `SUCESSO` filled with a check (positive, like "Enviado ao ERP"), `PARCIAL` tinted with a warning triangle (attention, like "Bloqueado por crédito"), `FALHA` the error look with an X (the only red), and `EM_ANDAMENTO` outlined with a clock (informative, like "Aguardando financeiro"). A server text can be long ("Limite de uso atingido (429) · aguardou 60 s e continuou"), so the chip with a server text may wrap instead of overflowing at 390 px.
 
+The list of result codes lives only in `StatusChip` (`SYNC_RESULT_CHIPS`). The schema reads `resultado` as any text, so a code the backend adds later does not fail the whole page: the chip shows it with the informative look (PM review of PR #35, second round). The text sits in its own `span` with `min-w-0 break-words`, so a long word cannot push the chip out of the card.
+
+The contract has no cycle id, so the row key is the row position alone (`String(index)`), without data that would look like an identity. Asking the backend for an `id` is left to a later task.
+
 Alternative rejected: a separate chip inside `erp-sync`. `DESIGN.md` routes every status through `StatusChip`, and a feature-only chip could not be reused by another screen.
 
 ### Data access
@@ -28,7 +32,11 @@ Alternative rejected: a separate chip inside `erp-sync`. `DESIGN.md` routes ever
 
 ### Page in the address
 
-`/sync?pagina=N`, read with the shared `parsePage`. Page 1 has no parameter. When the server answers a page past the last with no cycle, the page replaces the address with the last page. That rule was copied in `/pedidos`; the Refactor moved it to `src/shared/lib/past-last-page.ts`, which both lists use, as the task asks for what the lists share.
+`/sync?pagina=N`, read with the shared `parsePage`. Page 1 has no parameter. When the server answers a page past the last with no cycle, the page replaces the address with the last page. That rule was copied in `/pedidos`; the Refactor moved it to `src/shared/lib/past-last-page.ts`, which both lists use, as the task asks for what the lists share. `lastPage()` lives in `paginate.ts`, with the other page arithmetic, and `past-last-page.ts` imports it from there.
+
+`parsePage` reads a page above 10000 as 10000, the largest page the backend accepts on its other lists. Without the limit, `?pagina=99999999999999999999` reached the server as a number it refuses with 400, and "Tentar de novo" could never succeed. Page 10000 answers with no cycle and the real total, so the usual move to the last page follows. `/pedidos` and the client lists share the same reading.
+
+While the page past the last one is still on the screen as placeholder data, the page shows the loading state, so the empty message never shows by mistake. After a page change the focus goes to a hidden "Página X de Y." at the top of the list, as in the order list; otherwise the focus fell on `body` when "Próxima" turned into plain text on the last page.
 
 ### Interface texts
 

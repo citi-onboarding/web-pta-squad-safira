@@ -71,6 +71,17 @@ describe("getSyncRuns", () => {
     ).rejects.toBeInstanceOf(ApiContractError);
   });
 
+  it("accepts a result code the portal does not know yet", async () => {
+    const page = syncRunPage([
+      syncRun({ resultado: "CANCELADA", resultadoTexto: "Cancelada" }),
+    ]);
+    answerWith(page);
+
+    await expect(
+      getSyncRuns(createApiClient({ baseUrl: API_URL }), 1),
+    ).resolves.toEqual(page);
+  });
+
   it("keys the query by page", () => {
     const options = syncRunsQueryOptions(
       createApiClient({ baseUrl: API_URL }),
@@ -125,6 +136,21 @@ describe("SyncRunList", () => {
         .getByText("Falha corrigida")
         .closest("[data-appearance]"),
     ).toHaveAttribute("data-appearance", "filled");
+  });
+
+  it("lists a cycle with an unknown result code in the informative chip", () => {
+    renderList(
+      syncRunPage([
+        ...runsOfEachResult,
+        syncRun({ resultado: "CANCELADA", resultadoTexto: "Cancelada" }),
+      ]),
+    );
+
+    const table = within(screen.getByRole("table"));
+    expect(table.getAllByRole("row")).toHaveLength(6);
+    expect(
+      table.getByText("Cancelada").closest("[data-appearance]"),
+    ).toHaveAttribute("data-appearance", "outline");
   });
 
   it("shows each cycle as a card with the four labels on the phone", () => {

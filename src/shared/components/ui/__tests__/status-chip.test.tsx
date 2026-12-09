@@ -95,6 +95,27 @@ describe("StatusChip", () => {
     expect(container.firstElementChild).not.toHaveClass("whitespace-nowrap");
   });
 
+  it("breaks a long server word inside the chip", () => {
+    render(<StatusChip status="FALHA" label="Tempo_esgotado_ao_ler_titulos" />);
+
+    expect(screen.getByText("Tempo_esgotado_ao_ler_titulos")).toHaveClass(
+      "min-w-0",
+      "break-words",
+    );
+  });
+
+  it("shows a result code it does not know with the informative look", () => {
+    const { container } = render(
+      <StatusChip status="CANCELADA" label="Cancelada pelo ERP" />,
+    );
+
+    expect(screen.getByText("Cancelada pelo ERP")).toBeVisible();
+    expect(container.firstElementChild).toHaveAttribute(
+      "data-appearance",
+      "outline",
+    );
+  });
+
   it("draws an active client differently from a sent order", () => {
     render(
       <>

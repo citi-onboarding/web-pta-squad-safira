@@ -32,6 +32,10 @@ export function SyncPage() {
     runs.isPlaceholderData ? undefined : runs.data,
     pagina,
   );
+  // An empty page kept on the screen while the right page loads is not an
+  // empty log.
+  const emptyPlaceholder =
+    runs.isPlaceholderData && runs.data.itens.length === 0;
   useEffect(() => {
     if (moveTo !== null) {
       void navigate(syncLogAddress(moveTo), { replace: true });
@@ -53,7 +57,7 @@ export function SyncPage() {
             onRetry={() => void runs.refetch()}
           />
         )
-      ) : moveTo !== null ? (
+      ) : moveTo !== null || emptyPlaceholder ? (
         <LoadingState label={LOADING_SYNC_RUNS} />
       ) : (
         <SyncRunList page={runs.data} hrefForPage={syncLogAddress} />

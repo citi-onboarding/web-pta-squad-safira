@@ -2,6 +2,7 @@ import {
   Check,
   CircleMinus,
   Clock,
+  Info,
   Lock,
   PencilLine,
   TriangleAlert,
@@ -84,7 +85,7 @@ const CHIPS: Record<
 };
 
 // Positive, attention, error, and informative, like the order statuses with
-// the same meaning.
+// the same meaning. The only list of result codes in the portal.
 const SYNC_RESULT_CHIPS: Record<
   SyncResultStatus,
   { icon: LucideIcon; appearance: Appearance }
@@ -93,6 +94,11 @@ const SYNC_RESULT_CHIPS: Record<
   PARCIAL: { icon: TriangleAlert, appearance: "tinted" },
   FALHA: { icon: X, appearance: "error" },
   EM_ANDAMENTO: { icon: Clock, appearance: "outline" },
+};
+
+const UNKNOWN_SYNC_RESULT_CHIP: { icon: LucideIcon; appearance: Appearance } = {
+  icon: Info,
+  appearance: "outline",
 };
 
 const APPEARANCE_CLASSES: Record<Appearance, string> = {
@@ -105,7 +111,8 @@ const APPEARANCE_CLASSES: Record<Appearance, string> = {
 
 type StatusChipProps = (
   | { status: ChipStatus; label?: undefined }
-  | { status: SyncResultStatus; label: string }
+  // A sync result code; one the portal does not know shows as informative.
+  | { status: string; label: string }
 ) & {
   className?: string;
 };
@@ -115,7 +122,10 @@ function chipFor(props: StatusChipProps) {
   if (props.label === undefined) {
     return CHIPS[props.status];
   }
-  return { ...SYNC_RESULT_CHIPS[props.status], text: props.label };
+  const chip = Object.hasOwn(SYNC_RESULT_CHIPS, props.status)
+    ? SYNC_RESULT_CHIPS[props.status as SyncResultStatus]
+    : UNKNOWN_SYNC_RESULT_CHIP;
+  return { ...chip, text: props.label };
 }
 
 export function StatusChip(props: StatusChipProps) {
@@ -134,7 +144,7 @@ export function StatusChip(props: StatusChipProps) {
       )}
     >
       <Icon aria-hidden="true" className="size-3.5 shrink-0" />
-      {text}
+      {wraps ? <span className="min-w-0 break-words">{text}</span> : text}
     </span>
   );
 }

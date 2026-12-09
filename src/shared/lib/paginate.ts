@@ -1,4 +1,7 @@
-import { lastPage } from "./past-last-page";
+// The number of the last page; an empty list still has page 1.
+export function lastPage(total: number, tamanhoPagina: number): number {
+  return Math.max(1, Math.ceil(total / tamanhoPagina));
+}
 
 export type Paged<Item> = {
   items: Item[];
@@ -25,11 +28,16 @@ export function paginate<Item>(
   return { items: pageItems, page, pageCount, total };
 }
 
+// The largest page the backend accepts on its lists; a larger number is
+// refused with 400, which no retry can fix.
+export const MAX_PAGE = 10000;
+
 // The page number kept in the address (`?pagina=`). Anything other than a
-// plain whole number of 1 or more reads as the first page.
+// plain whole number of 1 or more reads as the first page, and a number above
+// MAX_PAGE reads as MAX_PAGE.
 export function parsePage(value: string | null): number {
   if (value === null || !/^\d+$/.test(value)) {
     return 1;
   }
-  return Math.max(1, Number(value));
+  return Math.min(MAX_PAGE, Math.max(1, Number(value)));
 }

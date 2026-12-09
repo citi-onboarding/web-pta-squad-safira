@@ -6,7 +6,10 @@ import { z } from "zod";
 export const syncRunSchema = z.object({
   iniciouEm: z.iso.datetime({ offset: true }),
   tipo: z.string(),
-  resultado: z.enum(["EM_ANDAMENTO", "SUCESSO", "PARCIAL", "FALHA"]),
+  // The contract lists EM_ANDAMENTO, SUCESSO, PARCIAL, and FALHA. The look of
+  // each code lives only in StatusChip; a code added later still shows, in
+  // the informative chip, instead of failing the page.
+  resultado: z.string(),
   resultadoTexto: z.string(),
   detalhe: z.string(),
 });

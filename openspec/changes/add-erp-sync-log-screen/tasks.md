@@ -49,3 +49,13 @@
 - [x] 7.5 Refactor: use `lastPage()` in `pageToMoveTo`, `sync-run-list.tsx`, `order-list.tsx`, and `paginate.ts`.
   - `pnpm exec vitest run src/shared/lib src/features/erp-sync src/features/orders/__tests__ src/app/routes/sync-page.test.tsx src/app/routes/my-orders-page.test.tsx src/app/auth-routes.test.tsx` passed 381 of 382; the timing-sensitive `order-editor` test "refuses a 51st line" failed under load and passed alone (48 tests).
 - [x] 7.6 Local code review: after the merge of #37 the FINANCEIRO menu also lists "Painel do comercial". The `auth` and `customers` deltas and `e2e/sync.spec.ts` now say so; the e2e test "finance starts at Clientes and does not see the finance queue" failed at the menu check before (`toHaveText(["Clientes", "Pedidos"])` against three links).
+
+## 8. PM review fixes, second round (PR #35)
+
+- [x] 8.1 Update the `erp-sync` delta and the design: loading instead of the empty message while a page past the last moves, focus and "Página X de Y." after a page change, pages above 10000, unknown result codes, and wrapping chip text.
+- [x] 8.2 Red: tests for each scenario in `sync-page.test.tsx`, `sync-runs.test.tsx`, `status-chip.test.tsx`, and `paginate.test.ts`.
+  - `pnpm exec vitest run src/shared/components/ui/__tests__/status-chip.test.tsx src/features/erp-sync src/shared/lib/paginate.test.ts src/app/routes/sync-page.test.tsx`: 8 failed, 87 passed. `parsePage` returned 10001 and 1e20; `/sync?pagina=99999999999999999999` stayed on that address; "Página 3 de 3." did not exist; the schema refused `CANCELADA` and the chip crashed on it; the chip text had no `break-words`. The test of the empty message passed at first because it checked before the page changed; it now waits for the request of page 3 and fails ("Carregando sincronizações…" not found).
+- [x] 8.3 Green: the minimal code for each test.
+  - `parsePage` caps at `MAX_PAGE` (10000); `sync-page.tsx` shows the loading state for an empty placeholder; `SyncRunList` focuses "Página X de Y."; `resultado` is `z.string()` and `StatusChip` falls back to the informative chip; the server text sits in a `min-w-0 break-words` span. The same narrow command with `src/shared/lib` passed 164 tests in 20 files; `pnpm exec tsc --noEmit` passed.
+- [x] 8.4 Refactor: `lastPage()` moves to `paginate.ts`; the row key is the row position alone.
+  - `pnpm exec vitest run src/shared src/features/erp-sync src/app/routes/sync-page.test.tsx src/app/routes/my-orders-page.test.tsx` passed 274 tests in 37 files; `pnpm exec tsc --noEmit` and `pnpm lint` passed.
