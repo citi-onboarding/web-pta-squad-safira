@@ -13,6 +13,7 @@ import { useAuthApiClient } from "@/features/auth/components/auth-api-client-con
 import { useSession } from "@/features/auth/queries/session-query";
 import { useSignOut } from "@/features/auth/queries/sign-out-mutation";
 import { menuByRole, menuEntryFor } from "@/features/auth/types/role-access";
+import type { Role } from "@/features/auth/types/session";
 import { ErpDownBanner } from "@/features/erp-sync/components/erp-down-banner";
 import { ErpSyncIndicator } from "@/features/erp-sync/components/erp-sync-indicator";
 import { syncStatusQueryOptions } from "@/features/erp-sync/queries/sync-status-query";
@@ -20,7 +21,13 @@ import logo from "@/shared/assets/brand/logo-horizontal.svg";
 import { SelectField } from "@/shared/components/ui/select-field";
 import { ThemeSwitch } from "@/shared/components/ui/theme-switch";
 import { cn } from "@/shared/lib/cn";
-import { ROLE_LABELS } from "@/shared/lib/roles";
+
+const ROLE_LABELS: Record<Role, string> = {
+  VENDEDOR: "Vendedor",
+  GERENTE: "Gerente comercial",
+  FINANCEIRO: "Financeiro",
+  ADMINISTRADOR: "Administrador (TI)",
+};
 
 export function AppShell() {
   const navigate = useNavigate();
