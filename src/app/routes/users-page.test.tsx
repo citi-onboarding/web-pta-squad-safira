@@ -271,7 +271,7 @@ describe("users page", () => {
     it("shows 25 users per page with the page in the address", async () => {
       serveUsers();
       const router = renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       expect((await table()).getAllByRole("row")).toHaveLength(26);
       await user.click(
@@ -329,7 +329,7 @@ describe("users page", () => {
       ),
     );
     renderAt("/usuarios");
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
 
     expect(
       await screen.findByText(
@@ -375,7 +375,7 @@ describe("users page", () => {
     it("registers a salesperson linked to an ERP salesperson and reads the list again", async () => {
       serveUsers();
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       const dialog = await openRegistration(user);
       await fillRegistration(user, dialog);
@@ -411,7 +411,7 @@ describe("users page", () => {
     it("registers another administrator without an ERP salesperson", async () => {
       serveUsers();
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       const dialog = await openRegistration(user);
       await fillRegistration(user, dialog, {
@@ -439,7 +439,7 @@ describe("users page", () => {
     it("offers every role", async () => {
       serveUsers();
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       const dialog = await openRegistration(user);
 
@@ -458,7 +458,7 @@ describe("users page", () => {
     it("requires the ERP salesperson for a salesperson", async () => {
       serveUsers();
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       const dialog = await openRegistration(user);
       await fillRegistration(user, dialog);
@@ -474,7 +474,7 @@ describe("users page", () => {
     it("shows linked ERP names as unavailable, with who holds them", async () => {
       serveUsers();
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       const dialog = await openRegistration(user);
       await user.selectOptions(
@@ -506,7 +506,7 @@ describe("users page", () => {
         }),
       );
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       const dialog = await openRegistration(user);
       await user.selectOptions(
@@ -525,7 +525,7 @@ describe("users page", () => {
     it("shows the field rules before sending", async () => {
       serveUsers();
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       const dialog = await openRegistration(user);
       await fillRegistration(user, dialog, {
@@ -555,7 +555,7 @@ describe("users page", () => {
         ),
       );
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       const dialog = await openRegistration(user);
       expect(
@@ -593,7 +593,7 @@ describe("users page", () => {
       async (codigo, message, field) => {
         serveUsers({ refuse: codigo });
         renderAt("/usuarios");
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         const dialog = await openRegistration(user);
         await fillRegistration(user, dialog);
@@ -619,7 +619,7 @@ describe("users page", () => {
     it("shows a general message for an unexpected failure", async () => {
       serveUsers({ refuse: 500 });
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       const dialog = await openRegistration(user);
       await fillRegistration(user, dialog, { papel: "Financeiro" });
@@ -635,7 +635,7 @@ describe("users page", () => {
         salespeople: HttpResponse.json({ status: 500 }, { status: 500 }),
       });
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       const dialog = await openRegistration(user);
       await fillRegistration(user, dialog);
@@ -652,7 +652,7 @@ describe("users page", () => {
         salespeople: HttpResponse.json({ status: 500 }, { status: 500 }),
       });
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       await user.click(
         await (
@@ -680,7 +680,7 @@ describe("users page", () => {
         ),
       );
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       const dialog = await openRegistration(user);
       await fillRegistration(user, dialog);
@@ -711,7 +711,7 @@ describe("users page", () => {
     it("reads the ERP salespeople again after a save", async () => {
       serveUsers();
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       let dialog = await openRegistration(user);
       await fillRegistration(user, dialog);
@@ -733,7 +733,7 @@ describe("users page", () => {
     it("keeps no password in the portal after a registration closes, sent or refused", async () => {
       serveUsers({ refuse: "EMAIL_JA_CADASTRADO" });
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       const dialog = await openRegistration(user);
       await fillRegistration(user, dialog, { papel: "Financeiro" });
@@ -752,7 +752,7 @@ describe("users page", () => {
     it("does not keep the password after the form closes", async () => {
       serveUsers();
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       let dialog = await openRegistration(user);
       await fillRegistration(user, dialog, { papel: "Financeiro" });
@@ -777,7 +777,7 @@ describe("users page", () => {
     it("changes the name and role and clears the ERP link of a non-salesperson", async () => {
       serveUsers();
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       await user.click(
         await (
@@ -822,7 +822,7 @@ describe("users page", () => {
     it("sends only the name, keeping what another administrator changed meanwhile", async () => {
       serveUsers();
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       await user.click(
         await (
@@ -858,7 +858,7 @@ describe("users page", () => {
     it("does not send a cleared ERP link to a user who has none", async () => {
       serveUsers();
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       await user.click(
         await (
@@ -881,7 +881,7 @@ describe("users page", () => {
     it("closes without sending when nothing changed", async () => {
       serveUsers();
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       await user.click(
         await (
@@ -903,7 +903,7 @@ describe("users page", () => {
     it("keeps one reader of the ERP salespeople while the form is open", async () => {
       serveUsers();
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       await user.click(
         await (
@@ -931,7 +931,7 @@ describe("users page", () => {
         }),
       );
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       await user.click(
         await (
@@ -955,7 +955,7 @@ describe("users page", () => {
         ),
       });
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       await user.click(
         await (
@@ -980,7 +980,7 @@ describe("users page", () => {
     it("asks before deactivating and sends only after Desativar", async () => {
       serveUsers();
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       await user.click(
         await (
@@ -1029,7 +1029,7 @@ describe("users page", () => {
     it("shows the last administrator message and keeps the user active", async () => {
       serveUsers({ refuse: "ULTIMO_ADMINISTRADOR" });
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       await user.click(
         await (
@@ -1111,7 +1111,7 @@ describe("users page", () => {
       serveUsers();
       const router = renderAt("/usuarios");
       serveSessionFromUsers();
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       const dialog = await editSelf(user);
       await user.selectOptions(
@@ -1134,7 +1134,7 @@ describe("users page", () => {
       serveUsers();
       renderAt("/usuarios");
       serveSessionFromUsers();
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       const dialog = await editSelf(user);
       await user.selectOptions(
@@ -1173,7 +1173,7 @@ describe("users page", () => {
             : new HttpResponse(null, { status: 204 }),
         ),
       );
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       let dialog = await editSelf(user);
       await user.selectOptions(
@@ -1216,7 +1216,7 @@ describe("users page", () => {
           return new HttpResponse(null, { status: 204 });
         }),
       );
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       let dialog = await editSelf(user);
       await user.selectOptions(
@@ -1243,7 +1243,7 @@ describe("users page", () => {
       serveUsers();
       const router = renderAt("/usuarios");
       serveSessionFromUsers();
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       await user.click(
         await (
@@ -1278,7 +1278,7 @@ describe("users page", () => {
     it("sets a new password, closes, and opens empty again", async () => {
       serveUsers();
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       await user.click(
         await (
@@ -1328,7 +1328,7 @@ describe("users page", () => {
     it("shows its own message when the reset fails", async () => {
       serveUsers({ refuse: 500 });
       renderAt("/usuarios");
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       await user.click(
         await (
