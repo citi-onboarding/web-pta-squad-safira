@@ -19,21 +19,39 @@ See `proposal.md` for the motivation. `/usuarios` is a placeholder inside the ro
 
 ### Contract copied by hand
 
-`types/users.ts` copies `User`, the user list, `ErpSalesperson`, the create, change, and reset bodies, and `UserProblem` (the `codigo` enum) from `openapi.json` of PR #57 of the back end (commit `9a791c6`). Until PR #57 is merged, `GET /users/vendedores-erp` and the codes exist only in MSW. A refused save is an `ApiError` whose body is parsed with the problem schema; a body without a known `codigo` is an unexpected failure.
+`types/users.ts` copies `User`, the user list, `ErpSalesperson`, the create, change, and reset bodies, and `UserProblem` (the `codigo` enum) from `openapi.json` of the back end. PR #57 and #59 are now on `develop` (merge commit `9dc7962`), and the users routes and schemas there match the copy made from commit `9a791c6`; only the `detail` text of `VENDEDOR_DESCONHECIDO` changed, and the portal never reads `detail`. The MSW problems use the status of each code from `USER_PROBLEM_STATUS`: 409 for `EMAIL_JA_CADASTRADO`, `VENDEDOR_JA_LIGADO`, and `ULTIMO_ADMINISTRADOR`, 422 for `VENDEDOR_DESCONHECIDO`, and 400 for `VENDEDOR_SEM_CODIGO`, which the server now also returns for an empty `codigoVendedor`. A refused save is an `ApiError` whose body is parsed with the problem schema; a body without a known `codigo` is an unexpected failure.
 
 ### Queries and mutations
 
-`usersQueryOptions` uses the key `["users", "list"]` and `erpSalespeopleQueryOptions` uses `["users", "erp-salespeople"]`. Neither request has inputs. Every successful create, change, or reset invalidates `["users"]`, which reads both again, because a change of link or situation changes the ERP salespeople list. The ERP salespeople are asked only while a form shows "Vendedor no ERP".
+`usersQueryOptions` uses the key `["users", "list"]` and `erpSalespeopleQueryOptions` uses `["users", "erp-salespeople"]`. Neither request has inputs. Every successful create or change invalidates `["users"]`, which reads both again, because a change of link or situation changes the ERP salespeople list. A password reset changes no list, so it invalidates nothing. The ERP salespeople are asked only while a form shows "Vendedor no ERP".
 
 ### ERP salesperson link follows the role
 
 The form shows "Vendedor no ERP" only for Vendedor, so only a salesperson keeps a link. A registration of another role omits `codigoVendedor`. An edit that saves another role sends `codigoVendedor: null`, which frees the name. This is how the administrator frees the name of an inactive user, as the task asks. An edit that keeps Vendedor sends the chosen name. The user's own current name stays available in its options.
 
+The chosen name is always an option, so the select shows what a save sends. While the ERP names load it reads as the name alone, and "Cadastrar" or "Salvar" is unavailable: the form reads the same query as the field and disables its action while that query has no data and is fetching. A failed load does not disable it, so a send still shows why it cannot go. When the loaded list omits the name, it reads "{name} (não está mais no ERP)" (PM review of PR #36).
+
 Alternative rejected: keep the link of a user who leaves the Vendedor role. The name would stay occupied by someone the form no longer shows as a salesperson, and the administrator could not free it.
+
+### Occupant with the role
+
+An unavailable name reads "{name} (ligado a {user}, {role})", with ", inativo" at the end for an inactive user. `ErpSalesperson.usuario.papel` comes with the contract. A person who leaves the Vendedor role keeps the name until the administrator frees it, so without the role a name held by a manager would look like a mistake (PM review of PR #36).
+
+### One map of role names
+
+The role names live once, in `src/shared/lib/role-labels.ts`, used by the shell header and by the users screen, which may not import each other. The map has the names of the task: "Vendedor", "Gerente comercial", "Financeiro", and "Administrador". The header used to read "Administrador (TI)"; no spec asked for "(TI)", and one name keeps the header and the user list in step.
+
+### Editing one's own account
+
+The form gives the saved user to `onSaved`. `UsersPage`, in `src/app`, knows the session: when the saved user is the signed-in one, it reads the session again (`["auth", "session"]`), so the menu and permissions follow at once. When the saved role is not ADMINISTRADOR it goes to `/`, which sends the person to the initial page of the new role. When the account was deactivated it clears the query client and goes to `/entrar`; the server already refuses that account on the next request. The users feature stays apart from the auth feature, which only `src/app` joins.
 
 ### Unavailable options in the shared select
 
 `SelectOption` gains an optional `disabled`. A native `<option disabled>` keeps the name readable and announced, and the device picker still lists it. This is a small addition to a shared component, covered by its own test.
+
+### Form state outside the queries
+
+`useUserForm` keeps the values, the errors, the confirmation step, and the sends; it lives in `lib/use-user-form.ts`. `queries/` keeps only the query options and the mutations (PM review nitpick).
 
 ### Deactivation confirmation inside the form
 
@@ -53,9 +71,9 @@ The change adds one feature and one optional property to a shared component. It 
 
 ## Risks / Trade-offs
 
-- [PR #57 changes the contract before it is merged] → The schemas name their source commit; the MSW handlers and tests follow the same shapes, so a change fails the contract tests.
+- [The back-end contract changes again] → The schemas name their source commit; the MSW handlers and tests follow the same shapes, so a change fails the contract tests.
 - [An edit to another role clears a link that someone wanted to keep] → The form shows the field only for Vendedor; the decision is recorded here and in the pull request for the PM.
-- [The list grows past one page in the browser] → About ten accounts are expected; `GET /users` has no pages.
+- [The list grows past one page in the browser] → About ten accounts are expected; `GET /users` has no pages. A page past the last moves the address to the last page, with the rule of `/sync` and `/pedidos` (`lastPage` in `src/shared/lib/past-last-page.ts`).
 - [The first pull request of S3T08 changes `role-access.ts` and `router.tsx`] → This branch is stacked on it and is updated with `develop` after it is merged.
 
 ## Migration Plan

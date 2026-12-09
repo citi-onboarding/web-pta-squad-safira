@@ -1,9 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
+import {
+  sessionQueryKey,
+  useSession,
+} from "@/features/auth/queries/session-query";
 import { ResetPasswordForm } from "@/features/users/components/reset-password-form";
 import { UserForm } from "@/features/users/components/user-form";
 import { UserList } from "@/features/users/components/user-list";
@@ -20,6 +24,7 @@ import type { User } from "@/features/users/types/users";
 import { Button } from "@/shared/components/ui/button";
 import { RemoteContent } from "@/shared/components/ui/remote-content";
 import { paginate, parsePage } from "@/shared/lib/paginate";
+import { lastPage } from "@/shared/lib/past-last-page";
 
 // The administrator's users (FRONT-12, US-001). Pages of 25, like the other
 // lists; the page lives in the address.
@@ -37,9 +42,45 @@ export function UsersPage() {
   const pagina = parsePage(searchParams.get("pagina"));
   const users = useQuery(usersQueryOptions(client));
   const [form, setForm] = useState<OpenForm>(null);
+  const session = useSession();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const close = () => {
     setForm(null);
   };
+
+  // A page past the last shows the last one and moves the address there.
+  const last =
+    users.data === undefined
+      ? null
+      : lastPage(users.data.length, USERS_PER_PAGE);
+  const moveTo = last !== null && pagina > last ? last : null;
+  useEffect(() => {
+    if (moveTo !== null) {
+      void navigate(userListAddress(moveTo), { replace: true });
+    }
+  }, [moveTo, navigate]);
+
+  // A change to one's own account takes effect at once: the session is read
+  // again, another role goes to its initial page, and a deactivated account
+  // goes to the sign-in page.
+  function handleSaved(saved: User) {
+    if (saved.id !== session.data?.id) {
+      return;
+    }
+    if (!saved.ativo) {
+      queryClient.clear();
+      void navigate("/entrar", { replace: true });
+      return;
+    }
+    void queryClient
+      .invalidateQueries({ queryKey: sessionQueryKey })
+      .then(() => {
+        if (saved.papel !== "ADMINISTRADOR") {
+          void navigate("/", { replace: true });
+        }
+      });
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -82,7 +123,12 @@ export function UsersPage() {
         <UserForm client={client} onClose={close} />
       ) : null}
       {form?.kind === "edit" ? (
-        <UserForm client={client} user={form.user} onClose={close} />
+        <UserForm
+          client={client}
+          user={form.user}
+          onClose={close}
+          onSaved={handleSaved}
+        />
       ) : null}
       {form?.kind === "reset" ? (
         <ResetPasswordForm client={client} user={form.user} onClose={close} />

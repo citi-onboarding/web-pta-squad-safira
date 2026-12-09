@@ -3,7 +3,8 @@ import { z } from "zod";
 // Copied from the users routes in openapi.json of backend-pta-squad-safira:
 // BACK-01 (`GET /users`, `POST /users`, `PATCH /users/{id}`,
 // `POST /users/{id}/redefinir-senha`) and BACK-14 (`GET /users/vendedores-erp`
-// and the `codigo` of `UserProblem`), PR #57, commit 9a791c6.
+// and the `codigo` of `UserProblem`), PR #57, commit 9a791c6; unchanged on
+// develop at 9dc7962, after PR #57 and #59.
 export const roleSchema = z.enum([
   "VENDEDOR",
   "GERENTE",

@@ -59,11 +59,7 @@ export function ErpSalespersonField({
       label="Vendedor no ERP"
       value={value}
       error={error}
-      options={erpSalespersonOptions(
-        salespeople.data ?? [],
-        editedUserId,
-        value,
-      )}
+      options={erpSalespersonOptions(salespeople.data, editedUserId, value)}
       onChange={(event) => {
         onChange(event.target.value);
       }}

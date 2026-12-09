@@ -1,18 +1,21 @@
+import { useQuery } from "@tanstack/react-query";
+
 import { Banner } from "@/shared/components/ui/banner";
 import { Modal } from "@/shared/components/ui/modal";
 import { SelectField } from "@/shared/components/ui/select-field";
 import { TextField } from "@/shared/components/ui/text-field";
+import { ROLE_LABELS } from "@/shared/lib/role-labels";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { needsErpSalesperson } from "../lib/user-form";
-import { useUserForm } from "../queries/use-user-form";
+import { erpSalespeopleQueryOptions } from "../queries/users-query";
+import { useUserForm } from "../lib/use-user-form";
 import {
   BACK,
   DEACTIVATE,
   DEACTIVATE_TEXT,
   REGISTER,
   REGISTER_USER,
-  ROLE_LABELS,
   SAVE,
   deactivateTitle,
   editUserLabel,
@@ -37,11 +40,13 @@ type UserFormProps = {
   // The user to edit; without one the form registers a new user.
   user?: User;
   onClose: () => void;
+  // Called with the saved user before the form closes.
+  onSaved?: (saved: User) => void;
 };
 
 // "Cadastrar usuário" and "Editar {nome}". Deactivating asks first, inside
 // the same dialog. The typed password lives only in this form's state.
-export function UserForm({ client, user, onClose }: UserFormProps) {
+export function UserForm({ client, user, onClose, onSaved }: UserFormProps) {
   const {
     values,
     errors,
@@ -51,7 +56,19 @@ export function UserForm({ client, user, onClose }: UserFormProps) {
     submit,
     confirm,
     backFromConfirmation,
-  } = useUserForm(client, user, onClose);
+  } = useUserForm(client, user, (saved) => {
+    onClose();
+    onSaved?.(saved);
+  });
+  // The same query as the field: no send while the ERP names load.
+  const salespeople = useQuery({
+    ...erpSalespeopleQueryOptions(client),
+    enabled: needsErpSalesperson(values.papel),
+  });
+  const namesLoading =
+    needsErpSalesperson(values.papel) &&
+    salespeople.data === undefined &&
+    salespeople.isFetching;
 
   if (confirming && user !== undefined) {
     return (
@@ -75,6 +92,7 @@ export function UserForm({ client, user, onClose }: UserFormProps) {
       title={user === undefined ? REGISTER_USER : editUserLabel(user.nome)}
       actionLabel={user === undefined ? REGISTER : SAVE}
       onAction={submit}
+      actionDisabled={namesLoading}
       actionLoading={pending}
     >
       <div className="flex flex-col gap-4">

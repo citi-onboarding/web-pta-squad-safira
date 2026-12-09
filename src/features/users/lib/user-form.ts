@@ -9,6 +9,7 @@ import {
   NAME_REQUIRED,
   PASSWORD_TOO_SHORT,
   linkedTo,
+  notInErp,
 } from "../types/user-messages";
 import type {
   ErpSalesperson,
@@ -103,25 +104,27 @@ export function codeError(codigo: UserErrorCode): UserFormErrors {
 
 // The ERP names as options. A name held by another user is unavailable and
 // says who holds it; the edited user's own name stays available.
-// The chosen name stays an option even while the list loads or when the ERP
-// no longer lists it, so the select shows what a save sends.
+// The chosen name stays an option even while the list loads (undefined) or
+// when the ERP no longer lists it, so the select shows what a save sends.
 export function erpSalespersonOptions(
-  salespeople: readonly ErpSalesperson[],
+  salespeople: readonly ErpSalesperson[] | undefined,
   editedUserId?: string,
   chosen = "",
 ): SelectOption[] {
+  const loaded = salespeople ?? [];
   const missing =
     chosen !== "" &&
-    !salespeople.some(({ codigoVendedor }) => codigoVendedor === chosen);
+    !loaded.some(({ codigoVendedor }) => codigoVendedor === chosen);
+  const missingLabel = salespeople === undefined ? chosen : notInErp(chosen);
   return [
     { value: "", label: CHOOSE_ERP_SALESPERSON },
-    ...(missing ? [{ value: chosen, label: chosen }] : []),
-    ...salespeople.map(({ codigoVendedor, usuario }) =>
+    ...(missing ? [{ value: chosen, label: missingLabel }] : []),
+    ...loaded.map(({ codigoVendedor, usuario }) =>
       usuario === null || usuario.id === editedUserId
         ? { value: codigoVendedor, label: codigoVendedor }
         : {
             value: codigoVendedor,
-            label: `${codigoVendedor} (${linkedTo(usuario.nome, usuario.ativo)})`,
+            label: `${codigoVendedor} (${linkedTo(usuario.nome, usuario.papel, usuario.ativo)})`,
             disabled: true,
           },
     ),

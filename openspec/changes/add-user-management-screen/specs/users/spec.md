@@ -20,7 +20,7 @@ The portal SHALL show the ADMINISTRADOR a "Usuários" page at `/usuarios` with t
 
 ### Requirement: User list pages and states
 
-The list SHALL show 25 users per page with the portal's pagination, with the page in the address (`/usuarios?pagina=2`). An invalid page SHALL show the first page, and a page past the last SHALL show the last page. While the users load, the page SHALL show "Carregando usuários…". When they cannot load, it SHALL show "Não foi possível carregar os usuários. Tente de novo." with "Tentar de novo". When there is no user, it SHALL show "Nenhum usuário cadastrado ainda.". On a 390 px screen each user SHALL show as a card with the same labels and values, without horizontal scrolling.
+The list SHALL show 25 users per page with the portal's pagination, with the page in the address (`/usuarios?pagina=2`). An invalid page SHALL show the first page, and a page past the last SHALL show the last page and change the address to it. While the users load, the page SHALL show "Carregando usuários…". When they cannot load, it SHALL show "Não foi possível carregar os usuários. Tente de novo." with "Tentar de novo". When there is no user, it SHALL show "Nenhum usuário cadastrado ainda.". On a 390 px screen each user SHALL show as a card with the same labels and values, without horizontal scrolling.
 
 #### Scenario: Second page
 
@@ -30,7 +30,7 @@ The list SHALL show 25 users per page with the portal's pagination, with the pag
 #### Scenario: Page past the last one
 
 - **WHEN** the administrator opens `/usuarios?pagina=9` and there are 30 users
-- **THEN** the page shows the second page
+- **THEN** the page shows the second page and the address becomes `/usuarios?pagina=2`
 
 #### Scenario: Loading, error, and retry
 
@@ -44,7 +44,7 @@ The list SHALL show 25 users per page with the portal's pagination, with the pag
 
 ### Requirement: User registration
 
-"+ Cadastrar usuário" SHALL open a form with Nome, E-mail, Papel, and Senha inicial. "Vendedor no ERP" SHALL appear only when Papel is Vendedor. Its options SHALL be the ERP salesperson names from the server. A name already linked to a user SHALL be unavailable and SHALL read "{name} (ligado a {user})", or "{name} (ligado a {user}, inativo)" when that user is inactive. Every role SHALL be available, including Administrador. Before sending, the form SHALL require a name ("Informe o nome."), a valid e-mail ("Informe um e-mail válido."), a password of at least 8 characters ("A senha precisa ter pelo menos 8 caracteres."), and, for Vendedor, an ERP salesperson ("Escolha o vendedor do ERP."). A user of any other role SHALL be created without an ERP salesperson. When the ERP salespeople cannot load, the field SHALL show "Não foi possível carregar os vendedores do ERP." with "Tentar de novo". After a successful registration, the form SHALL close, and the list and the ERP salespeople SHALL be read again.
+"+ Cadastrar usuário" SHALL open a form with Nome, E-mail, Papel, and Senha inicial. "Vendedor no ERP" SHALL appear only when Papel is Vendedor. Its options SHALL be the ERP salesperson names from the server. A name already linked to a user SHALL be unavailable and SHALL read "{name} (ligado a {user}, {role})", or "{name} (ligado a {user}, {role}, inativo)" when that user is inactive, where {role} is the role in Portuguese, because a person who leaves the Vendedor role keeps the name. While the names load, the field SHALL show the chosen name, and "Cadastrar" or "Salvar" SHALL be unavailable. Every role SHALL be available, including Administrador. Before sending, the form SHALL require a name ("Informe o nome."), a valid e-mail ("Informe um e-mail válido."), a password of at least 8 characters ("A senha precisa ter pelo menos 8 caracteres."), and, for Vendedor, an ERP salesperson ("Escolha o vendedor do ERP."). A user of any other role SHALL be created without an ERP salesperson. When the ERP salespeople cannot load, the field SHALL show "Não foi possível carregar os vendedores do ERP." with "Tentar de novo". After a successful registration, the form SHALL close, and the list and the ERP salespeople SHALL be read again.
 
 #### Scenario: Salesperson linked to an ERP salesperson
 
@@ -63,8 +63,13 @@ The list SHALL show 25 users per page with the portal's pagination, with the pag
 
 #### Scenario: Linked names are unavailable
 
-- **WHEN** the ERP salespeople include a name linked to an active user and another linked to an inactive user
-- **THEN** both are unavailable options that read "ligado a {user}" and "ligado a {user}, inativo"
+- **WHEN** the ERP salespeople include a name linked to an active salesperson and another linked to an inactive manager
+- **THEN** both are unavailable options that read "ligado a {user}, Vendedor" and "ligado a {user}, Gerente comercial, inativo"
+
+#### Scenario: Names still loading
+
+- **WHEN** the form shows "Vendedor no ERP" and the ERP salespeople are still loading
+- **THEN** the field shows the chosen name, and "Cadastrar" or "Salvar" is unavailable until the names load
 
 #### Scenario: ERP salespeople fail to load
 
@@ -78,12 +83,17 @@ The list SHALL show 25 users per page with the portal's pagination, with the pag
 
 ### Requirement: User editing and deactivation
 
-"Editar {nome}" on each row SHALL open a form with the user's name, role, ERP salesperson (only for Vendedor), and situation (Ativo or Inativo). Saving a role other than Vendedor SHALL clear the user's ERP salesperson, which frees that name. The user's own ERP salesperson SHALL be available in the options. When the situation changes from Ativo to Inativo, saving SHALL first ask on the screen "Desativar {nome}?" with "A pessoa perde o acesso ao portal.", "Desativar", and "Voltar", and SHALL send only after "Desativar". After a successful save, the form SHALL close, and the list and the ERP salespeople SHALL be read again.
+"Editar {nome}" on each row SHALL open a form with the user's name, role, ERP salesperson (only for Vendedor), and situation (Ativo or Inativo). Saving a role other than Vendedor SHALL clear the user's ERP salesperson, which frees that name. The user's own ERP salesperson SHALL be available in the options. When the ERP no longer lists it, it SHALL stay the chosen option and read "{name} (não está mais no ERP)", so the form never sends a name the field does not show. When the situation changes from Ativo to Inativo, saving SHALL first ask on the screen "Desativar {nome}?" with "A pessoa perde o acesso ao portal.", "Desativar", and "Voltar", and SHALL send only after "Desativar". After a successful save, the form SHALL close, and the list and the ERP salespeople SHALL be read again.
 
 #### Scenario: Change of name and role
 
 - **WHEN** the administrator edits a salesperson, changes the name, chooses Gerente comercial, and saves
 - **THEN** the server receives the new name, the role `GERENTE`, and `codigoVendedor` null, and the list is read again
+
+#### Scenario: ERP salesperson no longer in the ERP
+
+- **WHEN** the administrator edits a salesperson whose ERP salesperson the ERP no longer lists
+- **THEN** the field shows "{name} (não está mais no ERP)" as the chosen option
 
 #### Scenario: Deactivation asks first
 
@@ -94,6 +104,25 @@ The list SHALL show 25 users per page with the portal's pagination, with the pag
 
 - **WHEN** the administrator confirms with "Desativar"
 - **THEN** the server receives `ativo` false and the list shows the user as "Inativo"
+
+### Requirement: Editing one's own account
+
+When the administrator saves a change to their own account, the portal SHALL read the session again, so the menu, the header, and the permissions follow the saved role and name at once. When the saved role is not ADMINISTRADOR, the portal SHALL take them to the initial page of the new role. When they deactivated their own account, the portal SHALL forget the session and take them to the sign-in page.
+
+#### Scenario: Own role changed
+
+- **WHEN** the signed-in administrator changes their own role to Financeiro and saves, with another active administrator
+- **THEN** the portal shows the FINANCEIRO menu and the "Clientes" page, without reloading
+
+#### Scenario: Own account deactivated
+
+- **WHEN** the signed-in administrator sets their own account to Inativo and confirms, with another active administrator
+- **THEN** the portal shows the sign-in page
+
+#### Scenario: Another user's account
+
+- **WHEN** the administrator saves a change to another user
+- **THEN** the portal stays on "Usuários" with the administrator menu
 
 ### Requirement: Password reset
 

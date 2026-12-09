@@ -1,3 +1,5 @@
+import { ROLE_LABELS } from "@/shared/lib/role-labels";
+
 import type { Role, UserErrorCode } from "./users";
 
 // Interface texts of "Usuários" (FRONT-12). The task gives the title, the
@@ -21,13 +23,6 @@ export const RESET_PASSWORD = "Redefinir senha";
 export const RESET_PASSWORD_NOTICE =
   "A pessoa passa a entrar só com a nova senha.";
 
-export const ROLE_LABELS: Record<Role, string> = {
-  VENDEDOR: "Vendedor",
-  GERENTE: "Gerente comercial",
-  FINANCEIRO: "Financeiro",
-  ADMINISTRADOR: "Administrador",
-};
-
 export function editUserLabel(nome: string): string {
   return `Editar ${nome}`;
 }
@@ -44,8 +39,14 @@ export const DEACTIVATE = "Desativar";
 export const BACK = "Voltar";
 
 export const CHOOSE_ERP_SALESPERSON = "Escolha o vendedor do ERP";
-export function linkedTo(nome: string, ativo: boolean): string {
-  return ativo ? `ligado a ${nome}` : `ligado a ${nome}, inativo`;
+// The role tells why a name is held by someone who is no longer a
+// salesperson.
+export function linkedTo(nome: string, papel: Role, ativo: boolean): string {
+  const holder = `ligado a ${nome}, ${ROLE_LABELS[papel]}`;
+  return ativo ? holder : `${holder}, inativo`;
+}
+export function notInErp(codigoVendedor: string): string {
+  return `${codigoVendedor} (não está mais no ERP)`;
 }
 export const ERP_SALESPEOPLE_LOAD_FAILED =
   "Não foi possível carregar os vendedores do ERP.";

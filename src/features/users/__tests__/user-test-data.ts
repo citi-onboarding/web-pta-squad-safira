@@ -1,7 +1,8 @@
 import type { ErpSalesperson, User } from "../types/users";
 
 // Shapes of the users routes in openapi.json of backend-pta-squad-safira
-// (PR #57, commit 9a791c6): `User`, `ErpSalesperson`, and `UserProblem`.
+// (PR #57, commit 9a791c6; unchanged on develop at 9dc7962): `User`,
+// `ErpSalesperson`, and `UserProblem`.
 export const ADMIN_ID = "c4d5e6f7-a8b9-4c0d-9e1f-2a3b4c5d6e7f";
 export const SELLER_ID = "3f1c2a4e-8b7d-4c6a-9e2f-1a2b3c4d5e6f";
 export const MANAGER_ID = "7a2b4c6d-1e3f-4a5b-8c7d-9e0f1a2b3c4d";
@@ -37,7 +38,8 @@ export const inactiveManager = user({
 
 export const seller = user();
 
-// Free, linked to an active user, and linked to an inactive user.
+// Free, linked to an active salesperson, and linked to an inactive manager
+// who left the Vendedor role and still holds the name.
 export const erpSalespeople: ErpSalesperson[] = [
   { codigoVendedor: "Juliana Freitas", usuario: null },
   {
@@ -55,7 +57,7 @@ export const erpSalespeople: ErpSalesperson[] = [
       id: "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a",
       nome: "Ricardo",
       ativo: false,
-      papel: "VENDEDOR",
+      papel: "GERENTE",
     },
   },
 ];

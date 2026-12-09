@@ -289,11 +289,14 @@ describe("users page", () => {
       expect(within(rows[0]).getByText("Pessoa 26")).toBeVisible();
     });
 
-    it("shows the last page for a page past it and the first for an invalid one", async () => {
+    it("shows the last page for a page past it and moves the address there", async () => {
       serveUsers();
-      renderAt("/usuarios?pagina=9");
+      const router = renderAt("/usuarios?pagina=9");
 
       expect((await table()).getByText("Pessoa 30")).toBeVisible();
+      await waitFor(() => {
+        expect(address(router)).toBe("/usuarios?pagina=2");
+      });
     });
 
     it("reads an invalid page as the first", async () => {
@@ -484,14 +487,39 @@ describe("users page", () => {
       ).toBeEnabled();
       expect(
         dialog.getByRole("option", {
-          name: "Patrícia Lins (ligado a Patrícia Lins)",
+          name: "Patrícia Lins (ligado a Patrícia Lins, Vendedor)",
         }),
       ).toBeDisabled();
       expect(
         dialog.getByRole("option", {
-          name: "Ricardo Alves (ligado a Ricardo, inativo)",
+          name: "Ricardo Alves (ligado a Ricardo, Gerente comercial, inativo)",
         }),
       ).toBeDisabled();
+    });
+
+    it("keeps Cadastrar unavailable while the ERP names load", async () => {
+      serveUsers();
+      server.use(
+        http.get(`${API}/users/vendedores-erp`, async () => {
+          await delay("infinite");
+          return HttpResponse.json(erpSalespeople);
+        }),
+      );
+      renderAt("/usuarios");
+      const user = userEvent.setup();
+
+      const dialog = await openRegistration(user);
+      await user.selectOptions(
+        dialog.getByRole("combobox", { name: "Papel" }),
+        "Vendedor",
+      );
+
+      expect(dialog.getByRole("button", { name: "Cadastrar" })).toBeDisabled();
+      await user.selectOptions(
+        dialog.getByRole("combobox", { name: "Papel" }),
+        "Administrador",
+      );
+      expect(dialog.getByRole("button", { name: "Cadastrar" })).toBeEnabled();
     });
 
     it("shows the field rules before sending", async () => {
@@ -796,6 +824,7 @@ describe("users page", () => {
       expect(
         dialog.getByRole("combobox", { name: "Vendedor no ERP" }),
       ).toHaveValue("Patrícia Lins");
+      expect(dialog.getByRole("button", { name: "Salvar" })).toBeDisabled();
     });
 
     it("shows and keeps the current ERP salesperson when the ERP list omits it", async () => {
@@ -821,7 +850,9 @@ describe("users page", () => {
         dialog.getByRole("combobox", { name: "Vendedor no ERP" }),
       ).toHaveValue("Patrícia Lins");
       expect(
-        dialog.getByRole("option", { name: "Patrícia Lins" }),
+        dialog.getByRole("option", {
+          name: "Patrícia Lins (não está mais no ERP)",
+        }),
       ).toBeEnabled();
     });
 
@@ -908,6 +939,133 @@ describe("users page", () => {
       );
       expect(
         (await rowOf("lucas@distrilux.test")).getByText("Ativo"),
+      ).toBeVisible();
+    });
+  });
+
+  describe("own account", () => {
+    const otherAdministrator = user({
+      id: "5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b",
+      nome: "Marina Rocha",
+      email: "marina@distrilux.test",
+      papel: "ADMINISTRADOR",
+      codigoVendedor: null,
+    });
+
+    // The session follows the saved account, as the server's authenticate
+    // reads it on every request: an inactive account is signed out.
+    function serveSessionFromUsers() {
+      server.use(
+        http.get(`${API}/auth/me`, () => {
+          const me = users.find((each) => each.id === ADMIN_ID);
+          if (me === undefined || !me.ativo) {
+            return HttpResponse.json(
+              { title: "Unauthorized", status: 401 },
+              { status: 401 },
+            );
+          }
+          return HttpResponse.json({
+            id: me.id,
+            nome: me.nome,
+            papel: me.papel,
+          });
+        }),
+      );
+    }
+
+    async function editSelf(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(
+        await (
+          await table()
+        ).findByRole("button", { name: "Editar Lucas Moura" }),
+      );
+      return within(screen.getByRole("dialog", { name: "Editar Lucas Moura" }));
+    }
+
+    beforeEach(() => {
+      users = [administrator, otherAdministrator, seller];
+    });
+
+    it("follows a change of their own role at once", async () => {
+      serveUsers();
+      const router = renderAt("/usuarios");
+      serveSessionFromUsers();
+      const user = userEvent.setup();
+
+      const dialog = await editSelf(user);
+      await user.selectOptions(
+        dialog.getByRole("combobox", { name: "Papel" }),
+        "Financeiro",
+      );
+      await user.click(dialog.getByRole("button", { name: "Salvar" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Clientes" }),
+      ).toBeVisible();
+      expect(address(router)).toBe("/clientes");
+      const menu = screen.getByRole("navigation", { name: "Menu" });
+      expect(
+        within(menu).queryByRole("link", { name: "Usuários" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("goes to the sign-in page after deactivating their own account", async () => {
+      serveUsers();
+      const router = renderAt("/usuarios");
+      serveSessionFromUsers();
+      const user = userEvent.setup();
+
+      let dialog = await editSelf(user);
+      await user.selectOptions(
+        dialog.getByRole("combobox", { name: "Situação" }),
+        "Inativo",
+      );
+      await user.click(dialog.getByRole("button", { name: "Salvar" }));
+      dialog = within(
+        screen.getByRole("dialog", { name: "Desativar Lucas Moura?" }),
+      );
+      await user.click(dialog.getByRole("button", { name: "Desativar" }));
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "Entrar no portal",
+        }),
+      ).toBeVisible();
+      expect(router.state.location.pathname).toBe("/entrar");
+    });
+
+    it("stays on Usuários after saving another user's account", async () => {
+      serveUsers();
+      const router = renderAt("/usuarios");
+      serveSessionFromUsers();
+      const user = userEvent.setup();
+
+      await user.click(
+        await (
+          await table()
+        ).findByRole("button", { name: "Editar Marina Rocha" }),
+      );
+      const dialog = within(
+        screen.getByRole("dialog", { name: "Editar Marina Rocha" }),
+      );
+      await user.selectOptions(
+        dialog.getByRole("combobox", { name: "Papel" }),
+        "Financeiro",
+      );
+      await user.click(dialog.getByRole("button", { name: "Salvar" }));
+
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("dialog", { name: "Editar Marina Rocha" }),
+        ).not.toBeInTheDocument();
+      });
+      expect(address(router)).toBe("/usuarios");
+      expect(
+        within(screen.getByRole("navigation", { name: "Menu" })).getByRole(
+          "link",
+          { name: "Usuários" },
+        ),
       ).toBeVisible();
     });
   });

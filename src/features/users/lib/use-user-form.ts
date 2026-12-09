@@ -2,17 +2,17 @@ import { useState } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
-import { userErrorCode } from "../lib/user-error-code";
+import { userErrorCode } from "./user-error-code";
 import {
   codeError,
   newUserBody,
   userChangesBody,
   validateUserForm,
-} from "../lib/user-form";
-import type { UserFormErrors, UserFormValues } from "../lib/user-form";
+} from "./user-form";
+import type { UserFormErrors, UserFormValues } from "./user-form";
 import { SAVE_FAILED } from "../types/user-messages";
 import type { User } from "../types/users";
-import { useCreateUser, useUpdateUser } from "./user-mutations";
+import { useCreateUser, useUpdateUser } from "../queries/user-mutations";
 
 function initialValues(user: User | undefined): UserFormValues {
   return {
@@ -31,7 +31,7 @@ function initialValues(user: User | undefined): UserFormValues {
 export function useUserForm(
   client: ApiClient,
   user: User | undefined,
-  onSaved: () => void,
+  onSaved: (saved: User) => void,
 ) {
   const [values, setValues] = useState(() => initialValues(user));
   const [errors, setErrors] = useState<UserFormErrors>({});
@@ -52,9 +52,9 @@ export function useUserForm(
   function send() {
     if (user === undefined) {
       create.mutate(newUserBody(values), {
-        onSuccess: () => {
+        onSuccess: (created) => {
           create.reset();
-          onSaved();
+          onSaved(created);
         },
         onError: refused,
       });

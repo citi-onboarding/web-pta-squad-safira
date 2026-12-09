@@ -76,7 +76,7 @@ describe("signed-in layout", () => {
     ["VENDEDOR", "/clientes", "Patrícia Lins", "Vendedor"],
     ["GERENTE", "/painel", "Fernanda Cavalcanti", "Gerente comercial"],
     ["FINANCEIRO", "/clientes", "Sérgio Barros", "Financeiro"],
-    ["ADMINISTRADOR", "/usuarios", "Lucas Moura", "Administrador (TI)"],
+    ["ADMINISTRADOR", "/usuarios", "Lucas Moura", "Administrador"],
   ] as const)(
     "shows the logo, the name and role and the theme switch in the header (%s)",
     async (role, path, name, roleLabel) => {

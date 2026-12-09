@@ -43,4 +43,18 @@
 - [x] 6.2 Green: fix the field.
   - The load failure shows only while no names were loaded, and it shows the field message under "Tentar de novo". The chosen name stays an option while the list loads or when the ERP no longer lists it.
   - `pnpm exec vitest run src/app/routes/users-page.test.tsx src/features/users src/shared src/features/erp-sync src/app/routes/sync-page.test.tsx` passed 272 tests in 38 files; `pnpm exec tsc --noEmit` and `pnpm lint` passed.
-- [ ] 6.3 Refactor: align `design.md` with the reset (it changes no list, so it invalidates nothing) and the test names with what they check.
+- [x] 6.3 Refactor: align `design.md` with the reset (it changes no list, so it invalidates nothing).
+
+## 7. PM review fixes (PR #36)
+
+- [x] 7.1 Merge `feat/erpSyncLogScreen` after it took `develop` (PR #37) and the PM fixes of PR #35.
+- [x] 7.2 Check the BACK-14 contract on the back-end `develop` (`9dc7962`): the users routes and schemas match the copy of `9a791c6`, and the MSW statuses match `USER_PROBLEM_STATUS`. Update the source comment.
+- [x] 7.3 Update the `users` delta and the design: own account, names still loading, name no longer in the ERP, occupant with the role, past-last page address, one role-name map, and the form hook in `lib/`.
+- [x] 7.4 Red: tests for each new scenario.
+  - `pnpm exec vitest run src/app/routes/users-page.test.tsx src/app/layout/app-shell.test.tsx src/features/users`: 8 failed and 60 passed. The address stayed at `/usuarios?pagina=9`; the occupied options had no role; "Cadastrar" and "Salvar" were enabled while the names loaded; the omitted name had no "(não está mais no ERP)"; the own role change kept the administrator page and the own deactivation never reached "Entrar no portal"; the header read "Administrador (TI)". "stays on Usuários after saving another user's account" passed already.
+- [x] 7.5 Green: make them pass.
+  - `UserForm` gives the saved user to `onSaved` and disables its action while the ERP names load; `UsersPage` reads the session again after an own change, goes to `/` for another role and to `/entrar` after an own deactivation, and moves a past-last address with `lastPage`; the occupant reads with the role; the header reads "Administrador".
+  - The same narrow command passed 68 tests in 3 files; `pnpm exec tsc --noEmit` passed.
+- [x] 7.6 Refactor: one role-name map in `src/shared`, `use-user-form.ts` in `lib/`.
+  - `ROLE_LABELS` moved to `src/shared/lib/role-labels.ts` and serves the header, the list, the form, and the occupant text. `useUserForm` moved to `users/lib/use-user-form.ts`.
+  - `pnpm exec vitest run src/app/routes/users-page.test.tsx src/app/layout src/features/users src/app/auth-routes.test.tsx` passed 90 tests in 4 files; `pnpm exec tsc --noEmit` and `pnpm exec eslint src/features/users src/app src/shared/lib` passed.

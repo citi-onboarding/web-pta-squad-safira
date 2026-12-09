@@ -17,7 +17,7 @@ Let the administrator create and maintain every portal account from the screen (
 ## Change made
 
 - A new `users` feature:
-  - The schemas are copied from `openapi.json` of the back end PR #57 (commit `9a791c6`).
+  - The schemas are copied from `openapi.json` of the back end PR #57 (commit `9a791c6`), unchanged on `develop` at `9dc7962` after PR #57 and #59.
   - API calls for listing, creating, changing, and resetting a password, plus the ERP salespeople list.
   - Queries with the keys `["users", "list"]` and `["users", "erp-salespeople"]`. Every successful save invalidates `["users"]`.
   - The list, the user form with its deactivation step, and the reset password form.
@@ -32,11 +32,12 @@ Let the administrator create and maintain every portal account from the screen (
 ## Resulting behavior
 
 - The administrator opens "Usuários" and sees "Não há autocadastro. Cada vendedor é ligado ao vendedor do ERP, que define a carteira." and the users with Nome, E-mail, Papel, Vendedor no ERP ("—" when there is none), Situação (Ativo or Inativo), and the actions "Editar" and "Redefinir senha".
-- Pages of 25 with the page in the address (`/usuarios?pagina=2`). Loading, error with "Tentar de novo", and "Nenhum usuário cadastrado ainda." states. At 390 px each user is a card.
+- Pages of 25 with the page in the address (`/usuarios?pagina=2`); a page past the last moves the address to the last page. Loading, error with "Tentar de novo", and "Nenhum usuário cadastrado ainda." states. At 390 px each user is a card.
 - "Cadastrar usuário" opens the form with Nome, E-mail, Papel, and Senha inicial (at least 8 characters).
-  - For Vendedor it adds "Vendedor no ERP". Names already linked are unavailable and read "ligado a {nome}" or "ligado a {nome}, inativo".
+  - For Vendedor it adds "Vendedor no ERP". Names already linked are unavailable and read "ligado a {nome}, {papel}" or "ligado a {nome}, {papel}, inativo". While the names load, the field shows the chosen name and "Cadastrar" or "Salvar" is unavailable. A name the ERP no longer lists reads "{nome} (não está mais no ERP)".
   - Any role can be created, including another administrator.
 - "Editar {nome}" changes the name, role, ERP salesperson, and situation. Saving an active user as Inativo first asks "Desativar {nome}?" with "A pessoa perde o acesso ao portal.", "Desativar", and "Voltar".
+- An administrator who changes their own account sees it at once: the session is read again, another role goes to its initial page, and deactivating their own account goes to the sign-in page.
 - "Redefinir senha de {nome}" sets a new password of at least 8 characters and shows "A pessoa passa a entrar só com a nova senha.".
 - A refusal shows the message of its `codigo`:
   - `EMAIL_JA_CADASTRADO`;
@@ -53,9 +54,9 @@ Let the administrator create and maintain every portal account from the screen (
 
 - API:
   - Consumes `GET /users`, `POST /users`, `PATCH /users/{id}`, and `POST /users/{id}/redefinir-senha` (BACK-01, already in `develop`).
-  - Also consumes `GET /users/vendedores-erp` and the coded errors of BACK-14 (back end PR #57). Until PR #57 is merged, the ERP salespeople list and the codes exist only in MSW, and the screen answers an unknown body with the generic message.
+  - Also consumes `GET /users/vendedores-erp` and the coded errors of BACK-14 (back end PR #57). PR #57 and #59 are on `develop`; the MSW statuses follow `USER_PROBLEM_STATUS`, and the screen answers an unknown body with the generic message.
   - No API change is requested.
-- Shared code: `SelectField` options accept `disabled`, and existing selects are unchanged. `/sync` uses `RemoteContent` with the same texts and behavior.
+- Shared code: `SelectField` options accept `disabled`, and existing selects are unchanged. The role names live once in `src/shared/lib/role-labels.ts`; the header now reads "Administrador" instead of "Administrador (TI)", like the users list. `/sync` uses `RemoteContent` with the same texts and behavior.
 - Security: passwords use `type="password"` and `autocomplete="new-password"`. They are never shown after saving, never logged, and never stored outside the open form.
 - Behavior to confirm with the PM: changing a salesperson to another role clears the ERP link.
 - Conflicts: this branch is stacked on `feat/erpSyncLogScreen` (PR #35). PR #33 also changes `role-access.ts` and `router.tsx`.
@@ -89,4 +90,4 @@ Sign in as an administrator and choose "Usuários" in the menu, or open `/usuari
 
 - Deleting a user, "Último acesso", changing one's own password, and self-registration are out of scope.
 - The texts the task does not give are listed in `design.md` ("Interface texts") so the reviewers can change them.
-- The schemas follow PR #57 at commit `9a791c6`. If the contract changes before it is merged, the contract tests in `users-api.test.ts` fail.
+- The schemas follow PR #57 at commit `9a791c6`, unchanged on `develop` at `9dc7962`. If the contract changes, the contract tests in `users-api.test.ts` fail.

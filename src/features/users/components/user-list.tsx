@@ -1,4 +1,5 @@
 import { Button } from "@/shared/components/ui/button";
+import { ROLE_LABELS } from "@/shared/lib/role-labels";
 import { DataTable } from "@/shared/components/ui/data-table";
 import type { DataTableColumn } from "@/shared/components/ui/data-table";
 import { EmptyState } from "@/shared/components/ui/empty-state";
@@ -10,7 +11,6 @@ import {
   NO_ERP_SALESPERSON,
   NO_USER_YET,
   RESET_PASSWORD,
-  ROLE_LABELS,
   USERS_CAPTION,
   editUserLabel,
   resetPasswordLabel,

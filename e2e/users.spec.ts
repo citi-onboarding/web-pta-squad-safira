@@ -214,7 +214,7 @@ for (const viewport of VIEWPORTS) {
         const dialog = page.getByRole("dialog", { name: "Cadastrar usuário" });
         await expect(
           dialog.getByRole("option", {
-            name: "Patrícia Lins (ligado a Patrícia Lins)",
+            name: "Patrícia Lins (ligado a Patrícia Lins, Vendedor)",
           }),
         ).toBeDisabled();
         await expectNoHorizontalScroll(page);
