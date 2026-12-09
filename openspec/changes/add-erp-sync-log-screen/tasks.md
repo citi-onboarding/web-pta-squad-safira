@@ -46,5 +46,6 @@
   - `pnpm exec vitest run src/shared/lib/past-last-page.test.ts src/app/auth-routes.test.tsx`: 5 failed and 25 passed. `lastPage is not a function`, and `/fila` showed the access denial instead of the "Clientes" and "Usuários" headings.
 - [x] 7.4 Green: export `lastPage()` from `past-last-page.ts`; replace the `/fila` route with a redirect to `/` and remove `finance-queue-page.tsx`.
   - The same narrow command, with `src/features/auth`, passed 126 tests in 11 files; `pnpm exec tsc --noEmit` passed.
-- [x] 7.5 Refactor: use `lastPage()` in `pageToMoveTo`, `sync-run-list.tsx`, and `order-list.tsx`.
+- [x] 7.5 Refactor: use `lastPage()` in `pageToMoveTo`, `sync-run-list.tsx`, `order-list.tsx`, and `paginate.ts`.
   - `pnpm exec vitest run src/shared/lib src/features/erp-sync src/features/orders/__tests__ src/app/routes/sync-page.test.tsx src/app/routes/my-orders-page.test.tsx src/app/auth-routes.test.tsx` passed 381 of 382; the timing-sensitive `order-editor` test "refuses a 51st line" failed under load and passed alone (48 tests).
+- [x] 7.6 Local code review: after the merge of #37 the FINANCEIRO menu also lists "Painel do comercial". The `auth` and `customers` deltas and `e2e/sync.spec.ts` now say so; the e2e test "finance starts at Clientes and does not see the finance queue" failed at the menu check before (`toHaveText(["Clientes", "Pedidos"])` against three links).

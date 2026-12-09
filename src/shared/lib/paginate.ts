@@ -1,3 +1,5 @@
+import { lastPage } from "./past-last-page";
+
 export type Paged<Item> = {
   items: Item[];
   // The page shown, after moving an out-of-range request into range.
@@ -15,7 +17,7 @@ export function paginate<Item>(
   pageSize: number,
 ): Paged<Item> {
   const total = items.length;
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const pageCount = lastPage(total, pageSize);
   const page = Math.min(Math.max(1, Math.trunc(requestedPage)), pageCount);
   const start = (page - 1) * pageSize;
   const pageItems = items.slice(start, start + pageSize);

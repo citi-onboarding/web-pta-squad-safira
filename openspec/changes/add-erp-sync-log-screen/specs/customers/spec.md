@@ -2,7 +2,7 @@
 
 ### Requirement: Access to the client area by role
 
-The portal SHALL show the "Clientes" menu entry and open the client list and the client profiles to VENDEDOR, GERENTE, and FINANCEIRO. For GERENTE the entry SHALL come after "Painel do comercial", so the manager's initial page does not change, and for FINANCEIRO it SHALL be the first entry, followed by "Pedidos", because "Clientes" is the finance initial page. ADMINISTRADOR MUST NOT see the entry, and opening a client address MUST show the access denied message.
+The portal SHALL show the "Clientes" menu entry and open the client list and the client profiles to VENDEDOR, GERENTE, and FINANCEIRO. For GERENTE the entry SHALL come after "Painel do comercial", so the manager's initial page does not change, and for FINANCEIRO it SHALL be the first entry, followed by "Pedidos" and "Painel do comercial", because "Clientes" is the finance initial page. ADMINISTRADOR MUST NOT see the entry, and opening a client address MUST show the access denied message.
 
 #### Scenario: Manager sees the client entry
 

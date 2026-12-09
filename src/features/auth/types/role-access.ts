@@ -20,7 +20,8 @@ export const menuByRole: Record<Role, readonly MenuEntry[]> = {
     { path: "/pedidos", label: "Pedidos" },
   ],
   // "Fila do financeiro" (/fila) returns with US-008 (docs/extra.md, E07);
-  // until then no menu lists it, so every role is denied the address.
+  // until then no menu lists it, and the router sends /fila to the initial
+  // page of the role.
   FINANCEIRO: [
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Pedidos" },
