@@ -68,4 +68,29 @@ describe("SelectField", () => {
 
     expect(screen.getByRole("combobox", { name: "Ir para" })).toBeDisabled();
   });
+
+  it("keeps an unavailable option readable but not selectable", () => {
+    render(
+      <SelectField
+        label="Vendedor no ERP"
+        options={[
+          { value: "Juliana Freitas", label: "Juliana Freitas" },
+          {
+            value: "Patrícia Lins",
+            label: "Patrícia Lins (ligado a Patrícia Lins)",
+            disabled: true,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("option", { name: "Juliana Freitas" }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("option", {
+        name: "Patrícia Lins (ligado a Patrícia Lins)",
+      }),
+    ).toBeDisabled();
+  });
 });
