@@ -67,7 +67,7 @@ Password fields use `type="password"` and `autocomplete="new-password"`. The val
 
 ### Interface texts
 
-The task gives the title, the text, the columns, the role names, the button, the field names, the notice of the reset, and the five code messages. The rest follows the portal's other screens and is listed here so the reviewers can change it: "Carregando usuários…", "Não foi possível carregar os usuários. Tente de novo.", "Nenhum usuário cadastrado ainda.", the modal titles "Cadastrar usuário", "Editar {nome}", and "Redefinir senha de {nome}", the actions "Cadastrar", "Salvar", and "Redefinir senha", the column "Ações", the field validation messages, "Não foi possível salvar. Tente de novo.", "Não foi possível redefinir a senha. Tente de novo.", "Não foi possível carregar os vendedores do ERP.", and the deactivation confirmation.
+The task gives the title, the text, the columns, the role names, the button, the field names, the notice of the reset, and the five code messages. The rest follows the portal's other screens and is listed here so the reviewers can change it: "Carregando usuários…", "Não foi possível carregar os usuários. Tente de novo.", "Nenhum usuário cadastrado ainda.", the modal titles "Cadastrar usuário", "Editar {nome}", and "Redefinir senha de {nome}", the actions "Cadastrar", "Salvar", and "Redefinir senha", the column "Ações", the field validation messages, "Não foi possível salvar. Tente de novo.", "Não foi possível redefinir a senha. Tente de novo.", "Não foi possível carregar os vendedores do ERP.", "Sua conta foi desativada, mas não foi possível sair do portal. Tente de novo.", and the deactivation confirmation.
 
 ### No ADR
 
