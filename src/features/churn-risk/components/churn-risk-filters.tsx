@@ -1,5 +1,4 @@
-import { useId } from "react";
-
+import { CheckboxField } from "@/shared/components/ui/checkbox-field";
 import { SelectField } from "@/shared/components/ui/select-field";
 
 import {
@@ -47,7 +46,6 @@ export function ChurnRiskFilters({
   showSeller,
   onChange,
 }: ChurnRiskFiltersProps) {
-  const lateOnlyId = useId();
   const sellerOptions = withMissing(
     sellers.map((seller) => ({
       value: seller.codigoVendedor,
@@ -90,23 +88,13 @@ export function ChurnRiskFilters({
         }}
         className="sm:w-64"
       />
-      <div className="flex min-h-11 items-center gap-2">
-        <input
-          id={lateOnlyId}
-          type="checkbox"
-          checked={lateOnly}
-          onChange={(event) => {
-            onChange(filters, event.target.checked);
-          }}
-          className="size-5 cursor-pointer accent-primary"
-        />
-        <label
-          htmlFor={lateOnlyId}
-          className="cursor-pointer text-body text-foreground"
-        >
-          {LATE_ONLY}
-        </label>
-      </div>
+      <CheckboxField
+        label={LATE_ONLY}
+        checked={lateOnly}
+        onChange={(event) => {
+          onChange(filters, event.target.checked);
+        }}
+      />
     </div>
   );
 }

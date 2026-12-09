@@ -308,6 +308,7 @@ Live in `src/shared/components/ui/`. Features and screens use them; they never r
 
 - **Button:** primary, secondary (outline), text, disabled, in progress. Light: primary Capibaribe with Porcelana text. Dark: primary Bruma with Marinho text, secondary outline Porcelana.
 - **Text field, text area and select:** label always visible above; a text area (a few lines of free text, such as "Próxima ação") shows its limit as a hint under it; error shows a Pitanga border and a message with an icon, and marks the control invalid.
+- **Checkbox:** a native box (Capibaribe in light, Bruma in dark, through the primary token) with its label at the right, in a row at least 44 px high; the label toggles it too. Disabled: the label takes the disabled color. Used for an on/off filter, such as "Só com contato atrasado".
 - **Status chip:** text always visible, plus fill, outline and icon. Red only for errors.
 
 | Family       | Status                   | Text in the portal  | Told apart by                                         |

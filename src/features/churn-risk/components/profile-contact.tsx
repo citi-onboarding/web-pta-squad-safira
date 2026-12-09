@@ -16,7 +16,8 @@ import { ContactRecording } from "./contact-recording";
 import { ContactState } from "./contact-state";
 
 // The list rarely changes within a minute; a profile opened from the page
-// "Clientes em risco", or another profile right after, reuses it.
+// "Clientes em risco", or another profile right after, reuses it (the page
+// itself reads it again every time).
 const PROFILE_STALE_TIME = 60_000;
 
 type ProfileContactProps = {
@@ -40,7 +41,8 @@ type ProfileContactProps = {
 // block keep in the cache, found by the client's id: a segment changed in the
 // ERP after the calculation does not hide it. A client outside the list (low
 // band, or out of the latest calculation) shows nothing, except the message
-// of a contact the API refused.
+// of a contact the API refused, which stays even after the profile is read
+// again with a low band or no risk.
 export function ProfileContact({
   client,
   customerId,

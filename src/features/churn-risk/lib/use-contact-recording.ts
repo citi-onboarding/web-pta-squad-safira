@@ -10,7 +10,7 @@ import type { ContactDraft } from "./contact-draft";
 
 // Where the focus goes once the dialog closes: the recorded contact of a
 // risk, or the message of a refusal.
-export type ContactFocusTarget =
+type ContactFocusTarget =
   { kind: "contact"; riscoId: string } | { kind: "notice" };
 
 type ContactRecordingOptions = {

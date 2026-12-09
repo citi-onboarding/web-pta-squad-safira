@@ -13,6 +13,7 @@ import {
 } from "@/features/churn-risk/lib/churn-risk-address";
 import { isStaleCalculation } from "@/features/churn-risk/lib/stale-calculation";
 import { useContactRecording } from "@/features/churn-risk/lib/use-contact-recording";
+import { visibleClients } from "@/features/churn-risk/lib/visible-clients";
 import { churnRiskListQueryOptions } from "@/features/churn-risk/queries/churn-risk-query";
 import type { ChurnRiskListFilters } from "@/features/churn-risk/types/churn-risk";
 import {
@@ -37,10 +38,6 @@ import { LoadingState } from "@/shared/components/ui/loading-state";
 import { Pagination } from "@/shared/components/ui/pagination";
 import { apiTimestamp } from "@/shared/lib/datetime";
 import { formatDateTime, formatDay } from "@/shared/lib/format-date-time";
-import { paginate } from "@/shared/lib/paginate";
-
-// Pages of 25, like the other lists; the API sends the whole list.
-const CLIENTS_PER_PAGE = 25;
 
 // FRONT-10 (S3T05): the clients at high and medium churn risk. The filters
 // and the page live in the address, so reload, sharing and the back button
@@ -94,13 +91,7 @@ export function ChurnRiskPage() {
   const paged =
     data === undefined
       ? undefined
-      : paginate(
-          lateOnly
-            ? data.itens.filter((item) => item.contatoAtrasado)
-            : data.itens,
-          address.page,
-          CLIENTS_PER_PAGE,
-        );
+      : visibleClients(data.itens, lateOnly, address.page);
 
   // A page out of range shows the nearest one and moves the address there.
   const moveTo =

@@ -17,8 +17,10 @@ import type {
 
 const LIST_KEY = ["churn-risk", "list"] as const;
 
-// The list of one scope and filters. Read again every time it is shown,
-// because the weekly calculation and other managers' contacts change it.
+// The list of one scope and filters. The page reads it again every time it
+// is shown (`staleTime` 0), because the weekly calculation and other
+// people's contacts change it; the client profile reuses it for one minute
+// (`PROFILE_STALE_TIME` in profile-contact.tsx).
 export function churnRiskListQueryOptions(
   client: ApiClient,
   filters: ChurnRiskListFilters,
