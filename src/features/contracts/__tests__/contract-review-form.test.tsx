@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -162,6 +162,102 @@ describe("contract review form", () => {
     ).not.toBeInTheDocument();
   });
 
+  describe("client search states", () => {
+    function manyClients(count: number) {
+      return Array.from({ length: count }, (_, index) => {
+        const number = String(index + 1).padStart(2, "0");
+        return {
+          ...clientPage().itens[0],
+          id: `20000000-0000-4000-8000-0000000001${number}`,
+          codigoErp: `C91${number}`,
+          razaoSocial: `Comercial Serrano ${number} Ltda`,
+          cnpj: `112223330001${number}`,
+        };
+      });
+    }
+
+    it("shows at most 8 matches and asks for a narrower term", async () => {
+      serveContracts();
+      server.use(
+        http.get(`${API_URL}/clientes`, () =>
+          HttpResponse.json({
+            ...clientPage(),
+            itens: manyClients(10),
+            total: 10,
+          }),
+        ),
+      );
+      renderForm({ ...EXAMPLE, cliente: null });
+      const user = userEvent.setup({ delay: null });
+
+      await user.type(
+        screen.getByRole("searchbox", { name: "Cliente" }),
+        "Serrano",
+      );
+
+      expect(
+        await screen.findByText(
+          "Mostrando 8 de 10 clientes. Refine a busca para ver mais.",
+        ),
+      ).toBeVisible();
+      expect(
+        within(
+          screen.getByRole("list", { name: "Clientes encontrados" }),
+        ).getAllByRole("button"),
+      ).toHaveLength(8);
+    });
+
+    it("says when no client matches", async () => {
+      serveContracts();
+      renderForm({ ...EXAMPLE, cliente: null });
+      const user = userEvent.setup({ delay: null });
+
+      await user.type(
+        screen.getByRole("searchbox", { name: "Cliente" }),
+        "C7777",
+      );
+
+      expect(
+        await screen.findByText("Nenhum cliente encontrado."),
+      ).toBeVisible();
+    });
+
+    it("says the clients are loading, then offers to try again after a failure", async () => {
+      let fail = true;
+      serveContracts();
+      server.use(
+        http.get(`${API_URL}/clientes`, async () => {
+          await delay(50);
+          return fail
+            ? HttpResponse.json(
+                { title: "Internal Server Error", status: 500, detail: "x" },
+                { status: 500 },
+              )
+            : HttpResponse.json(clientPage());
+        }),
+      );
+      renderForm({ ...EXAMPLE, cliente: null });
+      const user = userEvent.setup({ delay: null });
+
+      await user.type(
+        screen.getByRole("searchbox", { name: "Cliente" }),
+        "C9002",
+      );
+      expect(screen.getByText("Carregando clientes…")).toBeInTheDocument();
+      expect(
+        await screen.findByText("Não foi possível carregar os clientes."),
+      ).toBeVisible();
+      fail = false;
+      await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+      expect(
+        await screen.findByRole("button", {
+          name: "Construtora Escarpa S.A. · C9002",
+        }),
+      ).toBeVisible();
+    });
+  });
+
   describe("notice lead time", () => {
     it("starts at 30 and says when the portal warns", () => {
       serveContracts();
@@ -299,6 +395,16 @@ describe("contract review form", () => {
         "Informe o aviso prévio em dias, de 0 a 3650.",
       );
       expect(sent).toEqual([]);
+    });
+
+    it("moves the focus to the first wrong field", async () => {
+      serveContracts();
+      renderForm({ ...EXAMPLE, inicio: undefined, fim: undefined });
+      const user = userEvent.setup({ delay: null });
+
+      await user.click(save());
+
+      expect(field("Início da vigência")).toHaveFocus();
     });
 
     it("refuses an end before the start", async () => {
@@ -489,6 +595,26 @@ describe("contract review form", () => {
       expect(await screen.findByText("Lista de contratos")).toBeVisible();
       expect(router.state.location.pathname).toBe("/contratos");
       expect(sent).toEqual([]);
+    });
+
+    it("moves the focus to the question and back to Descartar", async () => {
+      serveContracts();
+      renderForm();
+      const user = userEvent.setup({ delay: null });
+
+      await user.click(screen.getByRole("button", { name: "Descartar" }));
+      await waitFor(() => {
+        expect(
+          screen.getByRole("heading", { name: "Descartar este contrato?" }),
+        ).toHaveFocus();
+      });
+      await user.click(
+        screen.getByRole("button", { name: "Voltar à conferência" }),
+      );
+
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: "Descartar" })).toHaveFocus();
+      });
     });
 
     it("goes back to the review with what was typed", async () => {
