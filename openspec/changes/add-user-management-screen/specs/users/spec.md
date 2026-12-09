@@ -83,7 +83,7 @@ The list SHALL show 25 users per page with the portal's pagination, with the pag
 
 ### Requirement: User editing and deactivation
 
-"Editar {nome}" on each row SHALL open a form with the user's name, role, ERP salesperson (only for Vendedor), and situation (Ativo or Inativo). Saving SHALL send only the fields the administrator changed in the form, so a save never undoes what another administrator changed in the meantime in a field left untouched. When nothing changed, "Salvar" SHALL close the form without sending. Moving a Vendedor linked to an ERP salesperson to another role SHALL clear that link, which frees the name. A user of another role who still holds a name SHALL keep it when the role does not change from Vendedor, so renaming that user never frees the name; a user with no link SHALL not receive a cleared link. The user's own ERP salesperson SHALL be available in the options. When the ERP no longer lists it, it SHALL stay the chosen option and read "{name} (não está mais no ERP)", so the form never sends a name the field does not show. When the situation changes from Ativo to Inativo, saving SHALL first ask on the screen "Desativar {nome}?" with "A pessoa perde o acesso ao portal.", "Desativar", and "Voltar", and SHALL send only after "Desativar". After a successful save, the form SHALL close, and the list and the ERP salespeople SHALL be read again.
+"Editar {nome}" on each row SHALL open a form with the user's name, role, ERP salesperson (only for Vendedor), and situation (Ativo or Inativo). Saving SHALL send only the fields the administrator changed in the form, so a save never undoes what another administrator changed in the meantime in a field left untouched. When nothing changed, "Salvar" SHALL close the form without sending. Saving a role other than Vendedor for a user linked to an ERP salesperson SHALL clear that link, which frees the name; a user with no link SHALL not receive a cleared link. The user's own ERP salesperson SHALL be available in the options. When the ERP no longer lists it, it SHALL stay the chosen option and read "{name} (não está mais no ERP)", so the form never sends a name the field does not show. When the situation changes from Ativo to Inativo, saving SHALL first ask on the screen "Desativar {nome}?" with "A pessoa perde o acesso ao portal.", "Desativar", and "Voltar", and SHALL send only after "Desativar". After a successful save, the form SHALL close, and the list and the ERP salespeople SHALL be read again.
 
 #### Scenario: Change of name and role
 
@@ -94,11 +94,6 @@ The list SHALL show 25 users per page with the portal's pagination, with the pag
 
 - **WHEN** the administrator edits a manager, changes only the name, and saves
 - **THEN** the server receives only the new name, without the role, the situation, or an ERP salesperson
-
-#### Scenario: Renaming a manager who still holds an ERP salesperson
-
-- **WHEN** the administrator only changes the name of a Gerente comercial still linked to the ERP salesperson "Bruna Dias"
-- **THEN** the server receives only the new name, and the link to "Bruna Dias" stays
 
 #### Scenario: Nothing changed
 
