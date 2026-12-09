@@ -60,3 +60,4 @@
 - [x] 8.4 Refactor: `lastPage()` moves to `paginate.ts`; the row key is the row position alone.
   - `pnpm exec vitest run src/shared src/features/erp-sync src/app/routes/sync-page.test.tsx src/app/routes/my-orders-page.test.tsx` passed 274 tests in 37 files; `pnpm exec tsc --noEmit` and `pnpm lint` passed.
 - [x] 8.5 Run the gates one at a time and record them in `docs/changes/add-erp-sync-log-screen.md`.
+- [x] 8.6 `e2e/sync.spec.ts`: wait for the request of page 2 and the focus on "Página 2 de 2." before reading the list. Page 2 of the fake API repeats a cycle of page 1, so the check passed on the placeholder and read the request list too early; it failed once at 390 px in light theme. `pnpm exec playwright test e2e/sync.spec.ts --repeat-each=3` passed 18 of 18.

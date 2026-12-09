@@ -184,8 +184,11 @@ for (const viewport of VIEWPORTS) {
           .getByRole("link", { name: "Próxima" })
           .click();
         await expect(page).toHaveURL("/sync?pagina=2");
+        // Page 2 repeats a cycle of page 1, so wait for its own request and
+        // for the focus on its announcement before reading the list.
+        await expect.poll(() => asked.at(-1)).toEqual({ pagina: "2" });
+        await expect(page.getByText("Página 2 de 2.")).toBeFocused();
         await expect(list.getByText("Lendo clientes")).toBeVisible();
-        expect(asked.at(-1)).toEqual({ pagina: "2" });
       });
     });
   }
