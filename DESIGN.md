@@ -310,16 +310,20 @@ Live in `src/shared/components/ui/`. Features and screens use them; they never r
 - **Text field and select:** label always visible above; error shows a Pitanga border and a message with an icon, and marks the control invalid.
 - **Status chip:** text always visible, plus fill, outline and icon. Red only for errors.
 
-| Family       | Status                   | Text in the portal  | Told apart by                                         |
-| ------------ | ------------------------ | ------------------- | ----------------------------------------------------- |
-| Client       | Ativo                    | "Ativo"             | Solid Marinho outline, check, no fill                 |
-| Client       | Bloqueado                | "Bloqueado"         | Bruma fill, lock                                      |
-| Client       | Inativo                  | "Inativo"           | Dashed outline                                        |
-| Order/credit | Enviado ao ERP, Aprovado | as in the prototype | Filled Marinho, check                                 |
-| Order/credit | Aguardando financeiro    | as in the prototype | Capibaribe outline, clock ("Em análise" in the guide) |
-| Order/credit | Bloqueado por crédito    | as in the prototype | Bruma fill, warning triangle ("Barrado: crédito")     |
-| Order/credit | Rascunho, Enviando       | as in the prototype | Dashed outline, pencil                                |
-| Order/credit | Erro de envio, Recusado  | as in the prototype | Pitanga outline and text on Pitanga light, cross      |
+| Family       | Status                   | Text in the portal       | Told apart by                                         |
+| ------------ | ------------------------ | ------------------------ | ----------------------------------------------------- |
+| Client       | Ativo                    | "Ativo"                  | Solid Marinho outline, check, no fill                 |
+| Client       | Bloqueado                | "Bloqueado"              | Bruma fill, lock                                      |
+| Client       | Inativo                  | "Inativo"                | Dashed outline                                        |
+| Order/credit | Enviado ao ERP, Aprovado | as in the prototype      | Filled Marinho, check                                 |
+| Order/credit | Aguardando financeiro    | as in the prototype      | Capibaribe outline, clock ("Em análise" in the guide) |
+| Order/credit | Bloqueado por crédito    | as in the prototype      | Bruma fill, warning triangle ("Barrado: crédito")     |
+| Order/credit | Rascunho, Enviando       | as in the prototype      | Dashed outline, pencil                                |
+| Order/credit | Erro de envio, Recusado  | as in the prototype      | Pitanga outline and text on Pitanga light, cross      |
+| Contract     | Em dia                   | "Em dia"                 | Solid Marinho outline, calendar with a check          |
+| Contract     | Avisar                   | "Avisar até {data}"      | Bruma fill, bell                                      |
+| Contract     | Prazo de aviso vencido   | "Prazo de aviso vencido" | Filled Marinho, warning triangle                      |
+| Contract     | Vencido                  | "Vencido"                | Dashed outline, calendar with a cross                 |
 
 - **Banner:** information (Bruma background, info icon) and error (Pitanga light background, Pitanga outline and icon, announced to screen readers). Always icon plus text.
 - **Card:** only when it groups something.
