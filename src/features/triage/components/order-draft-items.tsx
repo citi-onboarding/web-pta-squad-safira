@@ -68,13 +68,16 @@ export function OrderDraftItems({
     );
   }
 
-  const count = order.itens.length;
+  // Removed items leave the count, as in the prototype.
+  const count = order.itens.filter(
+    (item) => reviews[itemKey(item, order.itens)]?.kind !== "removed",
+  ).length;
   const pending = pendingCount(order.itens, reviews);
 
   return (
     <div className="flex flex-col gap-3">
       <p className="text-body font-semibold">
-        {`Itens lidos · ${String(count)} ${count === 1 ? "item" : "itens"} · ${String(pending)} para revisar`}
+        {`Itens lidos · ${String(count)} ${count === 1 ? "item" : "itens"} · ${pending === 0 ? "todos conferidos" : `${String(pending)} para revisar`}`}
       </p>
       {order.alertas.map((alert, index) => (
         <Banner key={`${String(index)}-${alert.categoria}`} tone="info">
@@ -97,18 +100,21 @@ export function OrderDraftItems({
           </tr>
         </thead>
         <tbody>
-          {order.itens.map((item) => (
-            <ItemRows
-              key={itemKey(item)}
-              client={client}
-              item={item}
-              editable={editable}
-              review={reviews[itemKey(item)]}
-              onReview={(review) => {
-                onReview(itemKey(item), review);
-              }}
-            />
-          ))}
+          {order.itens.map((item) => {
+            const key = itemKey(item, order.itens);
+            return (
+              <ItemRows
+                key={key}
+                client={client}
+                item={item}
+                editable={editable}
+                review={reviews[key]}
+                onReview={(review) => {
+                  onReview(key, review);
+                }}
+              />
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -209,7 +215,13 @@ function ItemReviewControls({
   review,
   onReview,
 }: ItemReviewControlsProps) {
-  if (item.situacao === "REVISAR_UNIDADE" && item.produto !== null) {
+  // A unit mismatch on an inactive product takes another product instead,
+  // like an unmatched item (RN-04).
+  if (
+    item.situacao === "REVISAR_UNIDADE" &&
+    item.produto !== null &&
+    item.produto.ativo
+  ) {
     const unit = item.produto.unidade;
     return (
       <div className="flex flex-col gap-2 rounded-tile bg-highlight/40 px-3 py-2">

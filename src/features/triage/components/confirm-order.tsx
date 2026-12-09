@@ -17,6 +17,7 @@ import {
   CLIENT_BLOCKED,
   CLIENT_INACTIVE,
   CONFIRM_FAILED,
+  CONFIRM_NOTE,
   DOCUMENT_REFUSED,
   ITEMS_COPIED,
   ITEMS_NOT_COPIED,
@@ -103,6 +104,7 @@ export function ConfirmOrder({
           </p>
         )}
       </div>
+      <p className="text-caption text-muted">{CONFIRM_NOTE}</p>
       {confirm.isError ? (
         <Banner tone="error">
           {problem === "DOCUMENTO_JA_CONFIRMADO" ? (

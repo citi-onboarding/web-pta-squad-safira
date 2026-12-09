@@ -15,7 +15,9 @@ export function TriageResultPage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-title-2 font-bold">Resultado da triagem</h1>
+      {/* Keyed by id: another triage starts with no review left over. */}
       <TriageResult
+        key={id}
         client={client}
         triageId={id}
         role={session.data?.papel === "GERENTE" ? "GERENTE" : "VENDEDOR"}

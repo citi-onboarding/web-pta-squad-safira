@@ -2,6 +2,7 @@ import {
   CLIENT_BLOCKED,
   CLIENT_INACTIVE,
   NEED_CLIENT,
+  NO_ITEMS_LEFT,
   REVIEW_ITEMS,
   TOO_MANY_LINES,
   otherPortfolio,
@@ -30,8 +31,18 @@ export type ItemReview =
 // line.
 export type ItemReviews = Partial<Record<string, ItemReview>>;
 
-export function itemKey(item: TriageOrderItem): string {
-  return item.trechos.join("\n");
+// The item's document lines, plus its occurrence when an earlier item of
+// `items` printed the same lines, so two equal lines keep their own review.
+export function itemKey(
+  item: TriageOrderItem,
+  items: readonly TriageOrderItem[] = [],
+): string {
+  const lines = item.trechos.join("\n");
+  const index = items.indexOf(item);
+  const earlier = items
+    .slice(0, Math.max(index, 0))
+    .filter((other) => other.trechos.join("\n") === lines).length;
+  return earlier === 0 ? lines : `${lines}\n#${String(earlier + 1)}`;
 }
 
 const MAX_QUANTITY = 9999;
@@ -56,25 +67,35 @@ export function isPending(
     case "CONFERIDO":
       return false;
     case "REVISAR_UNIDADE":
-      return !(
-        review?.kind === "quantity" && parseQuantity(review.quantidade) !== null
-      );
+      // An inactive product cannot go into the order (RN-04): the item takes
+      // another product or is removed, like an unmatched one.
+      if (item.produto?.ativo !== false) {
+        return !(
+          review?.kind === "quantity" &&
+          parseQuantity(review.quantidade) !== null
+        );
+      }
+      return isPendingChoice(review);
     case "CONFIRMAR_SOMA":
       return review?.kind !== "sum";
     case "SEM_CORRESPONDENCIA":
-      return !(
-        review?.kind === "removed" ||
-        (review?.kind === "product" &&
-          parseQuantity(review.quantidade) !== null)
-      );
+      return isPendingChoice(review);
   }
+}
+
+function isPendingChoice(review: ItemReview | undefined): boolean {
+  return !(
+    review?.kind === "removed" ||
+    (review?.kind === "product" && parseQuantity(review.quantidade) !== null)
+  );
 }
 
 export function pendingCount(
   items: readonly TriageOrderItem[],
   reviews: ItemReviews,
 ): number {
-  return items.filter((item) => isPending(item, reviews[itemKey(item)])).length;
+  return items.filter((item) => isPending(item, reviews[itemKey(item, items)]))
+    .length;
 }
 
 // Why "Confirmar e montar o pedido" is disabled, the first reason that
@@ -103,6 +124,9 @@ export function confirmBlock(
   // The server refuses these lines only after the document is confirmed, so
   // the page refuses them first (design, "Review state in the page").
   const lines = reviewedLines(items, reviews);
+  if (lines.length === 0) {
+    return NO_ITEMS_LEFT;
+  }
   const oversized = lines.find((line) => line.quantidade > MAX_QUANTITY);
   if (oversized) {
     return quantityAboveLimit(codeOf(items, reviews, oversized.produtoId));
@@ -117,7 +141,7 @@ function codeOf(
   produtoId: string,
 ): string {
   for (const item of items) {
-    const review = reviews[itemKey(item)];
+    const review = reviews[itemKey(item, items)];
     if (review?.kind === "product" && review.produto.id === produtoId) {
       return review.produto.codigoErp;
     }
@@ -161,7 +185,7 @@ export function reviewedLines(
 ): OrderLine[] {
   const byProduct = new Map<string, number>();
   for (const item of items) {
-    const line = lineOf(item, reviews[itemKey(item)]);
+    const line = lineOf(item, reviews[itemKey(item, items)]);
     if (line !== null) {
       byProduct.set(
         line.produtoId,

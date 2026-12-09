@@ -47,7 +47,6 @@ export function UploadArea({ client, clienteId, onUploaded }: UploadAreaProps) {
         triageQueryOptions(client, result.id).queryKey,
         result,
       );
-      onUploaded(result.id);
     },
   });
 
@@ -131,7 +130,13 @@ export function UploadArea({ client, clienteId, onUploaded }: UploadAreaProps) {
           <Button
             loading={upload.isPending}
             onClick={() => {
-              upload.mutate(file);
+              // Given here, not in useMutation, so leaving the page during
+              // the upload does not pull the person back to the result.
+              upload.mutate(file, {
+                onSuccess: (result) => {
+                  onUploaded(result.id);
+                },
+              });
             }}
           >
             Enviar documento

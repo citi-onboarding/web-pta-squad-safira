@@ -82,6 +82,43 @@ describe("isPending", () => {
   });
 });
 
+describe("inactive product on a unit mismatch", () => {
+  const inactive = {
+    ...unitMismatch,
+    produto: { ...unitMismatch.produto!, ativo: false },
+  };
+
+  it("holds it even with a quantity typed", () => {
+    expect(isPending(inactive, { kind: "quantity", quantidade: "3" })).toBe(
+      true,
+    );
+  });
+
+  it("frees it with another product and a quantity, or its removal", () => {
+    expect(
+      isPending(inactive, { kind: "product", produto: LAMP, quantidade: "3" }),
+    ).toBe(false);
+    expect(isPending(inactive, { kind: "removed" })).toBe(false);
+  });
+});
+
+describe("itemKey", () => {
+  it("tells apart two items with the same document lines", () => {
+    const first = orderItem({
+      posicao: 0,
+      trechos: ["4 UN Luminária"],
+      produto: null,
+      quantidade: null,
+      situacao: "SEM_CORRESPONDENCIA",
+    });
+    const second = { ...first, posicao: 1 };
+    const items = [first, second];
+
+    expect(itemKey(first, items)).not.toBe(itemKey(second, items));
+    expect(itemKey(first, items)).toBe(itemKey(first));
+  });
+});
+
 describe("confirmBlock", () => {
   it("allows a pending order with every item resolved", () => {
     expect(confirmBlock(orderResult(), ALL_RESOLVED)).toBeNull();
@@ -157,6 +194,16 @@ describe("confirmBlock", () => {
     expect(confirmBlock(result, {})).toBe(
       "O pedido passa de 50 itens. Remova itens para continuar.",
     );
+  });
+
+  it("refuses an order with every item removed", () => {
+    const result = orderResult({
+      pedido: { ...orderResult().pedido!, itens: [unmatched] },
+    });
+
+    expect(
+      confirmBlock(result, { [itemKey(unmatched)]: { kind: "removed" } }),
+    ).toBe("Todos os itens foram removidos. Monte o pedido manualmente.");
   });
 
   it("keeps a review on its document lines, not on its position", () => {

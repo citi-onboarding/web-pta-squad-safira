@@ -68,6 +68,10 @@ export const CLIENT_BLOCKED =
   "Cliente bloqueado: não é possível montar pedido.";
 export const CLIENT_INACTIVE = "Cliente inativo: não é possível montar pedido.";
 export const REVIEW_ITEMS = "Revise os itens marcados para continuar.";
+export const NO_ITEMS_LEFT =
+  "Todos os itens foram removidos. Monte o pedido manualmente.";
+export const CONFIRM_NOTE =
+  "Ao confirmar, os itens viram um pedido em montagem e seguem as regras de crédito e envio (US-005 a US-007). O agente nunca envia nada ao ERP.";
 export const TOO_MANY_LINES =
   "O pedido passa de 50 itens. Remova itens para continuar.";
 export const ALREADY_ORDER = "Este documento já virou um pedido.";

@@ -184,7 +184,7 @@ The result SHALL list the agent's observations as text only, never as HTML or a 
 
 ### Requirement: Order items read
 
-For an order, the result SHALL read "Itens lidos · {n} item(ns) · {m} para revisar", where {m} counts the items still to resolve. It SHALL list the items with the columns Trecho do PDF, Produto do catálogo, and Qtd. Each item SHALL show its status chip:
+For an order, the result SHALL read "Itens lidos · {n} item(ns) · {m} para revisar", where {n} counts the items not removed and {m} the items still to resolve; with nothing to resolve it SHALL read "Itens lidos · {n} item(ns) · todos conferidos". It SHALL list the items with the columns Trecho do PDF, Produto do catálogo, and Qtd. Each item SHALL show its status chip:
 
 - Conferido;
 - Revisar (a unit mismatch);
@@ -199,7 +199,7 @@ An item shows "Conferido" once resolved. Every control of an item SHALL name the
 - a quantity, never prefilled ("Quantidade de {trecho}");
 - "Remover {trecho}". A removed item reads "Item removido." with "Desfazer".
 
-**Unit mismatch.** It SHALL read "Unidade não bate: o PDF pede em {unidade do documento}, o produto é vendido em {unidade do produto}. Informe a quantidade em {unidade do produto}.". With a roll conversion it SHALL also read "Cliente pediu {n} m: {r} rolos de {m} m (arredondado para cima). Avise o cliente.". The quantity field ("Quantidade de {trecho}") SHALL start empty.
+**Unit mismatch.** It SHALL read "Unidade não bate: o PDF pede em {unidade do documento}, o produto é vendido em {unidade do produto}. Informe a quantidade em {unidade do produto}.". With a roll conversion it SHALL also read "Cliente pediu {n} m: {r} rolos de {m} m (arredondado para cima). Avise o cliente.". The quantity field ("Quantidade de {trecho}") SHALL start empty. When the matched product is inactive, the item SHALL instead be resolved like an item without a match: another product and a quantity, or its removal (RN-04).
 
 **Merged item.** It SHALL read "O mesmo produto aparece em {n} linhas." with the summed quantity and "Confirmo a soma".
 
@@ -222,7 +222,17 @@ An item shows "Conferido" once resolved. Every control of an item SHALL name the
 #### Scenario: Removing an item
 
 - **WHEN** the salesperson selects "Remover {trecho}" on the unmatched item
-- **THEN** the item reads "Item removido." and it no longer counts as pending
+- **THEN** the item reads "Item removido.", it no longer counts as pending, and the count of items goes down by one
+
+#### Scenario: Unit mismatch on an inactive product
+
+- **WHEN** a unit-mismatch item comes with an inactive product
+- **THEN** it offers the product search instead of the quantity, and the order cannot be confirmed until another product is chosen or the item is removed
+
+#### Scenario: Two items with the same printed lines
+
+- **WHEN** two items print the same lines
+- **THEN** each keeps its own review
 
 #### Scenario: Cable in meters
 
@@ -249,7 +259,10 @@ For an order awaiting confirmation, the result SHALL offer "Confirmar e montar o
 4. "Este cliente é da carteira de {vendedor}. Só o vendedor da carteira ou a gerente monta o pedido.";
 5. "Revise os itens marcados para continuar.";
 6. "A quantidade de {código do produto} passa de 9999. Ajuste os itens desse produto.", when the items of one product add up to more than 9999;
-7. "O pedido passa de 50 itens. Remova itens para continuar.", when the reviewed items have more than 50 products.
+7. "O pedido passa de 50 itens. Remova itens para continuar.", when the reviewed items have more than 50 products;
+8. "Todos os itens foram removidos. Monte o pedido manualmente.", when no item is left.
+
+Beside the button, the result SHALL read "Ao confirmar, os itens viram um pedido em montagem e seguem as regras de crédito e envio (US-005 a US-007). O agente nunca envia nada ao ERP." (US-019).
 
 Confirming SHALL open the draft with the client and the document. It SHALL then send the reviewed items: each item's product and quantity, without removed items, with the items of the same product added together. After that it SHALL open the order screen with "Itens conferidos. Revise o pedido e envie.". The confirmation SHALL be sent once while in progress.
 
@@ -264,7 +277,7 @@ When the items cannot be sent after the draft opened, the document is already co
 
 #### Scenario: Button disabled for each reason
 
-- **WHEN** the client is missing, blocked, inactive, outside the user's portfolio, an item is pending, one product adds up to more than 9999, or there are more than 50 products
+- **WHEN** the client is missing, blocked, inactive, outside the user's portfolio, an item is pending, one product adds up to more than 9999, there are more than 50 products, or every item was removed
 - **THEN** the button is disabled and shows the matching reason
 
 #### Scenario: Confirm and go to the order

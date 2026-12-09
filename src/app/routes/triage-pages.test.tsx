@@ -898,6 +898,56 @@ describe("order items read", () => {
     ).toBeVisible();
   });
 
+  it("asks for another product on a unit mismatch of an inactive product", async () => {
+    const [, unitMismatch] = ITEMS_OF_EACH_STATUS;
+    serveTriage(
+      orderResult({
+        pedido: triageOrder({
+          itens: [
+            {
+              ...unitMismatch,
+              produto: { ...unitMismatch.produto!, ativo: false },
+            },
+          ],
+        }),
+      }),
+    );
+    renderAt(RESULT_PATH);
+    await findItems();
+
+    expect(
+      screen.getByRole("searchbox", {
+        name: "Produto de 250 m cabo flexível 2,5",
+      }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("textbox", {
+        name: "Quantidade de 250 m cabo flexível 2,5",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Confirmar e montar o pedido" }),
+    ).toBeDisabled();
+  });
+
+  it("tells that every item is checked", async () => {
+    serveTriage(
+      orderResult({
+        pedido: triageOrder({ itens: [ITEMS_OF_EACH_STATUS[0]] }),
+      }),
+    );
+    renderAt(RESULT_PATH);
+
+    expect(
+      await screen.findByText("Itens lidos · 1 item · todos conferidos"),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Ao confirmar, os itens viram um pedido em montagem e seguem as regras de crédito e envio (US-005 a US-007). O agente nunca envia nada ao ERP.",
+      ),
+    ).toBeVisible();
+  });
+
   it("removes an item and undoes it", async () => {
     serveTriage(orderResult());
     renderAt(RESULT_PATH);
@@ -910,7 +960,7 @@ describe("order items read", () => {
 
     expect(screen.getByText("Item removido.")).toBeVisible();
     expect(
-      screen.getByText("Itens lidos · 4 itens · 2 para revisar"),
+      screen.getByText("Itens lidos · 3 itens · 2 para revisar"),
     ).toBeVisible();
     await u.click(screen.getByRole("button", { name: "Desfazer" }));
 
