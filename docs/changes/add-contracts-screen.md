@@ -90,6 +90,15 @@ Show the sales manager every supply contract with the status of its notice deadl
 - `pnpm test:e2e`: 124 passed, including `e2e/contracts.spec.ts` (9 tests: axe at desktop and 390 px, light and dark, the Avisar filter, and the menu-to-triage flow). The first run failed 1 test: `sign-in.spec.ts` still listed the old manager menu. Updated in this change.
 - `openspec validate add-contracts-screen --strict`: valid.
 
+After merging develop with #35 and #36 (9b6aafa):
+
+- Conflicts in `router.tsx` (the `/fila` redirect stays, and `/contratos` is added) and in `StatusChip`. With a label, the chip now looks for a contract status, then a sync result, then shows an unknown code as informative. The status chip tests pass 37 of 37.
+- `pnpm format:check`: passed. Typecheck and lint: clean.
+- `pnpm verify` tests: 1064 of 1069. The 5 failures are the known timing tests, and both files pass alone: `order-editor.test.tsx` 48 of 48 and `customer-pages.test.tsx` 46 of 46.
+- `pnpm spec:validate`: 15 of 15. `pnpm skills:check`: passed.
+- e2e for `contracts`, `sign-in`, and `sync`: 24 passed.
+- CI on the pull request: passed.
+
 ## Related artifacts
 
 - Proposal: `openspec/changes/add-contracts-screen/proposal.md`
