@@ -61,7 +61,11 @@ describe("submitOrder", () => {
   it("waits up to 150 s, because the server may take 2 minutes", async () => {
     const sent = order({ status: "ENVIADO_AO_ERP", numeroErp: "P-1001" });
     const request = vi.fn().mockResolvedValue(sent);
-    const client: ApiClient = { request, serverNow: () => Date.now() };
+    const client: ApiClient = {
+      request,
+      serverNow: () => Date.now(),
+      download: () => Promise.reject(new Error("Not used.")),
+    };
 
     await submitOrder(client, ORDER_ID, BODY);
 

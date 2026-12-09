@@ -324,6 +324,10 @@ Live in `src/shared/components/ui/`. Features and screens use them; they never r
 | Contract     | Avisar                   | "Avisar até {data}"      | Bruma fill, bell                                      |
 | Contract     | Prazo de aviso vencido   | "Prazo de aviso vencido" | Filled Marinho, warning triangle                      |
 | Contract     | Vencido                  | "Vencido"                | Dashed outline, calendar with a cross                 |
+| Triage item  | Conferido                | "Conferido"              | Filled Marinho, circle with a check                   |
+| Triage item  | Revisar                  | "Revisar"                | Bruma fill, ruler                                     |
+| Triage item  | Confirmar soma           | "Confirmar soma"         | Marinho outline, sum sign                             |
+| Triage item  | Sem correspondência      | "Sem correspondência"    | Dashed outline, magnifier with a cross                |
 
 - **Banner:** information (Bruma background, info icon) and error (Pitanga light background, Pitanga outline and icon, announced to screen readers). Always icon plus text.
 - **Card:** only when it groups something.

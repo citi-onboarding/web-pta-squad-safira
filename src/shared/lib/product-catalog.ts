@@ -1,7 +1,29 @@
+import { queryOptions } from "@tanstack/react-query";
+import { z } from "zod";
+
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
-import { productPageSchema } from "../types/orders";
-import type { ProductListItem } from "../types/orders";
+// The active product catalog of GET /produtos, read by the order screen and
+// the triage review (ADR-003). Copied from openapi.json of
+// backend-pta-squad-safira; keep in sync with it.
+export const productListItemSchema = z.object({
+  id: z.uuid(),
+  codigoErp: z.string(),
+  descricao: z.string(),
+  categoria: z.string(),
+  unidade: z.string(),
+  precoTabelaCentavos: z.int().min(0),
+});
+
+export const productPageSchema = z.object({
+  itens: z.array(productListItemSchema),
+  total: z.int().min(0),
+  pagina: z.int().min(1),
+  tamanhoPagina: z.int().min(1),
+});
+
+export type ProductListItem = z.infer<typeof productListItemSchema>;
+export type ProductPage = z.infer<typeof productPageSchema>;
 
 // The same page limit as the client portfolio (ADR-002). The API answers 20
 // products per page and 100 requests per minute, so 50 pages are 1,000
@@ -60,4 +82,16 @@ export async function getProductCatalog(
     throw new Error("The active product catalog changed while it was loading.");
   }
   return products;
+}
+
+// The whole catalog, loaded once and shared by every screen that searches it.
+export function productCatalogQueryOptions(client: ApiClient) {
+  return queryOptions({
+    queryKey: ["orders", "products"] as const,
+    queryFn: () => getProductCatalog(client),
+    staleTime: 60_000,
+    // The loader retries an inconsistent snapshot. Oversized catalogs require
+    // a change on the server, so repeating their first page doesn't help.
+    retry: false,
+  });
 }

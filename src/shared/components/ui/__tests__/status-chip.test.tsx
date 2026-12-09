@@ -98,6 +98,42 @@ describe("StatusChip", () => {
     },
   );
 
+  // FRONT-08: the review status of an item read from a document. The triage
+  // writes the text; the code decides the look, never the error look.
+  it.each([
+    ["CONFERIDO", "Conferido", "filled"],
+    ["REVISAR_UNIDADE", "Revisar", "tinted"],
+    ["CONFIRMAR_SOMA", "Confirmar soma", "outline"],
+    ["SEM_CORRESPONDENCIA", "Sem correspondência", "dashed"],
+  ] as const)(
+    "shows the item status %s with the %s text and its own look",
+    (status, text, appearance) => {
+      const { container } = render(<StatusChip status={status} label={text} />);
+
+      expect(screen.getByText(text)).toBeVisible();
+      expect(container.firstElementChild).toHaveAttribute(
+        "data-appearance",
+        appearance,
+      );
+    },
+  );
+
+  it("gives each item status its own icon", () => {
+    const { container } = render(
+      <>
+        <StatusChip status="CONFERIDO" label="Conferido" />
+        <StatusChip status="REVISAR_UNIDADE" label="Revisar" />
+        <StatusChip status="CONFIRMAR_SOMA" label="Confirmar soma" />
+        <StatusChip status="SEM_CORRESPONDENCIA" label="Sem correspondência" />
+      </>,
+    );
+
+    const icons = [...container.querySelectorAll("svg")].map((icon) =>
+      icon.getAttribute("class"),
+    );
+    expect(new Set(icons).size).toBe(4);
+  });
+
   it("gives each contract status its own icon", () => {
     const { container } = render(
       <>

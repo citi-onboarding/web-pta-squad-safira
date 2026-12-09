@@ -10,9 +10,9 @@ import { LoadingState } from "@/shared/components/ui/loading-state";
 import { TextField } from "@/shared/components/ui/text-field";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { formatMoney } from "@/shared/lib/format-money";
+import { productCatalogQueryOptions } from "@/shared/lib/product-catalog";
+import { createProductSearch } from "@/shared/lib/product-search";
 
-import { createProductSearch } from "../lib/search-products";
-import { productCatalogQueryOptions } from "../queries/orders-query";
 import {
   NO_ACTIVE_PRODUCT,
   SEARCH_FAILED,
