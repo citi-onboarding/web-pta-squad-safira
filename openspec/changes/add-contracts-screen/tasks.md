@@ -1,0 +1,30 @@
+## 1. SDD
+
+- [x] 1.1 Read the task (S3T09, FRONT-09), the contracts contract on back end `develop` (`088715e`, after PR #62), the seed of S3T01, `DESIGN.md`, and the `auth` and `customers` specs.
+- [x] 1.2 Write the proposal, the `contracts` and `auth` deltas, and the design.
+- [x] 1.3 Run `pnpm exec openspec validate add-contracts-screen --strict`.
+
+## 2. Red
+
+- [ ] 2.1 Write the tests before any production code: the API and the schemas (list, create, errors), the four statuses with their chips and blocking texts, the server's order, the tags, the filter with counts and the address, pages, states, the legend, the triage action, access by role and the menu, the deadline preview with and without automatic renewal, the lead time (starts at 30, refuses 29, sends 60), the form checks, the body (no `dataLimiteAviso`, optional fields left out, cents), each save error, saving and returning to the list, and discarding with confirmation.
+- [ ] 2.2 Run the new tests and confirm they fail for the expected reason.
+
+## 3. Green
+
+- [ ] 3.1 Move the client portfolio and the client search to `src/shared/lib`, keeping the client list tests green.
+- [ ] 3.2 Add the contract chips to `StatusChip`.
+- [ ] 3.3 Add the `contracts` feature: types, API, queries, `lib/notice-deadline-preview.ts`, the list, and `ContractReviewForm`.
+- [ ] 3.4 Add `contracts-page.tsx`, the `/contratos` route, the GERENTE menu entry, and the MSW `POST /contratos` handler.
+- [ ] 3.5 Run the narrow tests until they pass, then typecheck and lint.
+
+## 4. Refactor
+
+- [ ] 4.1 Improve names and structure without changing behavior; keep the tests green.
+
+## 5. Consolidation
+
+- [ ] 5.1 Add `e2e/contracts.spec.ts` with axe at desktop and 390 px, in both themes.
+- [ ] 5.2 Update the status chip table of `DESIGN.md`.
+- [ ] 5.3 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, `openspec validate --strict`, skills), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`, one at a time, and record the results.
+- [ ] 5.4 Write `docs/changes/add-contracts-screen.md` from the template and evaluate the ADR.
+- [ ] 5.5 Review the local changes with `/citi-code-review` and `/code-review` and fix the findings with tests.
