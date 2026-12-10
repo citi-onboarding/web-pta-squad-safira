@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
 import { useSession } from "@/features/auth/queries/session-query";
+import { SellerChurnRiskBlock } from "@/features/churn-risk/components/seller-churn-risk-block";
 import {
   CUSTOMERS_PER_PAGE,
   CustomerList,
@@ -52,6 +53,8 @@ export function CustomersPage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-title-2 font-bold">Clientes</h1>
+      {/* E02 (US-028): the salesperson sees their high-risk clients first. */}
+      {portfolio === "own" ? <SellerChurnRiskBlock client={client} /> : null}
       {/* A search term is short: the field does not need the whole width. */}
       <div className="max-w-xl">
         <CustomerSearch initialValue={busca} onSearch={handleSearch} />

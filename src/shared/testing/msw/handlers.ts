@@ -27,6 +27,15 @@ export const handlers: HttpHandler[] = [
   http.get("*/clientes", () =>
     HttpResponse.json({ itens: [], total: 0, pagina: 1, tamanhoPagina: 60 }),
   ),
+  // GET /clientes-em-risco (S3T05): no calculation yet.
+  http.get("*/clientes-em-risco", () =>
+    HttpResponse.json({
+      calculadoEm: null,
+      segmentos: [],
+      vendedores: [],
+      itens: [],
+    }),
+  ),
   // GET /produtos (BACK-06): no active product found.
   http.get("*/produtos", () =>
     HttpResponse.json({ itens: [], total: 0, pagina: 1, tamanhoPagina: 20 }),

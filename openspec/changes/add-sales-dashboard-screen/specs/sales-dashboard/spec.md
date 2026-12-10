@@ -84,7 +84,7 @@ The "Semana" tab SHALL show "Vendas da semana" with the subtitle "Pedidos feitos
 
 ### Requirement: Today's overdue and risk counts
 
-The "Semana" tab SHALL show "Clientes em atraso" with the number of overdue clients and their overdue amount, and "Clientes em risco alto" with the high-risk count, "{n} entre alto e médio" and the calculation date, both marked as of today whatever the week. "Ver lista" on the overdue card SHALL open the "Clientes em atraso" tab. Without a risk calculation the risk card SHALL show "O risco ainda não foi calculado.". The risk card SHALL NOT link to another page.
+The "Semana" tab SHALL show "Clientes em atraso" with the number of overdue clients and their overdue amount, and "Clientes em risco alto" with the high-risk count, "{n} entre alto e médio" and the calculation date, both marked as of today whatever the week. "Ver lista" on the overdue card SHALL open the "Clientes em atraso" tab. Without a risk calculation the risk card SHALL show "O risco ainda não foi calculado.". The risk card's "Ver lista" to "Clientes em risco" comes with `add-churn-risk-screen`.
 
 #### Scenario: Counts of today on a past week
 

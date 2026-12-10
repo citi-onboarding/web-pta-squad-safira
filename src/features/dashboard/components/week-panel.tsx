@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useId } from "react";
 import type { ReactNode } from "react";
 
-import { Button } from "@/shared/components/ui/button";
+import { Button, ButtonLink } from "@/shared/components/ui/button";
 import {
   Card,
   CardContent,
@@ -136,10 +136,14 @@ export function WeekPanel({
   summary,
   isLoading,
   onOpenOverdue,
+  riskListPath,
 }: {
   summary: WeeklySummary;
   isLoading: boolean;
   onOpenOverdue: () => void;
+  // The page "Clientes em risco" (FRONT-10), given by the app: a feature does
+  // not import another one.
+  riskListPath: string;
 }) {
   const { clientesEmAtraso: overdue, clientesEmRisco: risk } = summary;
 
@@ -201,6 +205,13 @@ export function WeekPanel({
               <p className="text-caption text-muted">
                 {`Calculado em ${formatDay(apiTimestamp(risk.calculadoEm))}`}
               </p>
+              <ButtonLink
+                variant="secondary"
+                to={riskListPath}
+                className="self-start"
+              >
+                {SEE_LIST}
+              </ButtonLink>
             </>
           )}
         </PanelCard>

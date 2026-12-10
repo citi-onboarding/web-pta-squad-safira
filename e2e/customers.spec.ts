@@ -68,6 +68,7 @@ function profileOf(client: (typeof CLIENTS)[number]) {
       },
     ],
     ultimoPedidoEm: null,
+    risco: null,
     ultimaSincronizacao: {
       clientesEm: "2026-11-28T13:00:00.000Z",
       titulosEm: "2026-11-28T13:00:00.000Z",
@@ -115,6 +116,16 @@ async function simulateApi(page: Page) {
           ultimaSincronizacaoOk: "2026-11-28T13:00:00.000Z",
           ultimoResultado: "SUCESSO",
         },
+      });
+      return;
+    }
+
+    // E02: the salesperson's high-risk block is out of this file's scope.
+    if (url.pathname === "/clientes-em-risco") {
+      await route.fulfill({
+        status: 200,
+        headers,
+        json: { calculadoEm: null, segmentos: [], vendedores: [], itens: [] },
       });
       return;
     }

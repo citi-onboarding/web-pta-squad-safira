@@ -116,7 +116,7 @@ describe("signed-in layout", () => {
       within(select)
         .getAllByRole("option")
         .map((o) => o.textContent),
-    ).toEqual(["Clientes", "Meus pedidos"]);
+    ).toEqual(["Clientes", "Clientes em risco", "Meus pedidos"]);
 
     await userEvent.setup().selectOptions(select, "Meus pedidos");
 

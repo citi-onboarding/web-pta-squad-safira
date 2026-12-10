@@ -260,13 +260,88 @@ describe("CustomerDetail: reserved blocks", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps a place for the churn risk", () => {
-    renderDetail();
+  it("keeps a place for the churn risk while none is calculated", () => {
+    renderDetail(customerProfile({ risco: null }));
 
     expect(
       screen.getByText(
         "O risco de deixar de comprar aparece aqui quando estiver calculado.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("shows a high churn risk with its reason and calculation time", () => {
+    renderDetail(
+      customerProfile({
+        risco: {
+          faixa: "ALTO",
+          motivoPrincipal: "Está há 75 dias sem comprar.",
+          // 06:00 in Recife.
+          calculadoEm: "2026-12-07T09:00:00.000Z",
+        },
+      }),
+    );
+
+    const card = screen.getByRole("region", {
+      name: "Risco de deixar de comprar",
+    });
+    expect(within(card).getByText("Risco alto")).toBeVisible();
+    expect(within(card).getByRole("term")).toHaveTextContent(
+      "Motivo principal",
+    );
+    expect(within(card).getByRole("definition")).toHaveTextContent(
+      "Está há 75 dias sem comprar.",
+    );
+    expect(
+      within(card).getByText("Calculado em 07/12/2026 06:00"),
+    ).toBeVisible();
+    expect(
+      within(card).queryByText(
+        "O risco de deixar de comprar aparece aqui quando estiver calculado.",
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["MEDIO", "Risco médio"],
+    ["BAIXO", "Risco baixo"],
+  ] as const)("shows the %s band in words", (faixa, text) => {
+    renderDetail(
+      customerProfile({
+        risco: {
+          faixa,
+          motivoPrincipal: "Compra no ritmo de sempre.",
+          calculadoEm: "2026-12-07T09:00:00.000Z",
+        },
+      }),
+    );
+
+    expect(screen.getByText(text)).toBeVisible();
+    expect(screen.getByText("Compra no ritmo de sempre.")).toBeVisible();
+  });
+
+  it("shows the contact given by the page inside the risk card", () => {
+    render(
+      <MemoryRouter>
+        <CustomerDetail
+          customer={customerProfile({
+            risco: {
+              faixa: "ALTO",
+              motivoPrincipal: "Está há 75 dias sem comprar.",
+              calculadoEm: "2026-12-07T09:00:00.000Z",
+            },
+          })}
+          canStartOrders
+          backTo="/clientes"
+          orders={null}
+          riskContact={<p>Contato até 09/12/2026</p>}
+        />
+      </MemoryRouter>,
+    );
+
+    const card = screen.getByRole("region", {
+      name: "Risco de deixar de comprar",
+    });
+    expect(within(card).getByText("Contato até 09/12/2026")).toBeVisible();
   });
 });

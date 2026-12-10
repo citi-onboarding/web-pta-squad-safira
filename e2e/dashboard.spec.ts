@@ -302,6 +302,23 @@ test.describe("sales dashboard, manager flow", () => {
         .getByRole("button", { name: "Delta Construções Ltda" }),
     ).toHaveCount(0);
   });
+
+  test("opens the clients at risk from the high-risk card", async ({
+    page,
+  }) => {
+    await simulateApi(page, "GERENTE");
+    await page.goto("/painel");
+
+    await page
+      .getByRole("region", { name: "Clientes em risco alto" })
+      .getByRole("link", { name: "Ver lista" })
+      .click();
+
+    await expect(page).toHaveURL(/\/clientes-em-risco$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Clientes em risco" }),
+    ).toBeVisible();
+  });
 });
 
 test.describe("sales dashboard, finance", () => {
