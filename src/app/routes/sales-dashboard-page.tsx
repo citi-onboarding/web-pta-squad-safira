@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
 import { useSession } from "@/features/auth/queries/session-query";
+import { CHURN_RISK_PATH } from "@/shared/lib/app-paths";
 import { ContractNotices } from "@/features/dashboard/components/contract-notices";
 import { OverduePanel } from "@/features/dashboard/components/overdue-panel";
 import {
@@ -128,6 +129,7 @@ export function SalesDashboardPage() {
               summary={week.data}
               isLoading={week.isPlaceholderData}
               onOpenOverdue={() => goToTab("atraso")}
+              riskListPath={CHURN_RISK_PATH}
             />
           ) : week.isError && !week.isFetching ? (
             <ErrorState

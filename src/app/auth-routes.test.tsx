@@ -210,17 +210,27 @@ describe("access by role", () => {
 
 describe("menu by role", () => {
   it.each([
-    ["patricia@distrilux.test", "/clientes", ["Clientes", "Meus pedidos"]],
+    [
+      "patricia@distrilux.test",
+      "/clientes",
+      ["Clientes", "Clientes em risco", "Meus pedidos"],
+    ],
     // FRONT-03: manager and finance also see "Clientes" (prototype menus).
     [
       "fernanda@distrilux.test",
       "/painel",
-      ["Painel do comercial", "Contratos e avisos", "Clientes", "Pedidos"],
+      [
+        "Painel do comercial",
+        "Clientes em risco",
+        "Contratos e avisos",
+        "Clientes",
+        "Pedidos",
+      ],
     ],
     [
       "sergio@distrilux.test",
       "/clientes",
-      ["Clientes", "Pedidos", "Painel do comercial"],
+      ["Clientes", "Clientes em risco", "Pedidos", "Painel do comercial"],
     ],
     [
       "lucas@distrilux.test",

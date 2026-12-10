@@ -204,6 +204,7 @@ test("finance starts at Clientes and does not see the finance queue", async ({
   const menu = page.getByRole("navigation", { name: "Menu" });
   await expect(menu.getByRole("link")).toHaveText([
     "Clientes",
+    "Clientes em risco",
     "Pedidos",
     "Painel do comercial",
   ]);

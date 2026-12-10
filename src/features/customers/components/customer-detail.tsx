@@ -6,13 +6,15 @@ import { Button, ButtonLink } from "@/shared/components/ui/button";
 import {
   Card,
   CardContent,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
 import { DataTable } from "@/shared/components/ui/data-table";
 import { ExpiredContractBanner } from "@/shared/components/ui/expired-contract-banner";
+import { RiskChip } from "@/shared/components/ui/risk-chip";
 import { StatusChip } from "@/shared/components/ui/status-chip";
-import { parseAbsolute } from "@/shared/lib/datetime";
+import { apiTimestamp, parseAbsolute } from "@/shared/lib/datetime";
 import { formatCnpj } from "@/shared/lib/format-cnpj";
 import { formatDate } from "@/shared/lib/format-date";
 import { formatDateTime } from "@/shared/lib/format-date-time";
@@ -20,6 +22,7 @@ import { formatMoney } from "@/shared/lib/format-money";
 
 import type {
   ClientStatus,
+  CustomerChurnRisk,
   CustomerProfile,
   OverdueReceivable,
 } from "../types/customer";
@@ -32,6 +35,10 @@ type CustomerDetailProps = {
   canStartOrders: boolean;
   // The list address to return to, with the search the person came from.
   backTo: string;
+  // The screen the back link returns to. Without it: "Clientes".
+  backLabel?: string;
+  // The contact state of the churn risk, given by the page (FRONT-10).
+  riskContact?: ReactNode;
   // The block "Pedidos deste cliente no portal" (CustomerOrders).
   orders: ReactNode;
 };
@@ -68,6 +75,56 @@ const overdueColumns = [
     cell: (t: OverdueReceivable) => formatMoney(t.valorCentavos),
   },
 ];
+
+// RN-20, US-004: the latest churn risk, any band, with its reason and date.
+// One card for both cases, so the contact slot keeps its place (and the
+// focus inside it) when the profile is read again with or without a risk.
+function ChurnRiskCard({
+  risco,
+  contact,
+}: {
+  risco: CustomerChurnRisk | null;
+  contact: ReactNode;
+}) {
+  const titleId = useId();
+
+  return (
+    <Card aria-labelledby={titleId}>
+      <CardHeader
+        className={
+          risco ? "flex-row flex-wrap items-center gap-x-3 gap-y-2" : undefined
+        }
+      >
+        <CardTitle id={titleId}>Risco de deixar de comprar</CardTitle>
+        {risco ? <RiskChip value={risco.faixa} /> : null}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {risco ? (
+          <dl className="flex flex-col gap-1">
+            <dt className="text-body font-semibold text-foreground">
+              Motivo principal
+            </dt>
+            <dd className="text-body text-foreground">
+              {risco.motivoPrincipal}
+            </dd>
+          </dl>
+        ) : (
+          <p className="text-body text-muted">
+            O risco de deixar de comprar aparece aqui quando estiver calculado.
+          </p>
+        )}
+        {contact}
+      </CardContent>
+      {risco ? (
+        <CardFooter className="border-t pt-4">
+          <p className="text-body text-muted tabular-nums">
+            {`Calculado em ${formatDateTime(apiTimestamp(risco.calculadoEm))}`}
+          </p>
+        </CardFooter>
+      ) : null}
+    </Card>
+  );
+}
 
 function OrderActions({ customer }: { customer: CustomerProfile }) {
   const reasonId = useId();
@@ -107,6 +164,8 @@ export function CustomerDetail({
   customer,
   canStartOrders,
   backTo,
+  backLabel = "Clientes",
+  riskContact,
   orders,
 }: CustomerDetailProps) {
   const dataTime = customer.ultimaSincronizacao.clientesEm;
@@ -120,7 +179,7 @@ export function CustomerDetail({
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink to={backTo} label="Clientes" />
+      <BackLink to={backTo} label={backLabel} />
 
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
@@ -157,17 +216,7 @@ export function CustomerDetail({
 
           {canStartOrders ? <OrderActions customer={customer} /> : null}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Risco de deixar de comprar</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-body text-muted">
-                O risco de deixar de comprar aparece aqui quando estiver
-                calculado.
-              </p>
-            </CardContent>
-          </Card>
+          <ChurnRiskCard risco={customer.risco} contact={riskContact} />
 
           <section className="flex flex-col gap-3">
             <h2 className="text-title-3 font-semibold">Títulos vencidos</h2>

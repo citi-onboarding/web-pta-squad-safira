@@ -133,6 +133,35 @@ async function addProduct(
   await user.click(row.getByRole("button", { name: /^Adicionar / }));
 }
 
+// Like addProduct, but the term arrives at once, as when pasted: with 50
+// lines on the screen, each keystroke re-renders them all. For tests where
+// how the term is typed does not matter.
+async function pasteProduct(
+  user: ReturnType<typeof userEvent.setup>,
+  code: string,
+  quantity: string,
+  term = code,
+) {
+  const field = await screen.findByRole("searchbox", { name: SEARCH_LABEL });
+  await user.clear(field);
+  await user.paste(term);
+  // 50 lines make each render slow under coverage; the 1 s default wait for
+  // the results is what failed, not the test's own limit.
+  await waitFor(
+    () => {
+      expect(within(resultsTable()).getByText(code)).toBeInTheDocument();
+    },
+    { timeout: 5_000 },
+  );
+  const row = resultRow(code);
+  const quantityField = row.getByRole("spinbutton", {
+    name: /^Quantidade de /,
+  });
+  await user.clear(quantityField);
+  await user.type(quantityField, quantity);
+  await user.click(row.getByRole("button", { name: /^Adicionar / }));
+}
+
 describe("order screen header", () => {
   it("shows the back link, the title, the status, and the save time", async () => {
     setup();
@@ -471,7 +500,8 @@ describe("adding a product", () => {
     });
   });
 
-  // Interacting with and re-rendering 50 rows can exceed 5 seconds on a busy CI worker.
+  // Re-rendering 50 rows is slow on a busy worker, so the terms are pasted
+  // and the limit stays above the default for the coverage run.
   it(
     "refuses a 51st line but still sums into an existing one",
     { timeout: 15_000 },
@@ -482,14 +512,14 @@ describe("adding a product", () => {
       const puts = servePut(base);
       const { user } = setup({ base });
 
-      await addProduct(user, "P1060", "1", "produto");
+      await pasteProduct(user, "P1060", "1", "produto");
 
       expect(
         screen.getByText("Um pedido tem no máximo 50 itens (RN-06)."),
       ).toBeInTheDocument();
       expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
 
-      await addProduct(user, "P1000", "2", "produto");
+      await pasteProduct(user, "P1000", "2", "produto");
 
       expect(
         screen.getByText("P1000 já estava no pedido: quantidade somada (3)."),

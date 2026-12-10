@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import {
+  Link,
   matchPath,
-  NavLink,
   Outlet,
   ScrollRestoration,
   useLocation,
@@ -13,6 +13,7 @@ import { useAuthApiClient } from "@/features/auth/components/auth-api-client-con
 import { useSession } from "@/features/auth/queries/session-query";
 import { useSignOut } from "@/features/auth/queries/sign-out-mutation";
 import { menuByRole, menuEntryFor } from "@/features/auth/types/role-access";
+import type { Role } from "@/features/auth/types/session";
 import { ErpDownBanner } from "@/features/erp-sync/components/erp-down-banner";
 import { ErpSyncIndicator } from "@/features/erp-sync/components/erp-sync-indicator";
 import { syncStatusQueryOptions } from "@/features/erp-sync/queries/sync-status-query";
@@ -20,7 +21,16 @@ import logo from "@/shared/assets/brand/logo-horizontal.svg";
 import { SelectField } from "@/shared/components/ui/select-field";
 import { ThemeSwitch } from "@/shared/components/ui/theme-switch";
 import { cn } from "@/shared/lib/cn";
+import { fromOfState, isOriginAt } from "@/shared/lib/navigation-origin";
 import { ROLE_LABELS } from "@/shared/lib/roles";
+
+// The entry of the list the page was opened from (navigation-origin.ts).
+function entryOfOrigin(role: Role, state: unknown) {
+  const origin = fromOfState(state);
+  return origin
+    ? menuByRole[role].find((entry) => isOriginAt(origin, entry.path))
+    : undefined;
+}
 
 export function AppShell() {
   const navigate = useNavigate();
@@ -36,8 +46,12 @@ export function AppShell() {
 
   const menu = menuByRole[session.data.papel];
   // Same rule as NavLink: letter case, a trailing slash and the pages under
-  // an entry still mark it. A page outside the menu marks none.
-  const currentEntry = menuEntryFor(session.data.papel, location.pathname);
+  // an entry still mark it. A page outside the menu marks none. A page opened
+  // from another entry's list (a profile from "Clientes em risco") stays
+  // under that entry, which the list sends as the navigation origin.
+  const currentEntry =
+    entryOfOrigin(session.data.papel, location.state) ??
+    menuEntryFor(session.data.papel, location.pathname);
   const onEntryPage =
     currentEntry !== undefined &&
     matchPath(
@@ -127,18 +141,19 @@ export function AppShell() {
           <ul className="hidden flex-col gap-1 md:flex">
             {menu.map((entry) => (
               <li key={entry.path}>
-                <NavLink
+                <Link
                   to={entry.path}
-                  className={({ isActive }) =>
-                    cn(
-                      "flex h-10 items-center rounded-tile px-3 font-medium text-muted transition-colors hover:bg-highlight/40 hover:text-foreground",
-                      isActive &&
-                        "bg-highlight font-semibold text-highlight-fg hover:bg-highlight hover:text-highlight-fg",
-                    )
+                  aria-current={
+                    entry.path === currentEntry?.path ? "page" : undefined
                   }
+                  className={cn(
+                    "flex h-10 items-center rounded-tile px-3 font-medium text-muted transition-colors hover:bg-highlight/40 hover:text-foreground",
+                    entry.path === currentEntry?.path &&
+                      "bg-highlight font-semibold text-highlight-fg hover:bg-highlight hover:text-highlight-fg",
+                  )}
                 >
                   {entry.label}
-                </NavLink>
+                </Link>
               </li>
             ))}
           </ul>

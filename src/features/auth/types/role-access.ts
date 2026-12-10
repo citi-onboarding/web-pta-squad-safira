@@ -1,5 +1,7 @@
 import { matchPath, matchRoutes } from "react-router-dom";
 
+import { CHURN_RISK_PATH } from "@/shared/lib/app-paths";
+
 import type { Role } from "./session";
 
 export type MenuEntry = {
@@ -7,17 +9,21 @@ export type MenuEntry = {
   label: string;
 };
 
-// The first entry of each role is its initial page.
+// The first entry of each role is its initial page. "Clientes em risco"
+// (FRONT-10) follows the prototype's place for the manager and the
+// salesperson; finance gets it after "Clientes".
 export const menuByRole: Record<Role, readonly MenuEntry[]> = {
   VENDEDOR: [
     { path: "/clientes", label: "Clientes" },
+    { path: CHURN_RISK_PATH, label: "Clientes em risco" },
     { path: "/pedidos", label: "Meus pedidos" },
   ],
   // Prototype menus and PRD 4.2: manager and finance see every client.
-  // FRONT-09: "Contratos e avisos" right after "Painel do comercial", the
-  // prototype's order; "Clientes em risco" (S3T05) goes between the two.
+  // The prototype's order: "Clientes em risco" (S3T05) and "Contratos e
+  // avisos" (FRONT-09) right after "Painel do comercial".
   GERENTE: [
     { path: "/painel", label: "Painel do comercial" },
+    { path: CHURN_RISK_PATH, label: "Clientes em risco" },
     { path: "/contratos", label: "Contratos e avisos" },
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Pedidos" },
@@ -27,6 +33,7 @@ export const menuByRole: Record<Role, readonly MenuEntry[]> = {
   // page of the role.
   FINANCEIRO: [
     { path: "/clientes", label: "Clientes" },
+    { path: CHURN_RISK_PATH, label: "Clientes em risco" },
     { path: "/pedidos", label: "Pedidos" },
     { path: "/painel", label: "Painel do comercial" },
   ],
