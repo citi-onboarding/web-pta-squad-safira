@@ -39,6 +39,7 @@ const profile = {
   credito: credit,
   titulosVencidos: [],
   ultimoPedidoEm: null,
+  risco: null,
   ultimaSincronizacao: { clientesEm: null, titulosEm: null },
   contratoVencidoEm: "2026-12-09",
 };
