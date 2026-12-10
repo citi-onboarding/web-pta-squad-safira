@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import { BackLink } from "@/shared/components/ui/back-link";
 import { Banner } from "@/shared/components/ui/banner";
+import { ExpiredContractBanner } from "@/shared/components/ui/expired-contract-banner";
 import { ButtonLink } from "@/shared/components/ui/button";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { ErrorState } from "@/shared/components/ui/error-state";
@@ -29,6 +30,7 @@ import {
   orderPageTitle,
 } from "../types/order-messages";
 import type { Order, OrderStatus } from "../types/orders";
+import { contractWarningDate } from "../types/submission";
 import { OrderLinesSummary } from "./order-lines-summary";
 import { StatusHistory } from "./status-history";
 import { SubmissionPanel } from "./submission-panel";
@@ -183,6 +185,8 @@ function OrderDetailContent({
           </div>
         </Banner>
       )}
+
+      <ExpiredContractBanner date={contractWarningDate(order)} />
 
       <SubmissionPanel
         client={client}

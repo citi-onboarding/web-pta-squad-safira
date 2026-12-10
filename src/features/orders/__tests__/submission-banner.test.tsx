@@ -9,6 +9,8 @@ import {
   line,
   order,
   submissionProblem,
+  CONTRACT_WARNING,
+  withExpiredContract,
 } from "./order-test-data";
 
 describe("unavailable products in the read-only submission banner", () => {
@@ -59,4 +61,34 @@ describe("unavailable products in the read-only submission banner", () => {
       expect(warning.queryByRole("button")).not.toBeInTheDocument();
     },
   );
+});
+
+describe("CONTRATO_VENCIDO in the submission banner", () => {
+  function renderRefusal(shownOrder = order()) {
+    const problem = submissionProblemSchema.parse(
+      submissionProblem(422, "CONTRATO_VENCIDO", {
+        contratoVencidoEm: "2026-12-09",
+      }),
+    );
+    return render(
+      <SubmissionBanner
+        order={shownOrder}
+        outcome={{ kind: "refused", problem }}
+        sending={false}
+        tooLong={false}
+      />,
+    );
+  }
+
+  it("warns with the refusal's date", () => {
+    renderRefusal();
+
+    expect(screen.getByText(CONTRACT_WARNING)).toBeVisible();
+  });
+
+  it("leaves the warning to the order when the order already shows it", () => {
+    const { container } = renderRefusal(withExpiredContract());
+
+    expect(container).toBeEmptyDOMElement();
+  });
 });

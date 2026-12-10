@@ -102,6 +102,7 @@ export function order(overrides: OrderOverrides = {}): Order {
       codigoErp: "C9001",
       razaoSocial: "Construtora Exemplo Ltda",
       status: "ATIVO",
+      contratoVencidoEm: null,
     },
     vendedor: { codigoVendedor: "Patrícia Lins", nome: "Patrícia Lins" },
     criadoPor: { id: USER_ID, nome: "Patrícia Lins" },
@@ -251,4 +252,16 @@ export function orderListPage(
   pagina = 1,
 ): OrderListPage {
   return { itens, total, pagina, tamanhoPagina: 25 };
+}
+
+export const CONTRACT_WARNING =
+  "Contrato do cliente vencido em 09/12/2026. O pedido não pode ser enviado até a renovação do contrato. Fale com a gerente comercial.";
+
+// A client whose contract the server says expired on 09/12/2026.
+export function withExpiredContract(overrides: OrderOverrides = {}): Order {
+  const base = order(overrides);
+  return {
+    ...base,
+    cliente: { ...base.cliente, contratoVencidoEm: "2026-12-09" },
+  };
 }
