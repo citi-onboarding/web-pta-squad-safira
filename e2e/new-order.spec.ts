@@ -61,6 +61,7 @@ const CLIENT_PROFILE = {
   vendedorNome: "Patrícia Lins",
   limiteDisponivelCentavos: 1_200_000,
   segmento: "Revenda de materiais elétricos",
+  contratoVencidoEm: null,
   credito: {
     limiteCreditoCentavos: 2_000_000,
     emAbertoCentavos: 500_000,
@@ -109,6 +110,7 @@ function orderFor(lines: Line[], tight = false) {
       codigoErp: "C9001",
       razaoSocial: "Construtora Exemplo Ltda",
       status: "ATIVO",
+      contratoVencidoEm: null,
     },
     vendedor: { codigoVendedor: "Patrícia Lins", nome: "Patrícia Lins" },
     criadoPor: { id: SESSION.id, nome: SESSION.nome },

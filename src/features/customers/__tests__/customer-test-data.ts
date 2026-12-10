@@ -64,6 +64,7 @@ export function customerProfile(
     status: "ATIVO",
     codigoVendedor: "V01",
     vendedorNome: "Patrícia Lima",
+    contratoVencidoEm: null,
     credito: {
       limiteCreditoCentavos: 2_000_000,
       emAbertoCentavos: 500_000,

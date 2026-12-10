@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import { DataTable } from "@/shared/components/ui/data-table";
+import { ExpiredContractBanner } from "@/shared/components/ui/expired-contract-banner";
 import { StatusChip } from "@/shared/components/ui/status-chip";
 import { parseAbsolute } from "@/shared/lib/datetime";
 import { formatCnpj } from "@/shared/lib/format-cnpj";
@@ -132,6 +133,8 @@ export function CustomerDetail({
           </p>
         ) : null}
       </header>
+
+      <ExpiredContractBanner date={customer.contratoVencidoEm} />
 
       {/* The available limit comes first, so on the phone it sits right under
           the name; on large screens it moves to its own column on the right
