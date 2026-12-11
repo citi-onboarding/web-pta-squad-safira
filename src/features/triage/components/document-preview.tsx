@@ -33,7 +33,8 @@ export function DocumentPreview({
     }
     const objectUrl = URL.createObjectURL(file.data);
     if (frameRef.current) {
-      frameRef.current.src = objectUrl;
+      // Asks the browser's viewer to fit the page to the frame's width.
+      frameRef.current.src = `${objectUrl}#view=FitH`;
     }
     if (linkRef.current) {
       linkRef.current.href = objectUrl;
@@ -58,7 +59,7 @@ export function DocumentPreview({
       <iframe
         ref={frameRef}
         title={`Documento ${fileName}`}
-        className="h-[32rem] w-full rounded-tile border bg-surface lg:h-[48rem]"
+        className="h-[32rem] w-full rounded-tile border bg-surface lg:h-[calc(100dvh-8.5rem)]"
       />
       <a
         ref={linkRef}

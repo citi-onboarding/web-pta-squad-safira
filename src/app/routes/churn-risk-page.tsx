@@ -46,7 +46,8 @@ import { formatDateTime, formatDay } from "@/shared/lib/format-date-time";
 // and the pages are applied here: the contract accepts no other parameter.
 export function ChurnRiskPage() {
   const client = useAuthApiClient();
-  const role = useSession().data?.papel;
+  const session = useSession().data;
+  const role = session?.papel;
   const allPortfolios = role === "GERENTE" || role === "FINANCEIRO";
   // Question 20: the salesperson records the contacts of their portfolio,
   // the manager those of any client; finance only reads.
@@ -118,6 +119,7 @@ export function ChurnRiskPage() {
           <ChurnRiskList
             items={paged.items}
             showSeller={allPortfolios}
+            coverages={session?.substituicoesEmVigor}
             onRecordContact={canRecord ? contact.start : undefined}
           />
           <Pagination

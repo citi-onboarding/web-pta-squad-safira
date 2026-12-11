@@ -11,10 +11,17 @@ import { createClientSearch } from "@/shared/lib/client-search";
 import { formatMoney } from "@/shared/lib/format-money";
 
 import { chooseTriageClient } from "../api/choose-triage-client";
+import { documentTotal, erpTotal } from "../lib/order-review";
+import type { ItemReviews } from "../lib/order-review";
 import { chooseProblem } from "../lib/triage-problems";
 import { triageQueryOptions } from "../queries/triage-query";
-import { CHOOSE_FAILED, CHOOSE_NOT_FOUND } from "../types/triage-messages";
-import type { TriageResult } from "../types/triage";
+import {
+  CHOOSE_FAILED,
+  CHOOSE_NOT_FOUND,
+  partialTotal,
+} from "../types/triage-messages";
+import type { TriageOrder, TriageResult } from "../types/triage";
+import { AlertBanners } from "./alert-banners";
 
 // As many search matches as the review shows, like the other searches.
 const MAX_MATCHES = 8;
@@ -49,7 +56,27 @@ type ClientSectionProps = {
   result: TriageResult;
   // Only a triage awaiting confirmation takes a new client.
   editable: boolean;
+  reviews: ItemReviews;
 };
+
+function OrderTotals({
+  order,
+  reviews,
+}: {
+  order: TriageOrder;
+  reviews: ItemReviews;
+}) {
+  const { totalCentavos, leftOut } = documentTotal(order.itens, reviews);
+  return (
+    <div className="flex flex-col text-body tabular-nums">
+      <p>{`Total pelo preço do ERP: ${formatMoney(erpTotal(order.itens, reviews))}`}</p>
+      <p>{`Total pelo preço do PDF: ${formatMoney(totalCentavos)}`}</p>
+      {leftOut > 0 ? (
+        <p className="text-caption text-muted">{partialTotal(leftOut)}</p>
+      ) : null}
+    </div>
+  );
+}
 
 // The client of the document: identified, indicated, or chosen by a person
 // with PUT /triagem/:id/cliente, and the registry alerts about it.
@@ -57,6 +84,7 @@ export function ClientSection({
   client,
   result,
   editable,
+  reviews,
 }: ClientSectionProps) {
   const queryClient = useQueryClient();
   const [replacing, setReplacing] = useState(false);
@@ -81,6 +109,10 @@ export function ClientSection({
 
   const limit =
     result.tipo === "PEDIDO" ? result.pedido?.limiteDisponivelCentavos : null;
+  const totals =
+    editable && result.tipo === "PEDIDO" && result.pedido?.temItemNoCatalogo ? (
+      <OrderTotals order={result.pedido} reviews={reviews} />
+    ) : null;
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
@@ -104,6 +136,7 @@ export function ClientSection({
               {`Limite disponível: ${formatMoney(limit)}`}
             </p>
           ) : null}
+          {totals}
           {editable && !replacing ? (
             <Button
               variant="text"
@@ -117,9 +150,12 @@ export function ClientSection({
           ) : null}
         </div>
       ) : (
-        <p className="text-body">
-          {editable ? askForClient(result) : "Nenhum cliente escolhido."}
-        </p>
+        <>
+          <p className="text-body">
+            {editable ? askForClient(result) : "Nenhum cliente escolhido."}
+          </p>
+          {totals}
+        </>
       )}
 
       {editable && (cliente === null || replacing) ? (
@@ -150,11 +186,7 @@ export function ClientSection({
         <Banner tone="error">{CHOOSE_FAILED}</Banner>
       ) : null}
 
-      {result.alertas.map((alert, index) => (
-        <Banner key={`${String(index)}-${alert.categoria}`} tone="info">
-          {alert.detalhe}
-        </Banner>
-      ))}
+      <AlertBanners alerts={result.alertas} />
     </section>
   );
 }

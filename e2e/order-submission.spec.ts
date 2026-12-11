@@ -30,6 +30,7 @@ function orderWith(status: Status) {
       codigoErp: "C9001",
       razaoSocial: "Construtora Exemplo Ltda",
       status: "ATIVO",
+      contratoVencidoEm: null,
     },
     vendedor: { codigoVendedor: "V01", nome: "Patrícia Lins" },
     criadoPor: { id: SESSION.id, nome: SESSION.nome },

@@ -12,11 +12,13 @@ import {
 } from "@/shared/components/ui/card";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
+import { PortfolioLabel } from "@/shared/components/ui/portfolio-label";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { apiTimestamp } from "@/shared/lib/datetime";
 import { FIGURE } from "@/shared/lib/figure";
 import { CHURN_RISK_PATH } from "@/shared/lib/app-paths";
 import { formatDateTime } from "@/shared/lib/format-date-time";
+import type { ActiveSubstitution } from "@/shared/lib/portfolio-coverage";
 
 import { useContactRecording } from "../lib/use-contact-recording";
 import { churnRiskListQueryOptions } from "../queries/churn-risk-query";
@@ -37,7 +39,16 @@ import { ContactState } from "./contact-state";
 // (RN-08); this block keeps the high band of the list the page "Clientes em
 // risco" also reads, so both share the cache. The salesperson records the
 // contact attempt here (question 20), with the page's dialog.
-export function SellerChurnRiskBlock({ client }: { client: ApiClient }) {
+type SellerChurnRiskBlockProps = {
+  client: ApiClient;
+  // The portfolios the salesperson covers today (S3T18).
+  coverages?: readonly ActiveSubstitution[];
+};
+
+export function SellerChurnRiskBlock({
+  client,
+  coverages = [],
+}: SellerChurnRiskBlockProps) {
   const titleId = useId();
   const list = useQuery(churnRiskListQueryOptions(client, {}, "assigned"));
   const contact = useContactRecording(client);
@@ -67,6 +78,11 @@ export function SellerChurnRiskBlock({ client }: { client: ApiClient }) {
               >
                 {item.cliente.razaoSocial}
               </Link>
+              <PortfolioLabel
+                coverages={coverages}
+                codigoVendedor={item.codigoVendedor}
+                className="self-start"
+              />
               <span className="text-body">{item.motivoPrincipal}</span>
               <div className="text-caption">
                 <ContactState

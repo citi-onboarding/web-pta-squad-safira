@@ -5,11 +5,13 @@ import { DataTable } from "@/shared/components/ui/data-table";
 import type { DataTableColumn } from "@/shared/components/ui/data-table";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Pagination } from "@/shared/components/ui/pagination";
+import { PortfolioLabel } from "@/shared/components/ui/portfolio-label";
 import { StatusChip } from "@/shared/components/ui/status-chip";
 import { apiTimestamp } from "@/shared/lib/datetime";
 import { formatDay } from "@/shared/lib/format-date-time";
 import { formatMoney } from "@/shared/lib/format-money";
 import { lastPage } from "@/shared/lib/paginate";
+import type { ActiveSubstitution } from "@/shared/lib/portfolio-coverage";
 
 import {
   NO_ERP_NUMBER,
@@ -29,6 +31,8 @@ type OrderListProps = {
   listAddress: string;
   // The "Vendedor" column, for the sales manager and finance (FRONT-17).
   showSeller?: boolean;
+  // The portfolios the salesperson covers today (S3T18).
+  coverages?: readonly ActiveSubstitution[];
 };
 
 // Numbers, dates and money never break in the middle and use tabular figures
@@ -59,11 +63,23 @@ function numberColumn(listAddress: string): DataTableColumn<OrderListItem> {
   };
 }
 
-const clientColumn: DataTableColumn<OrderListItem> = {
-  key: "cliente",
-  header: "Cliente",
-  cell: (order) => order.cliente.razaoSocial,
-};
+function clientColumn(
+  coverages: readonly ActiveSubstitution[],
+): DataTableColumn<OrderListItem> {
+  return {
+    key: "cliente",
+    header: "Cliente",
+    cell: (order) => (
+      <span className="flex flex-col items-start gap-1">
+        {order.cliente.razaoSocial}
+        <PortfolioLabel
+          coverages={coverages}
+          codigoVendedor={order.vendedor.codigoVendedor}
+        />
+      </span>
+    ),
+  };
+}
 
 const sellerColumn: DataTableColumn<OrderListItem> = {
   key: "vendedor",
@@ -101,10 +117,14 @@ const restColumns: DataTableColumn<OrderListItem>[] = [
   },
 ];
 
-function columnsFor(listAddress: string, showSeller: boolean) {
+function columnsFor(
+  listAddress: string,
+  showSeller: boolean,
+  coverages: readonly ActiveSubstitution[],
+) {
   return [
     numberColumn(listAddress),
-    clientColumn,
+    clientColumn(coverages),
     ...(showSeller ? [sellerColumn] : []),
     ...restColumns,
   ];
@@ -116,6 +136,7 @@ export function OrderList({
   hrefForPage,
   listAddress,
   showSeller = false,
+  coverages = [],
 }: OrderListProps) {
   const pageCount = lastPage(page.total, page.tamanhoPagina);
 
@@ -149,7 +170,7 @@ export function OrderList({
       ) : null}
       <DataTable
         caption={ORDERS_CAPTION}
-        columns={columnsFor(listAddress, showSeller)}
+        columns={columnsFor(listAddress, showSeller, coverages)}
         rows={page.itens}
         getRowKey={(order) => order.id}
         rowClassName="relative"

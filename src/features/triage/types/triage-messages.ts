@@ -28,7 +28,7 @@ export const TYPE_NAMES = {
 } as const;
 
 export const AGENT_NOTE =
-  "O agente só consulta: buscar cliente, consultar crédito e títulos, buscar produto e consultar contratos. Ele não grava, não envia e não aprova nada. Cada triagem fica registrada com estes passos.";
+  "O agente só consulta o cadastro de clientes, pelo CNPJ ou pelo nome. Produtos, crédito, títulos e contratos são conferidos pelo portal. Ele não grava, não envia e não aprova nada. Cada triagem fica registrada com estes passos.";
 
 export const FILE_NOT_KEPT = "O arquivo não foi guardado.";
 export const FILE_FAILED = "Não foi possível mostrar o documento.";
@@ -107,5 +107,13 @@ export function rollConversion(conversion: {
   const meters = new Intl.NumberFormat("pt-BR").format(
     conversion.metrosPedidos,
   );
-  return `Cliente pediu ${meters} m: ${String(conversion.rolos)} rolos de ${String(conversion.metrosPorRolo)} m (arredondado para cima). Avise o cliente.`;
+  return `Cliente pediu ${meters} m: ${String(conversion.rolos)} ${conversion.rolos === 1 ? "rolo" : "rolos"} de ${String(conversion.metrosPorRolo)} m (arredondado para cima). Avise o cliente.`;
+}
+
+export function quantityNeedsReview(unit: string) {
+  return `Quantidade precisa de revisão: o pedido aceita de 1 a 9.999 ${unit}, sem fração. Informe a quantidade em ${unit}.`;
+}
+
+export function partialTotal(count: number) {
+  return `parcial: ${String(count)} ${count === 1 ? "item" : "itens"} sem preço comparável no PDF`;
 }

@@ -11,6 +11,8 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import { DataTable } from "@/shared/components/ui/data-table";
+import { ExpiredContractBanner } from "@/shared/components/ui/expired-contract-banner";
+import { PortfolioLabel } from "@/shared/components/ui/portfolio-label";
 import { RiskChip } from "@/shared/components/ui/risk-chip";
 import { StatusChip } from "@/shared/components/ui/status-chip";
 import { apiTimestamp, parseAbsolute } from "@/shared/lib/datetime";
@@ -18,6 +20,7 @@ import { formatCnpj } from "@/shared/lib/format-cnpj";
 import { formatDate } from "@/shared/lib/format-date";
 import { formatDateTime } from "@/shared/lib/format-date-time";
 import { formatMoney } from "@/shared/lib/format-money";
+import type { ActiveSubstitution } from "@/shared/lib/portfolio-coverage";
 
 import type {
   ClientStatus,
@@ -29,6 +32,8 @@ import { CreditSummary } from "./credit-summary";
 
 type CustomerDetailProps = {
   customer: CustomerProfile;
+  // The portfolios the salesperson covers today (S3T18).
+  coverages?: readonly ActiveSubstitution[];
   // Salespeople and managers create orders and use the triage; finance does
   // not (PRD 4.2).
   canStartOrders: boolean;
@@ -161,6 +166,7 @@ function OrderActions({ customer }: { customer: CustomerProfile }) {
 
 export function CustomerDetail({
   customer,
+  coverages = [],
   canStartOrders,
   backTo,
   backLabel = "Clientes",
@@ -184,6 +190,10 @@ export function CustomerDetail({
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-title-2 font-bold">{customer.razaoSocial}</h1>
           <StatusChip status={customer.status} />
+          <PortfolioLabel
+            coverages={coverages}
+            codigoVendedor={customer.codigoVendedor}
+          />
         </div>
         {dataTime ? (
           <p className="text-caption text-muted">
@@ -191,6 +201,8 @@ export function CustomerDetail({
           </p>
         ) : null}
       </header>
+
+      <ExpiredContractBanner date={customer.contratoVencidoEm} />
 
       {/* The available limit comes first, so on the phone it sits right under
           the name; on large screens it moves to its own column on the right

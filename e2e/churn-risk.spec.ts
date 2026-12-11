@@ -68,6 +68,7 @@ const profile = {
   cidade: "Recife",
   uf: "PE",
   segmento: "Construtora",
+  contratoVencidoEm: null,
   status: "ATIVO",
   codigoVendedor: "Patrícia Lins",
   vendedorNome: "Patrícia",

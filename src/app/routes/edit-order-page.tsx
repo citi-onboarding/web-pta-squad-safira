@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { z } from "zod";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
+import { useSession } from "@/features/auth/queries/session-query";
 import { OrderEditor } from "@/features/orders/components/order-editor";
 import { Banner } from "@/shared/components/ui/banner";
 
@@ -16,6 +17,7 @@ const noticeStateSchema = z.object({ aviso: z.string().min(1) });
 export function EditOrderPage() {
   const { id = "" } = useParams();
   const client = useAuthApiClient();
+  const coverages = useSession().data?.substituicoesEmVigor;
   const location = useLocation();
   const navigate = useNavigate();
   const [notice] = useState(() => {
@@ -33,7 +35,7 @@ export function EditOrderPage() {
   return (
     <div className="flex flex-col gap-4">
       {notice ? <Banner tone="info">{notice}</Banner> : null}
-      <OrderEditor client={client} orderId={id} />
+      <OrderEditor client={client} orderId={id} coverages={coverages} />
     </div>
   );
 }

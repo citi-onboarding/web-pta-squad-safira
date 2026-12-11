@@ -237,3 +237,26 @@ describe("submitOrder", () => {
     ).rejects.toThrow();
   });
 });
+
+describe("submitOrder: expired contract", () => {
+  it("returns the CONTRATO_VENCIDO refusal with its date", async () => {
+    serveSubmit(
+      HttpResponse.json(
+        submissionProblem(422, "CONTRATO_VENCIDO", {
+          contratoVencidoEm: "2026-12-09",
+        }),
+        { status: 422 },
+      ),
+    );
+
+    await expect(
+      submitOrder(createTestClient(), ORDER_ID, BODY),
+    ).resolves.toMatchObject({
+      kind: "refused",
+      problem: {
+        codigo: "CONTRATO_VENCIDO",
+        contratoVencidoEm: "2026-12-09",
+      },
+    });
+  });
+});
