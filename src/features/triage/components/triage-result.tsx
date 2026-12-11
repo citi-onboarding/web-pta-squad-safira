@@ -100,11 +100,13 @@ function ResultView({ client, result, role, onOrderOpened }: ResultViewProps) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <DocumentPreview
-        client={client}
-        triageId={result.id}
-        fileName={result.arquivo}
-      />
+      <div className="min-w-0 lg:sticky lg:top-20 lg:self-start">
+        <DocumentPreview
+          client={client}
+          triageId={result.id}
+          fileName={result.arquivo}
+        />
+      </div>
 
       <div className="flex min-w-0 flex-col gap-6">
         <ResultHeader result={result} />
@@ -148,7 +150,12 @@ function ResultView({ client, result, role, onOrderOpened }: ResultViewProps) {
         ) : null}
 
         {unread && result.cliente === null ? null : (
-          <ClientSection client={client} result={result} editable={pending} />
+          <ClientSection
+            client={client}
+            result={result}
+            editable={pending}
+            reviews={reviews}
+          />
         )}
 
         <Notes observations={result.observacoes} />

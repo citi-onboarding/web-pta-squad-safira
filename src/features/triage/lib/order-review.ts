@@ -8,6 +8,7 @@ import {
   otherPortfolio,
   quantityAboveLimit,
 } from "../types/triage-messages";
+import { sameUnit } from "./units";
 import type { OrderLine, TriageOrderItem, TriageResult } from "../types/triage";
 
 // A product chosen for an item without a match.
@@ -16,6 +17,7 @@ export type ChosenProduct = {
   codigoErp: string;
   descricao: string;
   unidade: string;
+  precoTabelaCentavos: number;
 };
 
 // What the person did with an item still to review. Checked items need
@@ -59,6 +61,20 @@ export function parseQuantity(text: string): number | null {
   return quantity >= 1 && quantity <= MAX_QUANTITY ? quantity : null;
 }
 
+// The product the person chose, or else the one the server matched.
+export function productOf(
+  item: TriageOrderItem,
+  review: ItemReview | undefined,
+) {
+  return review?.kind === "product" ? review.produto : item.produto;
+}
+
+function hasValidQuantity(review: ItemReview | undefined): boolean {
+  return (
+    review?.kind === "quantity" && parseQuantity(review.quantidade) !== null
+  );
+}
+
 export function isPending(
   item: TriageOrderItem,
   review: ItemReview | undefined,
@@ -70,14 +86,11 @@ export function isPending(
       // An inactive product cannot go into the order (RN-04): the item takes
       // another product or is removed, like an unmatched one.
       if (item.produto?.ativo !== false) {
-        return !(
-          review?.kind === "quantity" &&
-          parseQuantity(review.quantidade) !== null
-        );
+        return !hasValidQuantity(review);
       }
       return isPendingChoice(review);
     case "CONFIRMAR_SOMA":
-      return review?.kind !== "sum";
+      return !(review?.kind === "sum" || hasValidQuantity(review));
     case "SEM_CORRESPONDENCIA":
       return isPendingChoice(review);
   }
@@ -197,4 +210,70 @@ export function reviewedLines(
     produtoId,
     quantidade,
   }));
+}
+
+// The order at the ERP price as reviewed so far: each kept line's quantity
+// times its product's table price. It follows the review, like the
+// prototype, so it describes the same order as the document total.
+export function erpTotal(
+  items: readonly TriageOrderItem[],
+  reviews: ItemReviews,
+): number {
+  return items.reduce((total, item) => {
+    const review = reviews[itemKey(item, items)];
+    const line = lineOf(item, review);
+    const product = productOf(item, review);
+    return line === null || product === null
+      ? total
+      : total + line.quantidade * product.precoTabelaCentavos;
+  }, 0);
+}
+
+// Document price minus ERP price, in cents; null when they cannot be compared.
+export function priceDifference(
+  item: TriageOrderItem,
+  product: { unidade: string; precoTabelaCentavos: number },
+): number | null {
+  return item.precoNoDocumentoCentavos !== null &&
+    sameUnit(item.unidadeNoDocumento, product.unidade)
+    ? item.precoNoDocumentoCentavos - product.precoTabelaCentavos
+    : null;
+}
+
+// The item's checked quantity at the document price; null while the item is
+// pending, merges document lines, or its price cannot be compared.
+function documentLineTotal(
+  item: TriageOrderItem,
+  review: ItemReview | undefined,
+): number | null {
+  const product = productOf(item, review);
+  const line = isPending(item, review) ? null : lineOf(item, review);
+  const price = item.precoNoDocumentoCentavos;
+  // A sum of document lines has one price from the server, which may not be
+  // the price of every line.
+  if (
+    item.trechos.length > 1 ||
+    product === null ||
+    line === null ||
+    price === null ||
+    priceDifference(item, product) === null
+  ) {
+    return null;
+  }
+  return price * line.quantidade;
+}
+
+export function documentTotal(
+  items: readonly TriageOrderItem[],
+  reviews: ItemReviews,
+): { totalCentavos: number; leftOut: number } {
+  const lineTotals = items
+    .map((item) => ({ item, review: reviews[itemKey(item, items)] }))
+    .filter(({ review }) => review?.kind !== "removed")
+    .map(({ item, review }) => documentLineTotal(item, review));
+  const compared = lineTotals.filter((total) => total !== null);
+  return {
+    totalCentavos: compared.reduce((sum, total) => sum + total, 0),
+    leftOut: lineTotals.length - compared.length,
+  };
 }

@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { Fragment, useId, useMemo, useState } from "react";
+import { Fragment, useId, useMemo, useRef, useState } from "react";
+import type { Ref } from "react";
+import { flushSync } from "react-dom";
 
-import { Banner } from "@/shared/components/ui/banner";
 import { Button, ButtonLink } from "@/shared/components/ui/button";
 import { StatusChip } from "@/shared/components/ui/status-chip";
 import { TextField } from "@/shared/components/ui/text-field";
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { formatMoney } from "@/shared/lib/format-money";
 import { productCatalogQueryOptions } from "@/shared/lib/product-catalog";
 import { createProductSearch } from "@/shared/lib/product-search";
 
@@ -14,12 +16,15 @@ import {
   itemKey,
   parseQuantity,
   pendingCount,
+  priceDifference,
+  productOf,
 } from "../lib/order-review";
 import type {
   ChosenProduct,
   ItemReview,
   ItemReviews,
 } from "../lib/order-review";
+import { sameUnit } from "../lib/units";
 import {
   INVALID_QUANTITY,
   ITEM_REMOVED,
@@ -27,9 +32,15 @@ import {
   ITEMS_NOT_READ,
   NO_CATALOG_ITEM,
   NO_MATCH,
+  quantityNeedsReview,
   rollConversion,
 } from "../types/triage-messages";
 import type { TriageOrder, TriageOrderItem } from "../types/triage";
+import { AlertBanners } from "./alert-banners";
+
+const ITEM_ROW_ALERTS = new Set(["PRECO_DIFERENTE_DO_ERP", "PRODUTO_INATIVO"]);
+
+type OrderAlert = TriageOrder["alertas"][number];
 
 // As many product matches as the order screen's autocomplete.
 const MAX_MATCHES = 8;
@@ -73,17 +84,20 @@ export function OrderDraftItems({
     (item) => reviews[itemKey(item, order.itens)]?.kind !== "removed",
   ).length;
   const pending = pendingCount(order.itens, reviews);
+  const positions = new Set(order.itens.map((item) => item.posicao));
+  const belongsToRow = (alert: OrderAlert) =>
+    ITEM_ROW_ALERTS.has(alert.categoria) &&
+    alert.posicao !== null &&
+    positions.has(alert.posicao);
 
   return (
     <div className="flex flex-col gap-3">
       <p className="text-body font-semibold">
         {`Itens lidos · ${String(count)} ${count === 1 ? "item" : "itens"} · ${pending === 0 ? "todos conferidos" : `${String(pending)} para revisar`}`}
       </p>
-      {order.alertas.map((alert, index) => (
-        <Banner key={`${String(index)}-${alert.categoria}`} tone="info">
-          {alert.detalhe}
-        </Banner>
-      ))}
+      <AlertBanners
+        alerts={order.alertas.filter((alert) => !belongsToRow(alert))}
+      />
       <table className="w-full border-collapse text-body">
         <caption className="sr-only">Itens lidos</caption>
         <thead className="max-md:sr-only">
@@ -107,6 +121,10 @@ export function OrderDraftItems({
                 key={key}
                 client={client}
                 item={item}
+                alerts={order.alertas.filter(
+                  (alert) =>
+                    belongsToRow(alert) && alert.posicao === item.posicao,
+                )}
                 editable={editable}
                 review={reviews[key]}
                 onReview={(review) => {
@@ -121,20 +139,57 @@ export function OrderDraftItems({
   );
 }
 
+function PriceComparison({
+  item,
+  product,
+}: {
+  item: TriageOrderItem;
+  product: ChosenProduct;
+}) {
+  const price = item.precoNoDocumentoCentavos;
+  const unit = item.unidadeNoDocumento;
+  const difference = priceDifference(item, product);
+  const otherUnit =
+    unit !== null && !sameUnit(unit, product.unidade) ? ` por ${unit}` : "";
+
+  return (
+    <span className="flex flex-col text-caption text-muted tabular-nums">
+      <span>
+        {`Preço no PDF: ${price === null ? "—" : `${formatMoney(price)}${otherUnit}`}`}
+      </span>
+      <span>{`Preço no ERP: ${formatMoney(product.precoTabelaCentavos)}`}</span>
+      {difference === null ? null : (
+        <span className="font-semibold text-foreground">
+          {difference === 0
+            ? "Mesmo preço"
+            : `${formatMoney(Math.abs(difference))} a ${difference > 0 ? "mais" : "menos"} no PDF`}
+        </span>
+      )}
+    </span>
+  );
+}
+
 type ItemRowsProps = {
   client: ApiClient;
   item: TriageOrderItem;
+  alerts: readonly OrderAlert[];
   editable: boolean;
   review: ItemReview | undefined;
   onReview: (review: ItemReview | undefined) => void;
 };
 
-function ItemRows({ client, item, editable, review, onReview }: ItemRowsProps) {
+function ItemRows({
+  client,
+  item,
+  alerts,
+  editable,
+  review,
+  onReview,
+}: ItemRowsProps) {
   const name = item.trechos[0];
   const removed = review?.kind === "removed";
   const resolved = !isPending(item, review);
-  const product: ChosenProduct | null =
-    review?.kind === "product" ? review.produto : item.produto;
+  const product = productOf(item, review);
   const shownQuantity =
     review?.kind === "quantity" || review?.kind === "product"
       ? parseQuantity(review.quantidade)
@@ -165,6 +220,7 @@ function ItemRows({ client, item, editable, review, onReview }: ItemRowsProps) {
                 ? `${product.codigoErp} · ${product.descricao}${inactive ? " (inativo)" : ""}`
                 : "—"}
             </span>
+            {product ? <PriceComparison item={item} product={product} /> : null}
             {removed ? null : (
               <StatusChip status={status} label={ITEM_STATUS_NAMES[status]} />
             )}
@@ -176,6 +232,15 @@ function ItemRows({ client, item, editable, review, onReview }: ItemRowsProps) {
             : "—"}
         </td>
       </tr>
+      {alerts.length > 0 ? (
+        <tr className="max-md:block">
+          <td colSpan={3} className="pb-3 max-md:block">
+            <div className="flex flex-col gap-2">
+              <AlertBanners alerts={alerts} />
+            </div>
+          </td>
+        </tr>
+      ) : null}
       {asksSomething && editable ? (
         <tr>
           <td colSpan={3} className="pb-3 max-md:block">
@@ -226,7 +291,9 @@ function ItemReviewControls({
     return (
       <div className="flex flex-col gap-2 rounded-tile bg-highlight/40 px-3 py-2">
         <p>
-          {`Unidade não bate: o PDF pede em ${item.unidadeNoDocumento ?? "outra unidade"}, o produto é vendido em ${unit}. Informe a quantidade em ${unit}.`}
+          {sameUnit(item.unidadeNoDocumento, unit)
+            ? quantityNeedsReview(unit)
+            : `Unidade não bate: o PDF pede em ${item.unidadeNoDocumento ?? "outra unidade"}, o produto é vendido em ${unit}. Informe a quantidade em ${unit}.`}
         </p>
         {item.conversaoRolos ? (
           <p className="font-semibold">{rollConversion(item.conversaoRolos)}</p>
@@ -244,19 +311,12 @@ function ItemReviewControls({
 
   if (item.situacao === "CONFIRMAR_SOMA") {
     return (
-      <div className="flex flex-wrap items-center gap-3 rounded-tile bg-highlight/40 px-3 py-2">
-        <p>{`O mesmo produto aparece em ${String(item.trechos.length)} linhas.`}</p>
-        {review?.kind === "sum" ? null : (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              onReview({ kind: "sum" });
-            }}
-          >
-            Confirmo a soma
-          </Button>
-        )}
-      </div>
+      <MergedSumReview
+        item={item}
+        name={name}
+        review={review}
+        onReview={onReview}
+      />
     );
   }
 
@@ -325,11 +385,83 @@ function ItemReviewControls({
   );
 }
 
+function MergedSumReview({
+  item,
+  name,
+  review,
+  onReview,
+}: Omit<ItemReviewControlsProps, "client">) {
+  const adjusting = review?.kind === "quantity";
+  const confirmed = review?.kind === "sum";
+  const fieldRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <div className="flex flex-col gap-2 rounded-tile bg-highlight/40 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <p>
+          {confirmed
+            ? `Soma confirmada: ${String(item.quantidade)} ${item.produto?.unidade ?? ""}`
+            : `O mesmo produto aparece em ${String(item.trechos.length)} linhas.`}
+        </p>
+        {confirmed || adjusting ? (
+          <Button
+            variant="text"
+            onClick={() => {
+              onReview(undefined);
+            }}
+          >
+            Desfazer
+          </Button>
+        ) : (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              onReview({ kind: "sum" });
+            }}
+          >
+            Confirmo a soma
+          </Button>
+        )}
+        {adjusting ? null : (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              // This button leaves the page: the field must exist to take
+              // the focus.
+              flushSync(() => {
+                onReview({
+                  kind: "quantity",
+                  quantidade: String(item.quantidade ?? ""),
+                });
+              });
+              fieldRef.current?.focus();
+            }}
+          >
+            Ajustar quantidade
+          </Button>
+        )}
+      </div>
+      {adjusting ? (
+        <QuantityField
+          inputRef={fieldRef}
+          name={name}
+          value={review.quantidade}
+          onChange={(quantidade) => {
+            onReview({ kind: "quantity", quantidade });
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function QuantityField({
+  inputRef,
   name,
   value,
   onChange,
 }: {
+  inputRef?: Ref<HTMLInputElement>;
   name: string;
   value: string;
   onChange: (value: string) => void;
@@ -338,6 +470,7 @@ function QuantityField({
   return (
     <div className="max-w-xs">
       <TextField
+        ref={inputRef}
         label={`Quantidade de ${name}`}
         inputMode="numeric"
         autoComplete="off"
@@ -414,6 +547,7 @@ function ProductChoice({
                     codigoErp: product.codigoErp,
                     descricao: product.descricao,
                     unidade: product.unidade,
+                    precoTabelaCentavos: product.precoTabelaCentavos,
                   });
                   setTerm("");
                 }}

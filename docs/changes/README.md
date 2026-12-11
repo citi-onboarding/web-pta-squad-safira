@@ -28,23 +28,28 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID                     | Title                                                                          | Status      | Related ADRs |
-| ----------------------------- | ------------------------------------------------------------------------------ | ----------- | ------------ |
-| block-expired-contract-orders | Expired contract warning and blocked sending (S3T15)                           | in-progress | —            |
-| add-triage-screen             | Document triage screen (FRONT-08)                                              | in-progress | ADR-003      |
-| add-contracts-screen          | Contracts list and review form (FRONT-09)                                      | in-progress | ADR-003      |
-| add-sales-dashboard-screen    | Sales dashboard screen (FRONT-07)                                              | in-progress | —            |
-| add-user-management-screen    | User management screen (FRONT-12)                                              | in-progress | —            |
-| add-erp-sync-log-screen       | ERP synchronization log and finance initial page (FRONT-11)                    | in-progress | —            |
-| adjust-order-screen           | New order screen adjustments (FRONT-04)                                        | in-progress | ADR-002      |
-| add-all-orders-for-managers   | Orders for sales managers and finance (FRONT-17)                               | in-progress | —            |
-| add-order-list-and-detail     | Order list, order page, and the client's orders (FRONT-06)                     | in-progress | —            |
-| add-order-submission-states   | Order submission states and credit blocks (FRONT-05)                           | in-progress | —            |
-| add-new-order-screen          | New order screen (FRONT-04)                                                    | in-progress | —            |
-| update-design-tokens          | Visual proposal, charts and manager app in DESIGN.md, and the Home Screen icon | in-progress | —            |
-| add-customer-list-and-profile | Client list and client profile (FRONT-03)                                      | shipped     | —            |
-| add-design-system             | Design system, DESIGN.md and sign-in screen redone (FRONT-02)                  | shipped     | ADR-001      |
-| add-sign-in-and-role-menu     | Sign-in screen, role menu, and protected routes (FRONT-01)                     | shipped     | —            |
+| Change ID                     | Title                                                | Status      | Related ADRs |
+| ----------------------------- | ---------------------------------------------------- | ----------- | ------------ |
+| <<<<<<< HEAD                  |
+| adjust-triage-screen          | Triage screen adjustments (FRONT-08)                 | in-progress | —            |
+| =======                       |
+| block-expired-contract-orders | Expired contract warning and blocked sending (S3T15) | in-progress | —            |
+
+> > > > > > > origin/develop
+> > > > > > > | add-triage-screen | Document triage screen (FRONT-08) | in-progress | ADR-003 |
+> > > > > > > | add-contracts-screen | Contracts list and review form (FRONT-09) | in-progress | ADR-003 |
+> > > > > > > | add-sales-dashboard-screen | Sales dashboard screen (FRONT-07) | in-progress | — |
+> > > > > > > | add-user-management-screen | User management screen (FRONT-12) | in-progress | — |
+> > > > > > > | add-erp-sync-log-screen | ERP synchronization log and finance initial page (FRONT-11) | in-progress | — |
+> > > > > > > | adjust-order-screen | New order screen adjustments (FRONT-04) | in-progress | ADR-002 |
+> > > > > > > | add-all-orders-for-managers | Orders for sales managers and finance (FRONT-17) | in-progress | — |
+> > > > > > > | add-order-list-and-detail | Order list, order page, and the client's orders (FRONT-06) | in-progress | — |
+> > > > > > > | add-order-submission-states | Order submission states and credit blocks (FRONT-05) | in-progress | — |
+> > > > > > > | add-new-order-screen | New order screen (FRONT-04) | in-progress | — |
+> > > > > > > | update-design-tokens | Visual proposal, charts and manager app in DESIGN.md, and the Home Screen icon | in-progress | — |
+> > > > > > > | add-customer-list-and-profile | Client list and client profile (FRONT-03) | shipped | — |
+> > > > > > > | add-design-system | Design system, DESIGN.md and sign-in screen redone (FRONT-02) | shipped | ADR-001 |
+> > > > > > > | add-sign-in-and-role-menu | Sign-in screen, role menu, and protected routes (FRONT-01) | shipped | — |
 
 <!--
 Add one row per change doc.
