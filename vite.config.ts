@@ -22,7 +22,13 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
-    exclude: [...configDefaults.exclude, "e2e/**"],
+    exclude: [
+      ...configDefaults.exclude,
+      "e2e/**",
+      // the video skill carries its own node:test suite and sample code
+      ".agents/skills/video-arquitetura-citi/**",
+      ".claude/skills/video-arquitetura-citi/**",
+    ],
     setupFiles: ["./src/shared/testing/setup.ts"],
     coverage: {
       provider: "v8",
