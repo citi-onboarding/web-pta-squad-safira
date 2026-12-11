@@ -27,8 +27,10 @@ export const TYPE_NAMES = {
   OUTRO: "Outro documento",
 } as const;
 
+// Names the read-only tools each request offers the agent (IA-02, IA-03,
+// IA-04): keep it in step with the backend's allowed-tools.ts.
 export const AGENT_NOTE =
-  "O agente só consulta o cadastro de clientes, pelo CNPJ ou pelo nome. Produtos, crédito, títulos e contratos são conferidos pelo portal. Ele não grava, não envia e não aprova nada. Cada triagem fica registrada com estes passos.";
+  "O agente lê o documento e só consulta dados: o cadastro de clientes, pelo CNPJ ou pelo nome; num pedido, o catálogo de produtos, a situação, o crédito e os títulos vencidos do cliente; num contrato, se o número já está cadastrado. Ele não grava, não envia e não aprova nada, e o portal confere tudo de novo. Cada triagem fica registrada com estes passos.";
 
 export const FILE_NOT_KEPT = "O arquivo não foi guardado.";
 export const FILE_FAILED = "Não foi possível mostrar o documento.";
@@ -67,6 +69,10 @@ export const CLIENT_BLOCKED =
   "Cliente bloqueado: não é possível montar pedido.";
 export const CLIENT_INACTIVE = "Cliente inativo: não é possível montar pedido.";
 export const REVIEW_ITEMS = "Revise os itens marcados para continuar.";
+export const inactiveProduct = (codigoErp: string) =>
+  `O produto ${codigoErp} está inativo no ERP. Escolha outro produto ou tire o item.`;
+export const totalAboveLimit = (total: string, limit: string) =>
+  `O total de ${total} supera o limite disponível de ${limit}.`;
 export const NO_ITEMS_LEFT =
   "Todos os itens foram removidos. Monte o pedido manualmente.";
 export const CONFIRM_NOTE =

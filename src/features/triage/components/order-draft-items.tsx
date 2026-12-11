@@ -14,6 +14,7 @@ import { createProductSearch } from "@/shared/lib/product-search";
 import {
   isPending,
   itemKey,
+  orderAlerts,
   parseQuantity,
   pendingCount,
   priceDifference,
@@ -84,6 +85,8 @@ export function OrderDraftItems({
     (item) => reviews[itemKey(item, order.itens)]?.kind !== "removed",
   ).length;
   const pending = pendingCount(order.itens, reviews);
+  // The total-above-limit alert follows the review (orderAlerts).
+  const alerts = orderAlerts(order, reviews);
   const positions = new Set(order.itens.map((item) => item.posicao));
   const belongsToRow = (alert: OrderAlert) =>
     ITEM_ROW_ALERTS.has(alert.categoria) &&
@@ -95,9 +98,7 @@ export function OrderDraftItems({
       <p className="text-body font-semibold">
         {`Itens lidos · ${String(count)} ${count === 1 ? "item" : "itens"} · ${pending === 0 ? "todos conferidos" : `${String(pending)} para revisar`}`}
       </p>
-      <AlertBanners
-        alerts={order.alertas.filter((alert) => !belongsToRow(alert))}
-      />
+      <AlertBanners alerts={alerts.filter((alert) => !belongsToRow(alert))} />
       <table className="w-full border-collapse text-body">
         <caption className="sr-only">Itens lidos</caption>
         <thead className="max-md:sr-only">
@@ -121,7 +122,7 @@ export function OrderDraftItems({
                 key={key}
                 client={client}
                 item={item}
-                alerts={order.alertas.filter(
+                alerts={alerts.filter(
                   (alert) =>
                     belongsToRow(alert) && alert.posicao === item.posicao,
                 )}

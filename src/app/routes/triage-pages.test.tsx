@@ -367,7 +367,7 @@ describe("triage result", () => {
     ]);
     expect(
       screen.getByText(
-        "O agente só consulta o cadastro de clientes, pelo CNPJ ou pelo nome. Produtos, crédito, títulos e contratos são conferidos pelo portal. Ele não grava, não envia e não aprova nada. Cada triagem fica registrada com estes passos.",
+        "O agente lê o documento e só consulta dados: o cadastro de clientes, pelo CNPJ ou pelo nome; num pedido, o catálogo de produtos, a situação, o crédito e os títulos vencidos do cliente; num contrato, se o número já está cadastrado. Ele não grava, não envia e não aprova nada, e o portal confere tudo de novo. Cada triagem fica registrada com estes passos.",
       ),
     ).toBeVisible();
   });
@@ -1258,9 +1258,23 @@ describe("item alerts and tones", () => {
     ["CLIENTE_INATIVO", clientAlert("CLIENTE_INATIVO")],
     ["CONTRATO_VENCIDO", clientAlert("CONTRATO_VENCIDO")],
     ["PRODUTO_INATIVO", orderAlert("PRODUTO_INATIVO", 2)],
-    ["TOTAL_ACIMA_DO_LIMITE", orderAlert("TOTAL_ACIMA_DO_LIMITE")],
   ])("shows %s as an error", async (_, overrides) => {
     expect(await toneOf(overrides)).toBe("error");
+  });
+
+  // Recomputed from the reviewed total, so the limit is set below it.
+  it("shows TOTAL_ACIMA_DO_LIMITE as an error", async () => {
+    serveTriage(
+      orderResult({
+        pedido: triageOrder({ limiteDisponivelCentavos: 1, alertas: [] }),
+      }),
+    );
+    renderAt(RESULT_PATH);
+
+    const alert = await screen.findByText(/supera o limite disponível de/);
+    expect(alert.closest("[data-tone]")?.getAttribute("data-tone")).toBe(
+      "error",
+    );
   });
 
   it.each([
@@ -1432,6 +1446,28 @@ describe("order totals", () => {
     expect(await clientSectionText()).toContain(
       "Total pelo preço do ERP: R$ 1.111,50",
     );
+  });
+
+  // Follow-up of the PM review of #46: the limit alert follows the review.
+  it("raises the limit alert when the review passes the available limit", async () => {
+    renderOrder({ limiteDisponivelCentavos: 50_000, alertas: [] });
+    await clientSectionText();
+    expect(
+      screen.queryByText(/supera o limite disponível/),
+    ).not.toBeInTheDocument();
+
+    await user().type(
+      await screen.findByRole("textbox", {
+        name: "Quantidade de 250 m cabo flexível 2,5",
+      }),
+      "3",
+    );
+
+    expect(
+      (
+        await screen.findByText(/supera o limite disponível/)
+      ).textContent?.replaceAll("\u00a0", " "),
+    ).toBe("O total de R$ 1.111,50 supera o limite disponível de R$ 500,00.");
   });
 
   it("totals the document prices below the ERP total", async () => {
