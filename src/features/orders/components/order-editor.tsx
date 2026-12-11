@@ -16,11 +16,14 @@ import { Banner } from "@/shared/components/ui/banner";
 import { Button, ButtonLink } from "@/shared/components/ui/button";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { ErrorState } from "@/shared/components/ui/error-state";
+import { ExpiredContractBanner } from "@/shared/components/ui/expired-contract-banner";
 import { LoadingState } from "@/shared/components/ui/loading-state";
 import { StatusChip } from "@/shared/components/ui/status-chip";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { parseAbsolute } from "@/shared/lib/datetime";
 import { formatTime } from "@/shared/lib/format-time";
+import type { ActiveSubstitution } from "@/shared/lib/portfolio-coverage";
+import { PortfolioLabel } from "@/shared/components/ui/portfolio-label";
 
 import { saveOrderItems } from "../api/save-order-items";
 import { POLL_INTERVAL_MS, orderQueryOptions } from "../queries/orders-query";
@@ -44,6 +47,8 @@ import {
   ORDER_NOT_EDITABLE,
   ORDER_NOT_FOUND,
   SEND_LOCKED_AFTER_ERROR,
+  SEND_NEEDS_CONTRACT_RENEWAL,
+  SEND_NEEDS_CONTRACT_RENEWAL_SHORT,
   SEND_NEEDS_ITEMS,
   SEND_NEEDS_SAVE,
   SEND_NEEDS_VALID_QUANTITIES,
@@ -53,7 +58,7 @@ import {
   savedAtMessage,
 } from "../types/order-messages";
 import type { Order, ProductListItem } from "../types/orders";
-import { isLockedBySubmission } from "../types/submission";
+import { contractWarningDate, isLockedBySubmission } from "../types/submission";
 import { OrderItemsTable } from "./order-items-table";
 import { OrderPhoneBar } from "./order-phone-bar";
 import { OrderSummary } from "./order-summary";
@@ -69,6 +74,8 @@ type OrderEditorProps = {
   saveDelayMs?: number;
   // Pause after the last keystroke before searching products.
   searchDelayMs?: number;
+  // The portfolios the salesperson covers today (S3T18).
+  coverages?: readonly ActiveSubstitution[];
 };
 
 function PageTitle({ children }: { children: string }) {
@@ -82,6 +89,7 @@ export function OrderEditor({
   pollIntervalMs = POLL_INTERVAL_MS,
   saveDelayMs = 500,
   searchDelayMs = 300,
+  coverages = [],
 }: OrderEditorProps) {
   const order = useQuery(orderQueryOptions(client, orderId, pollIntervalMs));
   const navigate = useNavigate();
@@ -170,6 +178,7 @@ export function OrderEditor({
       saveDelayMs={saveDelayMs}
       searchDelayMs={searchDelayMs}
       backLink={backLink}
+      coverages={coverages}
     />
   );
 }
@@ -182,6 +191,7 @@ type OrderAssemblyProps = Omit<OrderEditorProps, "orderId"> & {
   backLink: ReactNode;
   saveDelayMs: number;
   searchDelayMs: number;
+  coverages: readonly ActiveSubstitution[];
 };
 
 function OrderAssembly({
@@ -192,6 +202,7 @@ function OrderAssembly({
   saveDelayMs,
   searchDelayMs,
   backLink,
+  coverages,
 }: OrderAssemblyProps) {
   const submission = useOrderSubmission({ client, order, onSent });
   // While sending and after a send error the items stay as they were sent,
@@ -354,15 +365,17 @@ function OrderAssembly({
     ? SENDING
     : order.status === "ERRO_DE_ENVIO"
       ? SEND_LOCKED_AFTER_ERROR
-      : lines.length === 0
-        ? SEND_NEEDS_ITEMS
-        : !allValid
-          ? SEND_NEEDS_VALID_QUANTITIES
-          : saveError
-            ? SEND_NEEDS_SAVE
-            : changes !== savedChange
-              ? SEND_WAITS_FOR_SAVE
-              : null;
+      : order.cliente.contratoVencidoEm !== null
+        ? SEND_NEEDS_CONTRACT_RENEWAL
+        : lines.length === 0
+          ? SEND_NEEDS_ITEMS
+          : !allValid
+            ? SEND_NEEDS_VALID_QUANTITIES
+            : saveError
+              ? SEND_NEEDS_SAVE
+              : changes !== savedChange
+                ? SEND_WAITS_FOR_SAVE
+                : null;
   const savedItems = new Map(order.itens.map((item) => [item.produtoId, item]));
   const title = `Novo pedido · ${order.cliente.razaoSocial}`;
 
@@ -374,6 +387,10 @@ function OrderAssembly({
         <span data-testid="order-status">
           <StatusChip status={order.status} />
         </span>
+        <PortfolioLabel
+          coverages={coverages}
+          codigoVendedor={order.vendedor.codigoVendedor}
+        />
         <p className="text-caption text-muted">
           {savedAtMessage(
             order.numero,
@@ -399,6 +416,8 @@ function OrderAssembly({
           </span>
         </Banner>
       ) : null}
+
+      <ExpiredContractBanner date={contractWarningDate(order)} />
 
       <SubmissionPanel
         client={client}
@@ -474,6 +493,11 @@ function OrderAssembly({
         canSend={sendBlockedBy === null}
         sending={sending}
         onSend={() => void submission.submit()}
+        blockedReason={
+          sendBlockedBy === SEND_NEEDS_CONTRACT_RENEWAL
+            ? SEND_NEEDS_CONTRACT_RENEWAL_SHORT
+            : null
+        }
       />
     </div>
   );

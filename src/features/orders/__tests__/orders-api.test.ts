@@ -2,16 +2,16 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
+import {
+  getProductCatalog,
+  productCatalogQueryOptions,
+} from "@/shared/lib/product-catalog";
 import { server } from "@/shared/testing/msw/server";
 
 import { getOrder } from "../api/get-order";
 import { openOrderDraft } from "../api/open-order-draft";
 import { saveOrderItems } from "../api/save-order-items";
-import { getProductCatalog } from "../api/get-product-catalog";
-import {
-  orderQueryOptions,
-  productCatalogQueryOptions,
-} from "../queries/orders-query";
+import { orderQueryOptions } from "../queries/orders-query";
 import {
   API_URL,
   CLIENTE_ID,
@@ -23,6 +23,7 @@ import {
   problem,
   product,
   productPage,
+  withExpiredContract,
 } from "./order-test-data";
 
 describe("getProductCatalog", () => {
@@ -251,5 +252,19 @@ describe("query options", () => {
     expect(options.queryKey).toEqual(["orders", "products"]);
     expect(options.staleTime).toBe(60_000);
     await expect(options.queryFn?.({} as never)).resolves.toHaveLength(2);
+  });
+});
+
+describe("order answers: expired contract", () => {
+  it("reads cliente.contratoVencidoEm from the order", async () => {
+    server.use(
+      http.get(`${API_URL}/pedidos/${ORDER_ID}`, () =>
+        HttpResponse.json(withExpiredContract()),
+      ),
+    );
+
+    const answer = await getOrder(createTestClient(), ORDER_ID);
+
+    expect(answer?.cliente).toHaveProperty("contratoVencidoEm", "2026-12-09");
   });
 });

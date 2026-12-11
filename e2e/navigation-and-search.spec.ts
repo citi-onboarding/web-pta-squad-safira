@@ -26,6 +26,7 @@ function profileOf(client: (typeof portfolio)[number]) {
   return {
     ...client,
     segmento: "Revenda",
+    contratoVencidoEm: null,
     credito: {
       limiteCreditoCentavos: 2_000_000,
       emAbertoCentavos: 500_000,
@@ -35,6 +36,7 @@ function profileOf(client: (typeof portfolio)[number]) {
     },
     titulosVencidos: [],
     ultimoPedidoEm: null,
+    risco: null,
     ultimaSincronizacao: {
       clientesEm: "2026-12-02T13:00:00.000Z",
       titulosEm: "2026-12-02T13:00:00.000Z",
@@ -146,6 +148,7 @@ test.describe("menu always in view, at a laptop size", () => {
     await expect(
       page.getByRole("navigation", { name: "Menu" }).getByRole("link", {
         name: "Clientes",
+        exact: true,
       }),
     ).toBeInViewport({ ratio: 1 });
   });

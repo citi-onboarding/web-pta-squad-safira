@@ -21,6 +21,8 @@ import {
   product,
   productPage,
   savedOrder,
+  CONTRACT_WARNING,
+  withExpiredContract,
 } from "./order-test-data";
 import { renderOrder } from "./render-order";
 
@@ -128,6 +130,35 @@ async function addProduct(
   });
   await user.clear(quantityField);
   if (quantity !== "") await user.type(quantityField, quantity);
+  await user.click(row.getByRole("button", { name: /^Adicionar / }));
+}
+
+// Like addProduct, but the term arrives at once, as when pasted: with 50
+// lines on the screen, each keystroke re-renders them all. For tests where
+// how the term is typed does not matter.
+async function pasteProduct(
+  user: ReturnType<typeof userEvent.setup>,
+  code: string,
+  quantity: string,
+  term = code,
+) {
+  const field = await screen.findByRole("searchbox", { name: SEARCH_LABEL });
+  await user.clear(field);
+  await user.paste(term);
+  // 50 lines make each render slow under coverage; the 1 s default wait for
+  // the results is what failed, not the test's own limit.
+  await waitFor(
+    () => {
+      expect(within(resultsTable()).getByText(code)).toBeInTheDocument();
+    },
+    { timeout: 5_000 },
+  );
+  const row = resultRow(code);
+  const quantityField = row.getByRole("spinbutton", {
+    name: /^Quantidade de /,
+  });
+  await user.clear(quantityField);
+  await user.type(quantityField, quantity);
   await user.click(row.getByRole("button", { name: /^Adicionar / }));
 }
 
@@ -469,7 +500,8 @@ describe("adding a product", () => {
     });
   });
 
-  // Interacting with and re-rendering 50 rows can exceed 5 seconds on a busy CI worker.
+  // Re-rendering 50 rows is slow on a busy worker, so the terms are pasted
+  // and the limit stays above the default for the coverage run.
   it(
     "refuses a 51st line but still sums into an existing one",
     { timeout: 15_000 },
@@ -480,14 +512,14 @@ describe("adding a product", () => {
       const puts = servePut(base);
       const { user } = setup({ base });
 
-      await addProduct(user, "P1060", "1", "produto");
+      await pasteProduct(user, "P1060", "1", "produto");
 
       expect(
         screen.getByText("Um pedido tem no máximo 50 itens (RN-06)."),
       ).toBeInTheDocument();
       expect(screen.getByText("Itens do pedido (50/50)")).toBeInTheDocument();
 
-      await addProduct(user, "P1000", "2", "produto");
+      await pasteProduct(user, "P1000", "2", "produto");
 
       expect(
         screen.getByText("P1000 já estava no pedido: quantidade somada (3)."),
@@ -1213,5 +1245,84 @@ describe("phone bar", () => {
       within(bar).getByText(`Disponível ${money(1_200_000)}`),
     ).toBeInTheDocument();
     expect(within(bar).getByRole("button", { name: "Enviar" })).toBeEnabled();
+  });
+});
+
+describe("OrderEditor: expired contract", () => {
+  const reason = "O pedido não pode ser enviado até a renovação do contrato.";
+  const draft = withExpiredContract({ itens: [line(cabo, 2)] });
+
+  it("warns, disables both send buttons, and shows why", async () => {
+    setup({ base: draft });
+
+    expect(await screen.findByText(CONTRACT_WARNING)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Enviar ao ERP" }),
+    ).toBeDisabled();
+    expect(screen.getByText(reason)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Salvar rascunho e sair" }),
+    ).toBeEnabled();
+
+    const bar = within(screen.getByRole("region", { name: "Total e envio" }));
+    const send = bar.getByRole("button", { name: "Enviar" });
+    expect(send).toBeDisabled();
+    expect(bar.getByText("Contrato vencido: envio bloqueado.")).toBeVisible();
+    expect(send).toHaveAccessibleDescription(
+      "Contrato vencido: envio bloqueado.",
+    );
+  });
+
+  it("still saves a quantity change", async () => {
+    const bodies = servePut(draft);
+    const { user } = setup({ base: draft });
+
+    const [quantity] = await screen.findAllByLabelText(
+      `Quantidade de ${cabo.descricao}`,
+    );
+    await user.clear(quantity!);
+    await user.type(quantity!, "3");
+
+    await waitFor(() => {
+      expect(bodies.at(-1)).toEqual([{ produtoId: cabo.id, quantidade: 3 }]);
+    });
+  });
+
+  it("gives the contract reason before the empty order one", async () => {
+    setup({ base: withExpiredContract() });
+
+    expect(await screen.findByText(reason)).toBeVisible();
+    expect(
+      screen.queryByText("Adicione pelo menos um item para enviar."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lets a client without an expired contract send", async () => {
+    setup({ base: order({ itens: [line(cabo, 2)] }) });
+
+    expect(
+      await screen.findByRole("button", { name: "Enviar ao ERP" }),
+    ).toBeEnabled();
+    expect(screen.queryByText(/Contrato/)).not.toBeInTheDocument();
+  });
+
+  it("keeps Tentar de novo enabled after a send error", async () => {
+    setup({
+      base: withExpiredContract({
+        itens: [line(cabo, 2)],
+        status: "ERRO_DE_ENVIO",
+      }),
+    });
+
+    expect(await screen.findByText(CONTRACT_WARNING)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Tentar de novo" }),
+    ).toBeEnabled();
+    expect(
+      screen.getByText("Use “Tentar de novo” para reenviar o pedido."),
+    ).toBeVisible();
+    expect(
+      screen.queryByText("Contrato vencido: envio bloqueado."),
+    ).not.toBeInTheDocument();
   });
 });

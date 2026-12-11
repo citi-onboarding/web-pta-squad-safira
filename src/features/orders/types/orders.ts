@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+import {
+  productListItemSchema,
+  productPageSchema,
+} from "@/shared/lib/product-catalog";
+
 // Copied from the BACK-06 contract: openapi.json of backend-pta-squad-safira,
 // branch develop, commit 3970e60 (the file last changed in caff015). Keep in
 // sync with it.
@@ -14,22 +19,6 @@ export const orderStatusSchema = z.enum([
   "APROVADO",
   "RECUSADO",
 ]);
-
-export const productListItemSchema = z.object({
-  id: z.uuid(),
-  codigoErp: z.string(),
-  descricao: z.string(),
-  categoria: z.string(),
-  unidade: z.string(),
-  precoTabelaCentavos: z.int().min(0),
-});
-
-export const productPageSchema = z.object({
-  itens: z.array(productListItemSchema),
-  total: z.int().min(0),
-  pagina: z.int().min(1),
-  tamanhoPagina: z.int().min(1),
-});
 
 export const orderCreditSchema = z.object({
   limiteCreditoCentavos: z.int(),
@@ -70,6 +59,9 @@ export const orderSchema = z.object({
     codigoErp: z.string(),
     razaoSocial: z.string(),
     status: z.enum(["ATIVO", "BLOQUEADO", "INATIVO"]),
+    // Backend develop 339410f (#64/#65): the day the contract expired, or
+    // null. The server computes it; the portal never compares dates.
+    contratoVencidoEm: z.iso.date().nullable(),
   }),
   vendedor: z.object({
     codigoVendedor: z.string(),
@@ -185,6 +177,12 @@ export const submissionProblemSchema = z.discriminatedUnion("codigo", [
       )
       .min(1),
   }),
+  // Backend develop 339410f (#64/#65).
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("CONTRATO_VENCIDO"),
+    contratoVencidoEm: z.iso.date(),
+  }),
   // Provisional name in BACK-08; the behavior is final.
   z.object({
     ...submissionProblemBase,
@@ -194,6 +192,7 @@ export const submissionProblemSchema = z.discriminatedUnion("codigo", [
 
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
 export type SubmissionProblem = z.infer<typeof submissionProblemSchema>;
+// A product of the catalog: the shared catalog shape (ADR-003).
 export type ProductListItem = z.infer<typeof productListItemSchema>;
 export type ProductPage = z.infer<typeof productPageSchema>;
 export type OrderItem = z.infer<typeof orderItemSchema>;

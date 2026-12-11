@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { paginate, parsePage } from "./paginate";
+import { lastPage, paginate, parsePage } from "./paginate";
 
 const items = Array.from({ length: 120 }, (_, index) => index + 1);
 
@@ -61,10 +61,31 @@ describe("parsePage", () => {
     expect(parsePage(value)).toBe(page);
   });
 
+  it.each(["10000", "10001", "99999999999999999999"])(
+    "reads %s as page 10000, the largest the server accepts",
+    (value) => {
+      expect(parsePage(value)).toBe(10000);
+    },
+  );
+
   it.each([null, "", "0", "-2", "abc", "2.5", "1e1", " 3"])(
     "reads %j as the first page",
     (value) => {
       expect(parsePage(value)).toBe(1);
     },
   );
+});
+
+describe("lastPage", () => {
+  it("counts a partial page as a page", () => {
+    expect(lastPage(45, 20)).toBe(3);
+  });
+
+  it("counts full pages exactly", () => {
+    expect(lastPage(40, 20)).toBe(2);
+  });
+
+  it("keeps one page when the list is empty", () => {
+    expect(lastPage(0, 20)).toBe(1);
+  });
 });

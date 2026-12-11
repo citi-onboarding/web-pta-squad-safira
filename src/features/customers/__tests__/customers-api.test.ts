@@ -2,20 +2,18 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
+import {
+  clientPortfolioQueryOptions,
+  getClientPortfolio,
+  MAX_PORTFOLIO_PAGES,
+  PortfolioChangedError,
+  PortfolioTooLargeError,
+} from "@/shared/lib/client-portfolio";
 import { server } from "@/shared/testing/msw/server";
 
 import { getCustomer } from "../api/get-customer";
 import { getCustomerOrders } from "../api/get-customer-orders";
-import {
-  getCustomerPortfolio,
-  MAX_PORTFOLIO_PAGES,
-  PortfolioChangedError,
-  PortfolioTooLargeError,
-} from "../api/get-customer-portfolio";
-import {
-  customerPortfolioQueryOptions,
-  customerQueryOptions,
-} from "../queries/customers-query";
+import { customerQueryOptions } from "../queries/customers-query";
 import type { CustomerListItem } from "../types/customer";
 import {
   acimaDoLimite,
@@ -47,12 +45,12 @@ function answerPortfolio(
   });
 }
 
-describe("getCustomerPortfolio", () => {
+describe("getClientPortfolio", () => {
   it("asks for one page when the portfolio fits in it", async () => {
     const asked: URLSearchParams[] = [];
     server.use(answerPortfolio([exemplo, acimaDoLimite], asked));
 
-    const customers = await getCustomerPortfolio(createTestClient());
+    const customers = await getClientPortfolio(createTestClient());
 
     expect(customers).toEqual([exemplo, acimaDoLimite]);
     expect(asked.map((params) => params.get("pagina"))).toEqual(["1"]);
@@ -62,7 +60,7 @@ describe("getCustomerPortfolio", () => {
     const asked: URLSearchParams[] = [];
     server.use(answerPortfolio(portfolio, asked));
 
-    const customers = await getCustomerPortfolio(createTestClient());
+    const customers = await getClientPortfolio(createTestClient());
 
     expect(customers).toEqual(portfolio);
     expect(asked.map((params) => params.get("pagina")).sort()).toEqual([
@@ -88,7 +86,7 @@ describe("getCustomerPortfolio", () => {
       }),
     );
 
-    const customers = await getCustomerPortfolio(createTestClient());
+    const customers = await getClientPortfolio(createTestClient());
 
     expect(customers.map((customer) => customer.codigoErp)).toEqual([
       first.codigoErp,
@@ -119,7 +117,7 @@ describe("getCustomerPortfolio", () => {
       }),
     );
 
-    const customers = await getCustomerPortfolio(createTestClient());
+    const customers = await getClientPortfolio(createTestClient());
 
     expect(customers.map((customer) => customer.codigoErp)).toEqual([
       first.codigoErp,
@@ -143,9 +141,9 @@ describe("getCustomerPortfolio", () => {
       }),
     );
 
-    await expect(
-      getCustomerPortfolio(createTestClient()),
-    ).rejects.toBeInstanceOf(PortfolioChangedError);
+    await expect(getClientPortfolio(createTestClient())).rejects.toBeInstanceOf(
+      PortfolioChangedError,
+    );
   });
 
   it("fails the whole load when one page fails", async () => {
@@ -163,9 +161,9 @@ describe("getCustomerPortfolio", () => {
       }),
     );
 
-    await expect(
-      getCustomerPortfolio(createTestClient()),
-    ).rejects.toBeInstanceOf(ApiError);
+    await expect(getClientPortfolio(createTestClient())).rejects.toBeInstanceOf(
+      ApiError,
+    );
   });
 
   it("refuses a portfolio too large to search in the browser, after one request", async () => {
@@ -182,9 +180,9 @@ describe("getCustomerPortfolio", () => {
       }),
     );
 
-    await expect(
-      getCustomerPortfolio(createTestClient()),
-    ).rejects.toBeInstanceOf(PortfolioTooLargeError);
+    await expect(getClientPortfolio(createTestClient())).rejects.toBeInstanceOf(
+      PortfolioTooLargeError,
+    );
     expect(asked).toHaveLength(1);
   });
 
@@ -195,9 +193,9 @@ describe("getCustomerPortfolio", () => {
       ),
     );
 
-    await expect(
-      getCustomerPortfolio(createTestClient()),
-    ).rejects.toBeInstanceOf(ApiContractError);
+    await expect(getClientPortfolio(createTestClient())).rejects.toBeInstanceOf(
+      ApiContractError,
+    );
   });
 });
 
@@ -257,7 +255,7 @@ describe("getCustomer", () => {
 
 describe("customer query options", () => {
   it("keys the whole portfolio once, whatever the term or the page", () => {
-    expect(customerPortfolioQueryOptions(createTestClient()).queryKey).toEqual([
+    expect(clientPortfolioQueryOptions(createTestClient()).queryKey).toEqual([
       "customers",
       "portfolio",
     ]);
@@ -309,6 +307,38 @@ describe("getCustomerOrders", () => {
 
     await expect(
       getCustomerOrders(createTestClient(), exemplo.id),
+    ).rejects.toBeInstanceOf(ApiContractError);
+  });
+});
+
+describe("getCustomer: expired contract", () => {
+  it.each([["2026-12-09"], [null]])(
+    "reads contratoVencidoEm %s from the profile",
+    async (contratoVencidoEm) => {
+      server.use(
+        http.get(`${API_URL}/clientes/${exemplo.id}`, () =>
+          HttpResponse.json({ ...customerProfile(), contratoVencidoEm }),
+        ),
+      );
+
+      await expect(
+        getCustomer(createTestClient(), exemplo.id),
+      ).resolves.toMatchObject({ contratoVencidoEm });
+    },
+  );
+
+  it("refuses a date that is not a calendar date", async () => {
+    server.use(
+      http.get(`${API_URL}/clientes/${exemplo.id}`, () =>
+        HttpResponse.json({
+          ...customerProfile(),
+          contratoVencidoEm: "09/12/2026",
+        }),
+      ),
+    );
+
+    await expect(
+      getCustomer(createTestClient(), exemplo.id),
     ).rejects.toBeInstanceOf(ApiContractError);
   });
 });

@@ -21,10 +21,11 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 ## Index
 
-| Number                                                     | Title                                           | Status   | Superseded by |
-| ---------------------------------------------------------- | ----------------------------------------------- | -------- | ------------- |
-| [ADR-002](ADR-002-list-search-and-pages-in-the-browser.md) | Search and pages of lists in the browser        | Proposed | —             |
-| [ADR-001](ADR-001-design-system.md)                        | Design system of the portal and the manager app | Proposed | —             |
+| Number                                                     | Title                                                               | Status   | Superseded by |
+| ---------------------------------------------------------- | ------------------------------------------------------------------- | -------- | ------------- |
+| [ADR-003](ADR-003-api-data-shared-by-features.md)          | API data that more than one feature reads lives in `src/shared/lib` | Proposed | —             |
+| [ADR-002](ADR-002-list-search-and-pages-in-the-browser.md) | Search and pages of lists in the browser                            | Proposed | —             |
+| [ADR-001](ADR-001-design-system.md)                        | Design system of the portal and the manager app                     | Proposed | —             |
 
 <!--
 Add one row per ADR, newest first.

@@ -1,29 +1,13 @@
 import { z } from "zod";
 
+import {
+  clientStatusSchema,
+  portfolioClientSchema,
+  portfolioPageSchema,
+} from "@/shared/lib/client-portfolio";
+
 // Copied from the BACK-05 contract: openapi.json of backend-pta-squad-safira,
 // branch feat/customersApi, commit b4c889c. Keep in sync with it.
-
-export const clientStatusSchema = z.enum(["ATIVO", "BLOQUEADO", "INATIVO"]);
-
-export const customerListItemSchema = z.object({
-  id: z.uuid(),
-  codigoErp: z.string(),
-  razaoSocial: z.string(),
-  cnpj: z.string(),
-  cidade: z.string(),
-  uf: z.string(),
-  status: clientStatusSchema,
-  codigoVendedor: z.string(),
-  vendedorNome: z.string().nullable(),
-  limiteDisponivelCentavos: z.int(),
-});
-
-export const customerPageSchema = z.object({
-  itens: z.array(customerListItemSchema),
-  total: z.int().min(0),
-  pagina: z.int().min(1),
-  tamanhoPagina: z.int().min(1),
-});
 
 export const creditPositionSchema = z.object({
   limiteCreditoCentavos: z.int(),
@@ -43,6 +27,14 @@ export const overdueReceivableSchema = z.object({
   diasEmAtraso: z.int(),
 });
 
+// The client's latest churn risk, any band (S3T05 contract, backend PR #48,
+// merged into develop as commit 948f349); null until one is calculated.
+export const customerChurnRiskSchema = z.object({
+  faixa: z.enum(["ALTO", "MEDIO", "BAIXO"]),
+  motivoPrincipal: z.string(),
+  calculadoEm: z.iso.datetime({ offset: true }),
+});
+
 export const customerProfileSchema = z.object({
   id: z.uuid(),
   codigoErp: z.string(),
@@ -54,9 +46,13 @@ export const customerProfileSchema = z.object({
   status: clientStatusSchema,
   codigoVendedor: z.string(),
   vendedorNome: z.string().nullable(),
+  // Backend develop 339410f (#64/#65): the day the contract expired, or null.
+  // The server computes it; the portal never compares dates.
+  contratoVencidoEm: z.iso.date().nullable(),
   credito: creditPositionSchema,
   titulosVencidos: z.array(overdueReceivableSchema),
   ultimoPedidoEm: z.iso.datetime({ offset: true }).nullable(),
+  risco: customerChurnRiskSchema.nullable(),
   ultimaSincronizacao: z.object({
     clientesEm: z.iso.datetime({ offset: true }).nullable(),
     titulosEm: z.iso.datetime({ offset: true }).nullable(),
@@ -95,8 +91,10 @@ export const customerOrderPageSchema = z.object({
 export type CustomerOrder = z.infer<typeof customerOrderSchema>;
 export type CustomerOrderPage = z.infer<typeof customerOrderPageSchema>;
 export type ClientStatus = z.infer<typeof clientStatusSchema>;
-export type CustomerListItem = z.infer<typeof customerListItemSchema>;
-export type CustomerPage = z.infer<typeof customerPageSchema>;
+// A client of the list: the shared portfolio shape.
+export type CustomerListItem = z.infer<typeof portfolioClientSchema>;
+export type CustomerPage = z.infer<typeof portfolioPageSchema>;
 export type CreditPosition = z.infer<typeof creditPositionSchema>;
 export type OverdueReceivable = z.infer<typeof overdueReceivableSchema>;
+export type CustomerChurnRisk = z.infer<typeof customerChurnRiskSchema>;
 export type CustomerProfile = z.infer<typeof customerProfileSchema>;

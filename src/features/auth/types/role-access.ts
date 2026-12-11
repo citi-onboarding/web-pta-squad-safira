@@ -1,5 +1,7 @@
 import { matchPath, matchRoutes } from "react-router-dom";
 
+import { CHURN_RISK_PATH } from "@/shared/lib/app-paths";
+
 import type { Role } from "./session";
 
 export type MenuEntry = {
@@ -7,30 +9,45 @@ export type MenuEntry = {
   label: string;
 };
 
-// The first entry of each role is its initial page.
+// The first entry of each role is its initial page. "Clientes em risco"
+// (FRONT-10) follows the prototype's place for the manager and the
+// salesperson; finance gets it after "Clientes".
 export const menuByRole: Record<Role, readonly MenuEntry[]> = {
   VENDEDOR: [
     { path: "/clientes", label: "Clientes" },
+    { path: CHURN_RISK_PATH, label: "Clientes em risco" },
     { path: "/pedidos", label: "Meus pedidos" },
   ],
   // Prototype menus and PRD 4.2: manager and finance see every client.
+  // The prototype's order: "Clientes em risco" (S3T05) and "Contratos e
+  // avisos" (FRONT-09) right after "Painel do comercial".
   GERENTE: [
     { path: "/painel", label: "Painel do comercial" },
+    { path: CHURN_RISK_PATH, label: "Clientes em risco" },
+    { path: "/contratos", label: "Contratos e avisos" },
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Pedidos" },
+    { path: "/substituicoes", label: "Substituições" },
   ],
+  // "Fila do financeiro" (/fila) returns with US-008 (docs/extra.md, E07);
+  // until then no menu lists it, and the router sends /fila to the initial
+  // page of the role.
   FINANCEIRO: [
-    { path: "/fila", label: "Fila do financeiro" },
     { path: "/clientes", label: "Clientes" },
+    { path: CHURN_RISK_PATH, label: "Clientes em risco" },
     { path: "/pedidos", label: "Pedidos" },
+    { path: "/painel", label: "Painel do comercial" },
   ],
-  // Provisional: the squad manager has not confirmed the administrator's initial page.
-  ADMINISTRADOR: [{ path: "/usuarios", label: "Usuários" }],
+  ADMINISTRADOR: [
+    { path: "/usuarios", label: "Usuários" },
+    { path: "/sync", label: "Sincronização com o ERP" },
+  ],
 };
 
 const extraPathsByRole: Partial<Record<Role, readonly string[]>> = {
-  VENDEDOR: ["/triagem"],
-  GERENTE: ["/triagem"],
+  // FRONT-08: the upload and a triage result.
+  VENDEDOR: ["/triagem", "/triagem/:id"],
+  GERENTE: ["/triagem", "/triagem/:id"],
 };
 
 const financeDeniedRoutes = [

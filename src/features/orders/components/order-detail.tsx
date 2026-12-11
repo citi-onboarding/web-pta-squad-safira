@@ -7,9 +7,12 @@ import { Banner } from "@/shared/components/ui/banner";
 import { ButtonLink } from "@/shared/components/ui/button";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { ErrorState } from "@/shared/components/ui/error-state";
+import { ExpiredContractBanner } from "@/shared/components/ui/expired-contract-banner";
 import { LoadingState } from "@/shared/components/ui/loading-state";
+import { PortfolioLabel } from "@/shared/components/ui/portfolio-label";
 import { StatusChip } from "@/shared/components/ui/status-chip";
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import type { ActiveSubstitution } from "@/shared/lib/portfolio-coverage";
 
 import { POLL_INTERVAL_MS, orderQueryOptions } from "../queries/orders-query";
 import {
@@ -29,6 +32,7 @@ import {
   orderPageTitle,
 } from "../types/order-messages";
 import type { Order, OrderStatus } from "../types/orders";
+import { contractWarningDate } from "../types/submission";
 import { OrderLinesSummary } from "./order-lines-summary";
 import { StatusHistory } from "./status-history";
 import { SubmissionPanel } from "./submission-panel";
@@ -45,6 +49,8 @@ type OrderDetailProps = {
   // the order is not found.
   backTo?: string;
   readOnly?: boolean;
+  // The portfolios the salesperson covers today (S3T18).
+  coverages?: readonly ActiveSubstitution[];
 };
 
 // The banners by status that lead back to the editor. ERRO_DE_ENVIO and
@@ -65,6 +71,7 @@ export function OrderDetail({
   pollIntervalMs = POLL_INTERVAL_MS,
   backTo,
   readOnly = false,
+  coverages = [],
 }: OrderDetailProps) {
   const order = useQuery(orderQueryOptions(client, orderId, pollIntervalMs));
   const [shownNotice, setShownNotice] = useState(notice);
@@ -109,6 +116,7 @@ export function OrderDetail({
       pollIntervalMs={pollIntervalMs}
       backTo={backTo ?? `/clientes/${order.data.cliente.id}`}
       readOnly={readOnly}
+      coverages={coverages}
     />
   );
 }
@@ -121,6 +129,7 @@ type OrderDetailContentProps = {
   pollIntervalMs: number;
   backTo: string;
   readOnly: boolean;
+  coverages: readonly ActiveSubstitution[];
 };
 
 function OrderDetailContent({
@@ -131,6 +140,7 @@ function OrderDetailContent({
   pollIntervalMs,
   backTo,
   readOnly,
+  coverages,
 }: OrderDetailContentProps) {
   const submission = useOrderSubmission({ client, order, onSent });
 
@@ -163,6 +173,11 @@ function OrderDetailContent({
           </Link>
           {` · ${order.vendedor.nome ?? order.vendedor.codigoVendedor} · ${BUILT_IN_PORTAL}`}
         </p>
+        <PortfolioLabel
+          coverages={coverages}
+          codigoVendedor={order.vendedor.codigoVendedor}
+          className="self-start"
+        />
       </header>
 
       {notice === undefined ? null : <Banner tone="info">{notice}</Banner>}
@@ -183,6 +198,8 @@ function OrderDetailContent({
           </div>
         </Banner>
       )}
+
+      <ExpiredContractBanner date={contractWarningDate(order)} />
 
       <SubmissionPanel
         client={client}

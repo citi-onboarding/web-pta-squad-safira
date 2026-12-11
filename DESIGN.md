@@ -307,24 +307,37 @@ The interface is flat. Hierarchy comes from tonal layers (Porcelana page, white 
 Live in `src/shared/components/ui/`. Features and screens use them; they never restyle them. Every component has the normal, focus, disabled and error states that apply to it.
 
 - **Button:** primary, secondary (outline), text, disabled, in progress. Light: primary Capibaribe with Porcelana text. Dark: primary Bruma with Marinho text, secondary outline Porcelana.
-- **Text field and select:** label always visible above; error shows a Pitanga border and a message with an icon, and marks the control invalid.
+- **Text field, text area and select:** label always visible above; a text area (a few lines of free text, such as "Próxima ação") shows its limit as a hint under it; error shows a Pitanga border and a message with an icon, and marks the control invalid.
+- **Checkbox:** a native box (Capibaribe in light, Bruma in dark, through the primary token) with its label at the right, in a row at least 44 px high; the label toggles it too. Disabled: the label takes the disabled color. Used for an on/off filter, such as "Só com contato atrasado".
 - **Status chip:** text always visible, plus fill, outline and icon. Red only for errors.
 
-| Family       | Status                   | Text in the portal  | Told apart by                                         |
-| ------------ | ------------------------ | ------------------- | ----------------------------------------------------- |
-| Client       | Ativo                    | "Ativo"             | Solid Marinho outline, check, no fill                 |
-| Client       | Bloqueado                | "Bloqueado"         | Bruma fill, lock                                      |
-| Client       | Inativo                  | "Inativo"           | Dashed outline                                        |
-| Order/credit | Enviado ao ERP, Aprovado | as in the prototype | Filled Marinho, check                                 |
-| Order/credit | Aguardando financeiro    | as in the prototype | Capibaribe outline, clock ("Em análise" in the guide) |
-| Order/credit | Bloqueado por crédito    | as in the prototype | Bruma fill, warning triangle ("Barrado: crédito")     |
-| Order/credit | Rascunho, Enviando       | as in the prototype | Dashed outline, pencil                                |
-| Order/credit | Erro de envio, Recusado  | as in the prototype | Pitanga outline and text on Pitanga light, cross      |
+| Family       | Status                   | Text in the portal       | Told apart by                                         |
+| ------------ | ------------------------ | ------------------------ | ----------------------------------------------------- |
+| Client       | Ativo                    | "Ativo"                  | Solid Marinho outline, check, no fill                 |
+| Client       | Bloqueado                | "Bloqueado"              | Bruma fill, lock                                      |
+| Client       | Inativo                  | "Inativo"                | Dashed outline                                        |
+| Order/credit | Enviado ao ERP, Aprovado | as in the prototype      | Filled Marinho, check                                 |
+| Order/credit | Aguardando financeiro    | as in the prototype      | Capibaribe outline, clock ("Em análise" in the guide) |
+| Order/credit | Bloqueado por crédito    | as in the prototype      | Bruma fill, warning triangle ("Barrado: crédito")     |
+| Order/credit | Rascunho, Enviando       | as in the prototype      | Dashed outline, pencil                                |
+| Order/credit | Erro de envio, Recusado  | as in the prototype      | Pitanga outline and text on Pitanga light, cross      |
+| Churn risk   | Risco alto               | "Risco alto"             | Filled Marinho, warning triangle                      |
+| Churn risk   | Risco médio              | "Risco médio"            | Bruma fill, downward trend                            |
+| Churn risk   | Risco baixo              | "Risco baixo"            | Solid Marinho outline, check                          |
+| Churn risk   | Contato atrasado         | "Contato atrasado"       | Bruma fill, clock (a deadline, not an error)          |
+| Contract     | Em dia                   | "Em dia"                 | Solid Marinho outline, calendar with a check          |
+| Contract     | Avisar                   | "Avisar até {data}"      | Bruma fill, bell                                      |
+| Contract     | Prazo de aviso vencido   | "Prazo de aviso vencido" | Filled Marinho, warning triangle                      |
+| Contract     | Vencido                  | "Vencido"                | Dashed outline, calendar with a cross                 |
+| Triage item  | Conferido                | "Conferido"              | Filled Marinho, circle with a check                   |
+| Triage item  | Revisar                  | "Revisar"                | Bruma fill, ruler                                     |
+| Triage item  | Confirmar soma           | "Confirmar soma"         | Marinho outline, sum sign                             |
+| Triage item  | Sem correspondência      | "Sem correspondência"    | Dashed outline, magnifier with a cross                |
 
 - **Banner:** information (Bruma background, info icon) and error (Pitanga light background, Pitanga outline and icon, announced to screen readers). Always icon plus text.
 - **Card:** only when it groups something.
 - **Table:** header row, numeric columns aligned right with tabular figures; on 390 px rows become stacked cards (as in the prototype).
-- **Modal:** darkened backdrop, title, cancel and action buttons; Esc closes it; focus stays inside and returns to the trigger.
+- **Modal:** darkened backdrop, title, cancel and action buttons; Esc closes it; focus stays inside and returns to the trigger. When the action replaces the trigger (a recorded contact replaces "Registrar contato"), the focus goes to what replaced it, or to the message that explains the outcome.
 - **ERP sync indicator (header):** "Sincronizado com o ERP em 19/11/2026 14:02" with a check icon, or "ERP fora do ar · dados de 19/11/2026 14:02" with a warning icon. The prototype's green dot becomes an icon: there is no green.
 - **Pagination:** every list that may not fit one page is split into pages of 25 items, with "Anterior", the page numbers (the current one filled in Capibaribe and announced as the current page) and "Próxima" below the list. "Anterior" and "Próxima" stay in place, in the disabled color, at the ends. Past 7 pages: the first, the last, the current one and its neighbours, and "…" for the rest. Each page is an address (`?pagina=2`), so it can be reloaded, shared and reached with the browser back button; a new search goes back to page 1. After a page change the focus goes to the text at the top of the list, which tells screen readers "Página 2 de 5". No "Mostrando 26–50 de 122" text: the marked page already says where the person is.
   - Exception: a search autocomplete, such as the product search of the order screen, shows a few suggestions and no pagination, and says "Mostrando N de T produtos. Refine a busca para ver mais." when the API finds more (approved by the PM for FRONT-04).

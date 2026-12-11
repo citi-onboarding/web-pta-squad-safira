@@ -61,7 +61,11 @@ describe("submitOrder", () => {
   it("waits up to 150 s, because the server may take 2 minutes", async () => {
     const sent = order({ status: "ENVIADO_AO_ERP", numeroErp: "P-1001" });
     const request = vi.fn().mockResolvedValue(sent);
-    const client: ApiClient = { request, serverNow: () => Date.now() };
+    const client: ApiClient = {
+      request,
+      serverNow: () => Date.now(),
+      download: () => Promise.reject(new Error("Not used.")),
+    };
 
     await submitOrder(client, ORDER_ID, BODY);
 
@@ -231,5 +235,28 @@ describe("submitOrder", () => {
     await expect(
       submitOrder(createTestClient(), ORDER_ID, BODY),
     ).rejects.toThrow();
+  });
+});
+
+describe("submitOrder: expired contract", () => {
+  it("returns the CONTRATO_VENCIDO refusal with its date", async () => {
+    serveSubmit(
+      HttpResponse.json(
+        submissionProblem(422, "CONTRATO_VENCIDO", {
+          contratoVencidoEm: "2026-12-09",
+        }),
+        { status: 422 },
+      ),
+    );
+
+    await expect(
+      submitOrder(createTestClient(), ORDER_ID, BODY),
+    ).resolves.toMatchObject({
+      kind: "refused",
+      problem: {
+        codigo: "CONTRATO_VENCIDO",
+        contratoVencidoEm: "2026-12-09",
+      },
+    });
   });
 });

@@ -27,12 +27,14 @@ import {
 import type { OrderStatus } from "@/features/orders/types/orders";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
+import { pageToMoveTo } from "@/shared/lib/past-last-page";
 
 // Keep filters and pagination in the address for reloads and return navigation.
 // The server applies the role's portfolio scope, filters, sorting and paging.
 export function MyOrdersPage() {
   const client = useAuthApiClient();
-  const role = useSession().data?.papel;
+  const session = useSession().data;
+  const role = session?.papel;
   const showSeller = role === "GERENTE" || role === "FINANCEIRO";
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -80,23 +82,20 @@ export function MyOrdersPage() {
     [navigate, filters],
   );
 
-  // A page after the last answers with no orders and the real total: show
-  // the last page instead (page 1 when there is no order). A page kept on
-  // the screen while the next one loads does not count.
-  const data = orders.isPlaceholderData ? undefined : orders.data;
-  const lastPage =
-    data === undefined
-      ? 1
-      : Math.max(1, Math.ceil(data.total / data.tamanhoPagina));
-  const pastLastPage =
-    data !== undefined && data.itens.length === 0 && filters.pagina > lastPage;
+  // A page past the last moves to the last one (page 1 when there is no
+  // order). A page kept on the screen while the next one loads does not
+  // count.
+  const moveTo = pageToMoveTo(
+    orders.isPlaceholderData ? undefined : orders.data,
+    filters.pagina,
+  );
   useEffect(() => {
-    if (pastLastPage) {
-      void navigate(orderListAddress({ ...filters, pagina: lastPage }), {
+    if (moveTo !== null) {
+      void navigate(orderListAddress({ ...filters, pagina: moveTo }), {
         replace: true,
       });
     }
-  }, [pastLastPage, lastPage, filters, navigate]);
+  }, [moveTo, filters, navigate]);
 
   const filtered =
     filters.busca.trim() !== "" ||
@@ -148,13 +147,14 @@ export function MyOrdersPage() {
             onRetry={() => void orders.refetch()}
           />
         )
-      ) : pastLastPage ? (
+      ) : moveTo !== null ? (
         <LoadingState label={LOADING_ORDERS} />
       ) : (
         <OrderList
           page={orders.data}
           filtered={filtered}
           showSeller={showSeller}
+          coverages={session?.substituicoesEmVigor}
           listAddress={listAddress}
           hrefForPage={(pagina) => orderListAddress({ ...filters, pagina })}
         />

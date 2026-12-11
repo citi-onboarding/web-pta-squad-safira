@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import { Button } from "@/shared/components/ui/button";
 import { formatMoney } from "@/shared/lib/format-money";
 
@@ -10,6 +12,8 @@ type OrderPhoneBarProps = {
   onSend: () => void;
   // The order is being sent: the button says so.
   sending?: boolean;
+  // A short reason shown in the bar; null when it shows none.
+  blockedReason?: string | null;
 };
 
 // The prototype's bottom bar on the phone: the total, the available limit
@@ -19,7 +23,10 @@ export function OrderPhoneBar({
   canSend,
   onSend,
   sending = false,
+  blockedReason = null,
 }: OrderPhoneBarProps) {
+  const reasonId = useId();
+
   return (
     <section
       aria-label="Total e envio"
@@ -32,8 +39,18 @@ export function OrderPhoneBar({
         <span className="block text-muted">
           {`Disponível ${formatMoney(order.credito.limiteDisponivelCentavos)}`}
         </span>
+        {blockedReason === null ? null : (
+          <span id={reasonId} className="block font-medium">
+            {blockedReason}
+          </span>
+        )}
       </p>
-      <Button disabled={!canSend} loading={sending} onClick={onSend}>
+      <Button
+        aria-describedby={blockedReason === null ? undefined : reasonId}
+        disabled={!canSend}
+        loading={sending}
+        onClick={onSend}
+      >
         {sending ? SENDING_SHORT : SEND_SHORT}
       </Button>
     </section>

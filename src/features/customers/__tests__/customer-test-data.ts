@@ -64,6 +64,7 @@ export function customerProfile(
     status: "ATIVO",
     codigoVendedor: "V01",
     vendedorNome: "Patrícia Lima",
+    contratoVencidoEm: null,
     credito: {
       limiteCreditoCentavos: 2_000_000,
       emAbertoCentavos: 500_000,
@@ -81,6 +82,8 @@ export function customerProfile(
       },
     ],
     ultimoPedidoEm: null,
+    // S3T05 contract (backend PR #48, 948f349): no risk calculated yet.
+    risco: null,
     // 10:00 in Recife.
     ultimaSincronizacao: {
       clientesEm: "2026-11-27T13:00:00.000Z",
