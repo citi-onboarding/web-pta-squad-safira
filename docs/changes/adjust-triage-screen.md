@@ -41,7 +41,13 @@ Only the triage feature changes. The API contract is unchanged, `PUT /pedidos/:i
 
 - `pnpm exec openspec validate adjust-triage-screen --strict` passed on December 10, 2026 (Node 24).
 - Node 22: Vitest on the triage feature and its routes, 207 passed. Typecheck and ESLint on the changed files passed. `pnpm exec playwright test e2e/triage.spec.ts`, 13 passed.
-- Pending: `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and the full `pnpm test:e2e`. The page fit inside the browser's PDF viewer is not checked by the tests.
+- Node 22, after merging `develop` at `7b7e4ce`:
+  - `pnpm format:check` passed.
+  - `pnpm verify` passed: typecheck, lint, 1507/1507 tests in 105 files, OpenSpec 20/20, and the skills check.
+  - `pnpm test:coverage` passed: 98.11% lines, 95.14% branches.
+  - `pnpm build` passed.
+  - `pnpm test:e2e`: 186/187 passed, including the 13 triage tests. The only failure is `e2e/churn-risk.spec.ts:390` (the "Só com contato atrasado" filter), which also fails on `develop` at `7b7e4ce` and touches no file of this task.
+- The page fit inside the browser's PDF viewer is not checked by the tests.
 
 ## Related artifacts
 

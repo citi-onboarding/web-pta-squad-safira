@@ -38,6 +38,6 @@
 
 ## 6. Consolidation
 
-- [ ] 6.1 Run format:check, verify, test:coverage, test:e2e, build, and `openspec validate --all --strict`. Record the results.
-  - `openspec validate adjust-triage-screen --strict` passed. `format:check`, `verify`, `test:coverage`, `build`, and the full e2e are pending.
+- [x] 6.1 Run format:check, verify, test:coverage, test:e2e, build, and `openspec validate --all --strict`. Record the results.
+  - Node 22, after merging `develop` at `7b7e4ce`: `format:check`, `verify` (1507/1507 tests, OpenSpec 20/20), `test:coverage`, and `build` passed. Full e2e: 186/187; the failure in `e2e/churn-risk.spec.ts:390` also happens on `develop`.
 - [x] 6.2 Write `docs/changes/adjust-triage-screen.md` and update the index.
