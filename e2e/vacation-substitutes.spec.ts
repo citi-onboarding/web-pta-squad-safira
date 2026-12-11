@@ -95,6 +95,9 @@ const order = {
     codigoErp: "C9001",
     razaoSocial: "Construtora Exemplo Ltda",
     status: "ATIVO",
+    // Required since the expired-contract block (S3T15): without it the
+    // order page refuses the answer and never shows the portfolio label.
+    contratoVencidoEm: null,
   },
   vendedor: { codigoVendedor: "Patrícia Lins", nome: "Patrícia" },
   criadoPor: { id: juliana.id, nome: "Juliana" },
@@ -190,6 +193,8 @@ async function simulateApi(page: Page, session: object) {
 }
 
 async function expectAccessiblePage(page: Page) {
+  // A dialog still fading in fails the contrast check intermittently.
+  await page.waitForFunction(() => document.getAnimations().length === 0);
   const accessibility = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -230,6 +235,12 @@ for (const viewport of VIEWPORTS) {
           page
             .getByText("O acesso de Patrícia foi desativado.")
             .filter({ visible: true }),
+        ).toBeVisible();
+        // A substitution without effect can still be ended.
+        await expect(
+          page.getByRole("button", {
+            name: "Encerrar a substituição de Juliana por Patrícia",
+          }),
         ).toBeVisible();
         await expectAccessiblePage(page);
 

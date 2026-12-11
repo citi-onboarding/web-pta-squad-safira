@@ -46,10 +46,14 @@ describe("substitution requests", () => {
     });
   });
 
-  it("rejects a list outside the contract", async () => {
+  it.each([
+    ["an unknown situation", { situacao: "OUTRA" }],
+    ["an unknown reason", { motivoSemEfeito: "OUTRO" }],
+    ["no motivoSemEfeito", { motivoSemEfeito: undefined }],
+  ])("rejects a list with %s", async (_case, change) => {
     server.use(
       http.get(`${API}/substituicoes`, () =>
-        HttpResponse.json({ itens: [{ ...inForce, situacao: "OUTRA" }] }),
+        HttpResponse.json({ itens: [{ ...inForce, ...change }] }),
       ),
     );
 
