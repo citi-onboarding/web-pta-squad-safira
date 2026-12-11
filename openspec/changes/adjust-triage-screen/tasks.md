@@ -6,10 +6,11 @@
 
 ## 2. Red
 
-- [ ] 2.1 Developer writes the tests of `lib/order-review.ts`: price comparison, complete and partial document total, removed items, adjusted sum.
-- [ ] 2.2 Developer writes the route tests in `triage-pages.test.tsx`: file removal, sum confirmed, undone and adjusted, ERP total, item alerts, tones, quantity reason, "1 rolo" and "2 rolos", prices, new agent note.
-- [ ] 2.3 Developer extends `e2e/triage.spec.ts`: sticky document, axe and no horizontal scrolling on desktop and 390 px.
-- [ ] 2.4 Run the tests and record the expected failures. Pause for confirmation.
+- [x] 2.1 Developer writes the tests of `lib/order-review.ts`: price comparison, complete and partial document total, removed items, adjusted sum.
+- [x] 2.2 Developer writes the route tests in `triage-pages.test.tsx`: file removal, sum confirmed, undone and adjusted, ERP total, item alerts, tones, quantity reason, "1 rolo" and "2 rolos", prices, new agent note.
+- [x] 2.3 Developer extends `e2e/triage.spec.ts`: sticky document, axe and no horizontal scrolling on desktop and 390 px.
+- [x] 2.4 Run the tests and record the expected failures. Pause for confirmation.
+  - Vitest on `order-review.test.ts` and `triage-pages.test.tsx`: 107 passed, 45 failed (41 new, the agent note, and 3 upload tests that already fail without this change, on Node 24). The e2e was not run.
 
 ## 3. Green
 

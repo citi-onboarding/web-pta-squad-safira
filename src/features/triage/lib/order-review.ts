@@ -198,3 +198,20 @@ export function reviewedLines(
     quantidade,
   }));
 }
+
+// Document price minus ERP price, in cents; null when they cannot be compared.
+export function priceDifference(
+  _item: TriageOrderItem,
+  _product: { unidade: string; precoTabelaCentavos: number },
+): number | null {
+  void [_item, _product];
+  throw new Error("Not implemented.");
+}
+
+export function documentTotal(
+  _items: readonly TriageOrderItem[],
+  _reviews: ItemReviews,
+): { totalCentavos: number; leftOut: number } {
+  void [_items, _reviews];
+  throw new Error("Not implemented.");
+}

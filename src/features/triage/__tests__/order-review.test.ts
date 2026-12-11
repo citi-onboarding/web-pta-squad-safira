@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   confirmBlock,
+  documentTotal,
   isPending,
   itemKey,
   parseQuantity,
+  priceDifference,
   reviewedLines,
 } from "../lib/order-review";
 import type { ItemReviews } from "../lib/order-review";
@@ -281,5 +283,119 @@ describe("uploadFileProblem", () => {
     expect(
       uploadFileProblem(new File(["x"], "foto.png", { type: "image/png" })),
     ).toBe("Envie um arquivo PDF.");
+  });
+});
+
+describe("adjusted sum", () => {
+  it("resolves the item and sends the adjusted quantity", () => {
+    const review = { kind: "quantity", quantidade: "4" } as const;
+
+    expect(isPending(merged, review)).toBe(false);
+    expect(reviewedLines([merged], { [itemKey(merged)]: review })).toEqual([
+      { produtoId: BREAKER.id, quantidade: 4 },
+    ]);
+  });
+
+  it.each(["", "0", "10000"])("holds the item with %j", (quantidade) => {
+    expect(isPending(merged, { kind: "quantity", quantidade })).toBe(true);
+  });
+});
+
+describe("priceDifference", () => {
+  it.each([
+    ["higher on the PDF", 1_370, 120],
+    ["lower on the PDF", 1_170, -80],
+    ["the same", 1_250, 0],
+  ])("gives the difference when it is %s", (_, price, difference) => {
+    const item = orderItem({ precoNoDocumentoCentavos: price });
+
+    expect(priceDifference(item, SOCKET)).toBe(difference);
+  });
+
+  it("compares the units ignoring case", () => {
+    const item = orderItem({
+      unidadeNoDocumento: "un",
+      precoNoDocumentoCentavos: 1_370,
+    });
+
+    expect(priceDifference(item, SOCKET)).toBe(120);
+  });
+
+  it.each([
+    ["there is no document price", { precoNoDocumentoCentavos: null }],
+    [
+      "the unit differs",
+      { unidadeNoDocumento: "M", precoNoDocumentoCentavos: 200 },
+    ],
+    [
+      "the document has no unit",
+      { unidadeNoDocumento: null, precoNoDocumentoCentavos: 200 },
+    ],
+  ])("gives none when %s", (_, overrides) => {
+    expect(priceDifference(orderItem(overrides), SOCKET)).toBeNull();
+  });
+});
+
+describe("documentTotal", () => {
+  const socket = orderItem({ precoNoDocumentoCentavos: 1_370 });
+  const breaker = orderItem({
+    posicao: 1,
+    trechos: ["5 UN Disjuntor 20A"],
+    produto: BREAKER,
+    quantidade: 5,
+    precoNoDocumentoCentavos: 2_390,
+  });
+  const pricedSum = { ...merged, precoNoDocumentoCentavos: 2_390 };
+
+  it("adds the document price times the quantity of each item", () => {
+    expect(documentTotal([socket, breaker], {})).toEqual({
+      totalCentavos: 25_650,
+      leftOut: 0,
+    });
+  });
+
+  it.each([
+    [
+      "without a document price",
+      { ...breaker, precoNoDocumentoCentavos: null },
+    ],
+    ["in another unit", { ...breaker, unidadeNoDocumento: "CX" }],
+    [
+      "without a catalog product",
+      { ...unmatched, precoNoDocumentoCentavos: 1 },
+    ],
+    ["still pending", pricedSum],
+  ])("leaves out and counts an item %s", (_, other) => {
+    expect(documentTotal([socket, other], {})).toEqual({
+      totalCentavos: 13_700,
+      leftOut: 1,
+    });
+  });
+
+  it("does not count a removed item", () => {
+    expect(
+      documentTotal([socket, unmatched], {
+        [itemKey(unmatched)]: { kind: "removed" },
+      }),
+    ).toEqual({ totalCentavos: 13_700, leftOut: 0 });
+  });
+
+  it.each([
+    ["confirmed", { kind: "sum" } as const, 11_950],
+    ["adjusted", { kind: "quantity", quantidade: "4" } as const, 9_560],
+  ])("uses the quantity of a %s sum", (_, review, total) => {
+    expect(
+      documentTotal([pricedSum], { [itemKey(pricedSum)]: review }),
+    ).toEqual({ totalCentavos: total, leftOut: 0 });
+  });
+
+  it("counts an item with the product the person chose", () => {
+    const item = { ...unmatched, precoNoDocumentoCentavos: 9_000 };
+
+    expect(
+      documentTotal([item], {
+        [itemKey(item)]: { kind: "product", produto: LAMP, quantidade: "4" },
+      }),
+    ).toEqual({ totalCentavos: 36_000, leftOut: 0 });
   });
 });

@@ -10,6 +10,7 @@ import { AuthApiClientProvider } from "@/features/auth/components/auth-api-clien
 import {
   JACANA,
   JACANA_FILHO,
+  BREAKER,
   ITEMS_OF_EACH_STATUS,
   ORDER_ID,
   TRIAGE_ID,
@@ -17,6 +18,7 @@ import {
   clientPage,
   contractResult,
   orderByNameResult,
+  orderItem,
   orderResult,
   otherResult,
   pdfFile,
@@ -24,7 +26,11 @@ import {
   triageOrder,
   unreadResult,
 } from "@/features/triage/__tests__/triage-test-data";
-import type { TriageResult } from "@/features/triage/types/triage";
+import type {
+  TriageOrder,
+  TriageOrderItem,
+  TriageResult,
+} from "@/features/triage/types/triage";
 import { env } from "@/shared/lib/env/env";
 import { server } from "@/shared/testing/msw/server";
 
@@ -219,6 +225,35 @@ describe("triage upload", () => {
     expect(uploads[0].has("clienteId")).toBe(false);
   });
 
+  it("removes the chosen file and takes the same one again", async () => {
+    server.use(
+      http.post(`${API}/triagem`, () => {
+        uploads.push(new FormData());
+        return refusal(500);
+      }),
+    );
+    renderAt("/triagem");
+    const u = user();
+    const input = await screen.findByLabelText("Escolher arquivo");
+    const file = pdfFile();
+
+    await u.upload(input, file);
+    await u.click(screen.getByRole("button", { name: "Remover arquivo" }));
+
+    expect(screen.queryByText("pedido-jacana.pdf")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Enviar documento" }),
+    ).not.toBeInTheDocument();
+    expect(uploads).toEqual([]);
+
+    await u.upload(input, file);
+
+    expect(screen.getByText("pedido-jacana.pdf")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Enviar documento" }),
+    ).toBeVisible();
+  });
+
   it("refuses a file that is not a PDF", async () => {
     server.use(
       http.post(`${API}/triagem`, () => {
@@ -331,7 +366,7 @@ describe("triage result", () => {
     ]);
     expect(
       screen.getByText(
-        "O agente só consulta: buscar cliente, consultar crédito e títulos, buscar produto e consultar contratos. Ele não grava, não envia e não aprova nada. Cada triagem fica registrada com estes passos.",
+        "O agente só consulta o cadastro de clientes, pelo CNPJ ou pelo nome. Produtos, crédito, títulos e contratos são conferidos pelo portal. Ele não grava, não envia e não aprova nada. Cada triagem fica registrada com estes passos.",
       ),
     ).toBeVisible();
   });
@@ -1022,6 +1057,383 @@ describe("order items read", () => {
     expect(
       screen.queryByRole("button", { name: "Confirmar e montar o pedido" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+const [, UNIT_MISMATCH, MERGED, UNMATCHED] = ITEMS_OF_EACH_STATUS;
+const SUM_QUANTITY = "Quantidade de 3 UN Disjuntor 20A";
+
+function renderOrder(order: Partial<TriageOrder>) {
+  serveTriage(orderResult({ pedido: triageOrder(order) }));
+  renderAt(RESULT_PATH);
+}
+
+async function findItemsTable() {
+  return screen.findByRole("table", { name: "Itens lidos" });
+}
+
+const plainText = (element: Element) =>
+  (element.textContent ?? "").replace(/\s+/g, " ");
+
+// The text of every table row of an item: from its own row to the next item's.
+async function itemText(items: TriageOrderItem[], index: number) {
+  const table = await findItemsTable();
+  const rows = Array.from(table.querySelectorAll("tbody tr"));
+  const startOf = (item: TriageOrderItem) =>
+    rows.findIndex((row) =>
+      row.firstElementChild?.textContent?.startsWith(item.trechos[0]),
+    );
+  const next = items[index + 1];
+  return rows
+    .slice(startOf(items[index]), next ? startOf(next) : rows.length)
+    .map(plainText)
+    .join(" ");
+}
+
+async function clientSectionText() {
+  return plainText(await screen.findByRole("region", { name: "Cliente" }));
+}
+
+describe("reviewing a merged sum", () => {
+  const confirmSum = () =>
+    screen.getByRole("button", { name: "Confirmo a soma" });
+  const adjust = () =>
+    screen.getByRole("button", { name: "Ajustar quantidade" });
+
+  it("reads the confirmed sum, with the way back", async () => {
+    renderOrder({ itens: [MERGED] });
+    const table = await findItemsTable();
+
+    await user().click(confirmSum());
+
+    expect(screen.getByText("Soma confirmada: 5 UN")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Desfazer" })).toBeVisible();
+    expect(within(table).getByText("Conferido")).toBeVisible();
+  });
+
+  it("returns to the unconfirmed sum with Desfazer", async () => {
+    renderOrder({ itens: [MERGED] });
+    await findItemsTable();
+    const u = user();
+
+    await u.click(confirmSum());
+    await u.click(screen.getByRole("button", { name: "Desfazer" }));
+
+    expect(
+      screen.getByText("Itens lidos · 1 item · 1 para revisar"),
+    ).toBeVisible();
+    expect(confirmSum()).toBeVisible();
+  });
+
+  it("adjusts the sum and sends the adjusted quantity", async () => {
+    server.use(
+      http.post(`${API}/pedidos`, () =>
+        HttpResponse.json({ id: ORDER_ID }, { status: 201 }),
+      ),
+      http.put(`${API}/pedidos/${ORDER_ID}/itens`, async ({ request }) => {
+        itemsSent.push(await request.json());
+        return HttpResponse.json({ id: ORDER_ID });
+      }),
+    );
+    renderOrder({ itens: [MERGED] });
+    const table = await findItemsTable();
+    const u = user();
+
+    await u.click(adjust());
+    const field = screen.getByRole("textbox", { name: SUM_QUANTITY });
+    expect(field).toHaveValue("5");
+    await u.clear(field);
+    await u.type(field, "4");
+
+    expect(within(table).getByText("4 UN")).toBeVisible();
+    expect(within(table).getByText("Conferido")).toBeVisible();
+    await u.click(
+      screen.getByRole("button", { name: "Confirmar e montar o pedido" }),
+    );
+    await waitFor(() => {
+      expect(itemsSent).toEqual([
+        { itens: [{ produtoId: BREAKER.id, quantidade: 4 }] },
+      ]);
+    });
+  });
+
+  it("refuses an adjusted quantity outside 1 to 9999", async () => {
+    renderOrder({ itens: [MERGED] });
+    await findItemsTable();
+    const u = user();
+
+    await u.click(adjust());
+    const field = screen.getByRole("textbox", { name: SUM_QUANTITY });
+    await u.clear(field);
+    await u.type(field, "0");
+
+    expect(
+      screen.getByText("Informe uma quantidade de 1 a 9999."),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Itens lidos · 1 item · 1 para revisar"),
+    ).toBeVisible();
+  });
+});
+
+describe("item alerts and tones", () => {
+  const DETAIL = "Detalhe do alerta.";
+
+  it.each([
+    ["price difference", "PRECO_DIFERENTE_DO_ERP", 1],
+    ["inactive product", "PRODUTO_INATIVO", 2],
+  ] as const)(
+    "shows a %s alert with its item only",
+    async (_, categoria, at) => {
+      const items = ITEMS_OF_EACH_STATUS;
+      renderOrder({ alertas: [{ categoria, posicao: at, detalhe: DETAIL }] });
+
+      expect(await itemText(items, at)).toContain(DETAIL);
+      expect(screen.getAllByText(DETAIL)).toHaveLength(1);
+    },
+  );
+
+  it.each([
+    ["without a position", null],
+    ["whose position matches no item", 9],
+  ])("keeps an alert %s at the top of the items", async (_, posicao) => {
+    renderOrder({
+      alertas: [
+        { categoria: "PRECO_DIFERENTE_DO_ERP", posicao, detalhe: DETAIL },
+      ],
+    });
+
+    const table = await findItemsTable();
+    const alert = screen.getByText(DETAIL);
+    expect(table).not.toContainElement(alert);
+    expect(
+      table.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
+  });
+
+  async function toneOf(overrides: Parameters<typeof orderResult>[0]) {
+    serveTriage(orderResult(overrides));
+    renderAt(RESULT_PATH);
+    const alert = await screen.findByText(DETAIL);
+    return alert.closest("[data-tone]")?.getAttribute("data-tone");
+  }
+
+  const clientAlert = (categoria: string) => ({
+    alertas: [{ categoria, detalhe: DETAIL }],
+  });
+  const orderAlert = (categoria: string, posicao: number | null = null) => ({
+    pedido: triageOrder({
+      alertas: [{ categoria, posicao, detalhe: DETAIL } as never],
+    }),
+  });
+
+  it.each([
+    ["CLIENTE_BLOQUEADO", clientAlert("CLIENTE_BLOQUEADO")],
+    ["CLIENTE_INATIVO", clientAlert("CLIENTE_INATIVO")],
+    ["CONTRATO_VENCIDO", clientAlert("CONTRATO_VENCIDO")],
+    ["PRODUTO_INATIVO", orderAlert("PRODUTO_INATIVO", 2)],
+    ["TOTAL_ACIMA_DO_LIMITE", orderAlert("TOTAL_ACIMA_DO_LIMITE")],
+  ])("shows %s as an error", async (_, overrides) => {
+    expect(await toneOf(overrides)).toBe("error");
+  });
+
+  it.each([
+    ["NOME_PARECIDO", clientAlert("NOME_PARECIDO")],
+    ["NOME_DIFERENTE_DO_CADASTRO", clientAlert("NOME_DIFERENTE_DO_CADASTRO")],
+    ["TITULOS_VENCIDOS", orderAlert("TITULOS_VENCIDOS")],
+    ["PRECO_DIFERENTE_DO_ERP", orderAlert("PRECO_DIFERENTE_DO_ERP", 1)],
+  ])("shows %s as information", async (_, overrides) => {
+    expect(await toneOf(overrides)).toBe("info");
+  });
+});
+
+describe("quantity review texts", () => {
+  const reason = (unit: string) =>
+    `Quantidade precisa de revisão: o pedido aceita de 1 a 9.999 ${unit}, sem fração. Informe a quantidade em ${unit}.`;
+
+  it("names the quantity when the units match, ignoring case", async () => {
+    renderOrder({
+      itens: [
+        orderItem({
+          unidadeNoDocumento: "un",
+          quantidade: null,
+          situacao: "REVISAR_UNIDADE",
+        }),
+      ],
+    });
+    await findItemsTable();
+
+    expect(screen.getByText(reason("UN"))).toBeVisible();
+    expect(screen.queryByText(/Unidade não bate/)).not.toBeInTheDocument();
+  });
+
+  it("names the unit mismatch only when the units differ", async () => {
+    renderOrder({ itens: [UNIT_MISMATCH] });
+    await findItemsTable();
+
+    expect(screen.getByText(/Unidade não bate/)).toBeVisible();
+    expect(screen.queryByText(reason("RL"))).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [4, 1, "1 rolo"],
+    [8, 2, "2 rolos"],
+  ])("writes the rolls for %d m", async (metrosPedidos, rolos, written) => {
+    renderOrder({
+      itens: [
+        {
+          ...UNIT_MISMATCH,
+          conversaoRolos: { metrosPedidos, metrosPorRolo: 5, rolos },
+        },
+      ],
+    });
+    await findItemsTable();
+
+    expect(
+      screen.getByText(
+        `Cliente pediu ${String(metrosPedidos)} m: ${written} de 5 m (arredondado para cima). Avise o cliente.`,
+      ),
+    ).toBeVisible();
+  });
+});
+
+describe("document and ERP prices", () => {
+  const DIFFERENCE = /a mais no PDF|a menos no PDF|Mesmo preço/;
+  const socket = (price: number | null) =>
+    orderItem({ precoNoDocumentoCentavos: price });
+
+  it.each([
+    [1_370, "R$ 13,70", "R$ 1,20 a mais no PDF"],
+    [1_170, "R$ 11,70", "R$ 0,80 a menos no PDF"],
+    [1_250, "R$ 12,50", "Mesmo preço"],
+  ])("compares %d cents on the PDF", async (price, written, difference) => {
+    const items = [socket(price)];
+    renderOrder({ itens: items });
+
+    const text = await itemText(items, 0);
+    expect(text).toMatch(
+      new RegExp(`Preço no PDF:?\\s*${written.replace("$", "\\$")}`),
+    );
+    expect(text).toMatch(/Preço no ERP:?\s*R\$ 12,50/);
+    expect(text).toContain(difference);
+  });
+
+  it("shows a dash and no difference without a document price", async () => {
+    const items = [socket(null)];
+    renderOrder({ itens: items });
+
+    const text = await itemText(items, 0);
+    expect(text).toMatch(/Preço no PDF:?\s*—/);
+    expect(text).not.toMatch(DIFFERENCE);
+  });
+
+  it("names the unit and states no difference in another unit", async () => {
+    const items = [{ ...UNIT_MISMATCH, precoNoDocumentoCentavos: 200 }];
+    renderOrder({ itens: items });
+
+    const text = await itemText(items, 0);
+    expect(text).toContain("R$ 2,00 por M");
+    expect(text).not.toMatch(DIFFERENCE);
+  });
+
+  it("compares with the product the person chose", async () => {
+    const items = [{ ...UNMATCHED, precoNoDocumentoCentavos: 9_000 }];
+    renderOrder({ itens: items });
+    await findItemsTable();
+    const u = user();
+
+    await u.type(
+      screen.getByRole("searchbox", {
+        name: "Produto de 4 UN Luminária hermética",
+      }),
+      "luminária",
+    );
+    await u.click(
+      await screen.findByRole("button", {
+        name: "P4004 · Luminária hermética LED 36 W",
+      }),
+    );
+
+    const text = await itemText(items, 0);
+    expect(text).toMatch(/Preço no ERP:?\s*R\$ 89,90/);
+    expect(text).toContain("R$ 0,10 a mais no PDF");
+  });
+});
+
+describe("order totals", () => {
+  const PDF_TOTAL = "Total pelo preço do PDF:";
+  const priced = orderItem({ precoNoDocumentoCentavos: 1_370 });
+
+  it("reads the ERP total beside the available credit", async () => {
+    renderOrder({});
+
+    const text = await clientSectionText();
+    expect(text).toContain("Total pelo preço do ERP: R$ 244,50");
+    expect(text).toContain("Limite disponível: R$ 12.500,00");
+  });
+
+  it("totals the document prices below the ERP total", async () => {
+    renderOrder({
+      itens: [
+        priced,
+        orderItem({
+          posicao: 1,
+          trechos: ["5 UN Disjuntor 20A"],
+          produto: BREAKER,
+          quantidade: 5,
+          precoNoDocumentoCentavos: 2_390,
+        }),
+      ],
+    });
+
+    const text = await clientSectionText();
+    expect(text).toContain(`${PDF_TOTAL} R$ 256,50`);
+    expect(text.indexOf(PDF_TOTAL)).toBeGreaterThan(
+      text.indexOf("Total pelo preço do ERP:"),
+    );
+    expect(text).not.toContain("parcial");
+  });
+
+  it("says the total is partial for one item", async () => {
+    renderOrder({
+      itens: [
+        priced,
+        orderItem({
+          posicao: 1,
+          trechos: ["5 UN Disjuntor 20A"],
+          produto: BREAKER,
+        }),
+      ],
+    });
+
+    const text = await clientSectionText();
+    expect(text).toContain(`${PDF_TOTAL} R$ 137,00`);
+    expect(text).toContain("parcial: 1 item sem preço comparável no PDF");
+  });
+
+  it("drops a removed item from the partial count", async () => {
+    renderOrder({
+      itens: [
+        priced,
+        UNMATCHED,
+        orderItem({
+          posicao: 4,
+          trechos: ["5 UN Disjuntor 20A"],
+          produto: BREAKER,
+        }),
+      ],
+    });
+    expect(await clientSectionText()).toContain(
+      "parcial: 2 itens sem preço comparável no PDF",
+    );
+
+    await user().click(
+      screen.getByRole("button", { name: "Remover 4 UN Luminária hermética" }),
+    );
+
+    expect(await clientSectionText()).toContain(
+      "parcial: 1 item sem preço comparável no PDF",
+    );
   });
 });
 
