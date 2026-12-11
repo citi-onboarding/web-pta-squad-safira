@@ -33,7 +33,15 @@ Let the sales manager name a substitute for a salesperson on vacation, and show 
 
 ## Validations executed
 
-See the pull request for the results of the gates.
+With Node 22, on 2026-12-10 and 2026-12-11:
+
+- `pnpm format:check`: passed.
+- `pnpm verify`: passed (typecheck, lint, 108 files and 1446 tests, OpenSpec 19 of 19 strict, skills check).
+- `pnpm test:coverage`: passed, 98.15% statements and 95.01% branches.
+- `pnpm build`: passed.
+- `pnpm test:e2e`: passed, 180 tests, after updating the manager menu expected by `e2e/sign-in.spec.ts`.
+
+The e2e tests simulate the API; the acceptance script of the card was not run against the real backend.
 
 ## Related artifacts
 
