@@ -60,6 +60,20 @@ export function parseQuantity(text: string): number | null {
   return quantity >= 1 && quantity <= MAX_QUANTITY ? quantity : null;
 }
 
+// The product the person chose, or else the one the server matched.
+export function productOf(
+  item: TriageOrderItem,
+  review: ItemReview | undefined,
+) {
+  return review?.kind === "product" ? review.produto : item.produto;
+}
+
+function hasValidQuantity(review: ItemReview | undefined): boolean {
+  return (
+    review?.kind === "quantity" && parseQuantity(review.quantidade) !== null
+  );
+}
+
 export function isPending(
   item: TriageOrderItem,
   review: ItemReview | undefined,
@@ -71,18 +85,11 @@ export function isPending(
       // An inactive product cannot go into the order (RN-04): the item takes
       // another product or is removed, like an unmatched one.
       if (item.produto?.ativo !== false) {
-        return !(
-          review?.kind === "quantity" &&
-          parseQuantity(review.quantidade) !== null
-        );
+        return !hasValidQuantity(review);
       }
       return isPendingChoice(review);
     case "CONFIRMAR_SOMA":
-      return !(
-        review?.kind === "sum" ||
-        (review?.kind === "quantity" &&
-          parseQuantity(review.quantidade) !== null)
-      );
+      return !(review?.kind === "sum" || hasValidQuantity(review));
     case "SEM_CORRESPONDENCIA":
       return isPendingChoice(review);
   }
@@ -219,30 +226,37 @@ export function priceDifference(
     : null;
 }
 
+// The item's checked quantity at the document price; null while the item is
+// pending or its price cannot be compared.
+function documentLineTotal(
+  item: TriageOrderItem,
+  review: ItemReview | undefined,
+): number | null {
+  const product = productOf(item, review);
+  const line = isPending(item, review) ? null : lineOf(item, review);
+  const price = item.precoNoDocumentoCentavos;
+  if (
+    product === null ||
+    line === null ||
+    price === null ||
+    priceDifference(item, product) === null
+  ) {
+    return null;
+  }
+  return price * line.quantidade;
+}
+
 export function documentTotal(
   items: readonly TriageOrderItem[],
   reviews: ItemReviews,
 ): { totalCentavos: number; leftOut: number } {
-  let totalCentavos = 0;
-  let leftOut = 0;
-  for (const item of items) {
-    const review = reviews[itemKey(item, items)];
-    if (review?.kind === "removed") {
-      continue;
-    }
-    const product = review?.kind === "product" ? review.produto : item.produto;
-    const line = isPending(item, review) ? null : lineOf(item, review);
-    const price = item.precoNoDocumentoCentavos;
-    if (
-      product === null ||
-      line === null ||
-      price === null ||
-      priceDifference(item, product) === null
-    ) {
-      leftOut += 1;
-    } else {
-      totalCentavos += price * line.quantidade;
-    }
-  }
-  return { totalCentavos, leftOut };
+  const lineTotals = items
+    .map((item) => ({ item, review: reviews[itemKey(item, items)] }))
+    .filter(({ review }) => review?.kind !== "removed")
+    .map(({ item, review }) => documentLineTotal(item, review));
+  const compared = lineTotals.filter((total) => total !== null);
+  return {
+    totalCentavos: compared.reduce((sum, total) => sum + total, 0),
+    leftOut: lineTotals.length - compared.length,
+  };
 }

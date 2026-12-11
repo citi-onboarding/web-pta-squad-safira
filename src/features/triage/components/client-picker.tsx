@@ -13,7 +13,7 @@ import { formatMoney } from "@/shared/lib/format-money";
 import { chooseTriageClient } from "../api/choose-triage-client";
 import { documentTotal } from "../lib/order-review";
 import type { ItemReviews } from "../lib/order-review";
-import { alertTone, chooseProblem } from "../lib/triage-problems";
+import { chooseProblem } from "../lib/triage-problems";
 import { triageQueryOptions } from "../queries/triage-query";
 import {
   CHOOSE_FAILED,
@@ -21,6 +21,7 @@ import {
   partialTotal,
 } from "../types/triage-messages";
 import type { TriageOrder, TriageResult } from "../types/triage";
+import { AlertBanners } from "./alert-banners";
 
 // As many search matches as the review shows, like the other searches.
 const MAX_MATCHES = 8;
@@ -185,14 +186,7 @@ export function ClientSection({
         <Banner tone="error">{CHOOSE_FAILED}</Banner>
       ) : null}
 
-      {result.alertas.map((alert, index) => (
-        <Banner
-          key={`${String(index)}-${alert.categoria}`}
-          tone={alertTone(alert.categoria)}
-        >
-          {alert.detalhe}
-        </Banner>
-      ))}
+      <AlertBanners alerts={result.alertas} />
     </section>
   );
 }

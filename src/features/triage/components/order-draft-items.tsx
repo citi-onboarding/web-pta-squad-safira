@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useId, useMemo, useState } from "react";
 
-import { Banner } from "@/shared/components/ui/banner";
 import { Button, ButtonLink } from "@/shared/components/ui/button";
 import { StatusChip } from "@/shared/components/ui/status-chip";
 import { TextField } from "@/shared/components/ui/text-field";
@@ -16,6 +15,7 @@ import {
   parseQuantity,
   pendingCount,
   priceDifference,
+  productOf,
   sameUnit,
 } from "../lib/order-review";
 import type {
@@ -23,7 +23,6 @@ import type {
   ItemReview,
   ItemReviews,
 } from "../lib/order-review";
-import { alertTone } from "../lib/triage-problems";
 import {
   INVALID_QUANTITY,
   ITEM_REMOVED,
@@ -35,8 +34,9 @@ import {
   rollConversion,
 } from "../types/triage-messages";
 import type { TriageOrder, TriageOrderItem } from "../types/triage";
+import { AlertBanners } from "./alert-banners";
 
-const ITEM_ALERTS = new Set(["PRECO_DIFERENTE_DO_ERP", "PRODUTO_INATIVO"]);
+const ITEM_ROW_ALERTS = new Set(["PRECO_DIFERENTE_DO_ERP", "PRODUTO_INATIVO"]);
 
 type OrderAlert = TriageOrder["alertas"][number];
 
@@ -83,8 +83,8 @@ export function OrderDraftItems({
   ).length;
   const pending = pendingCount(order.itens, reviews);
   const positions = new Set(order.itens.map((item) => item.posicao));
-  const onItem = (alert: OrderAlert) =>
-    ITEM_ALERTS.has(alert.categoria) &&
+  const belongsToRow = (alert: OrderAlert) =>
+    ITEM_ROW_ALERTS.has(alert.categoria) &&
     alert.posicao !== null &&
     positions.has(alert.posicao);
 
@@ -93,7 +93,9 @@ export function OrderDraftItems({
       <p className="text-body font-semibold">
         {`Itens lidos · ${String(count)} ${count === 1 ? "item" : "itens"} · ${pending === 0 ? "todos conferidos" : `${String(pending)} para revisar`}`}
       </p>
-      <AlertBanners alerts={order.alertas.filter((alert) => !onItem(alert))} />
+      <AlertBanners
+        alerts={order.alertas.filter((alert) => !belongsToRow(alert))}
+      />
       <table className="w-full border-collapse text-body">
         <caption className="sr-only">Itens lidos</caption>
         <thead className="max-md:sr-only">
@@ -118,7 +120,8 @@ export function OrderDraftItems({
                 client={client}
                 item={item}
                 alerts={order.alertas.filter(
-                  (alert) => onItem(alert) && alert.posicao === item.posicao,
+                  (alert) =>
+                    belongsToRow(alert) && alert.posicao === item.posicao,
                 )}
                 editable={editable}
                 review={reviews[key]}
@@ -132,17 +135,6 @@ export function OrderDraftItems({
       </table>
     </div>
   );
-}
-
-function AlertBanners({ alerts }: { alerts: readonly OrderAlert[] }) {
-  return alerts.map((alert, index) => (
-    <Banner
-      key={`${String(index)}-${alert.categoria}`}
-      tone={alertTone(alert.categoria)}
-    >
-      {alert.detalhe}
-    </Banner>
-  ));
 }
 
 function PriceComparison({
@@ -195,8 +187,7 @@ function ItemRows({
   const name = item.trechos[0];
   const removed = review?.kind === "removed";
   const resolved = !isPending(item, review);
-  const product: ChosenProduct | null =
-    review?.kind === "product" ? review.produto : item.produto;
+  const product = productOf(item, review);
   const shownQuantity =
     review?.kind === "quantity" || review?.kind === "product"
       ? parseQuantity(review.quantidade)

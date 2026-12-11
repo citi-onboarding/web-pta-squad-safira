@@ -10,8 +10,9 @@ Improve the review before confirmation with the data already received. No contra
 
 Decided by the task; the PM may revise them:
 
-- Removed items stay out of both totals and of the "parcial" count. "Parcial" counts the items that stayed in the draft and did not enter the document-price sum (no document price, different unit, or no catalog product).
+- Removed items stay out of the document-price total and of the "parcial" count. "Parcial" counts the items that stayed in the draft and did not enter the document-price sum (no document price, different unit, or no catalog product).
 - New functions and names are in English camelCase; names that already exist or come from the task keep their form. Comments only when indispensable.
+- ERP total (Q1): show `pedido.totalErpCentavos` as the server sends it (US-025, "when the triage finishes"). It does not follow the review.
 
 From the task:
 
@@ -28,13 +29,6 @@ Error banners are announced at once by screen readers, so a result with several 
 
 ## Open Questions
 
-**Q1. The ERP total does not follow the review (blocks part of the totals).**
-
-- Problem: `totalErpCentavos` is fixed in the server answer. Typing a quantity, adjusting a sum, choosing a product, or removing an item does not change it, while the document-price total uses the checked quantities. After an adjustment the two totals describe different orders, and the decision "removed items stay out of both totals" cannot hold with the server value.
-- Where: `components/client-picker.tsx` (display) and `lib/order-review.ts` (calculation). `TOTAL_ACIMA_DO_LIMITE` has the same limitation.
-- Proposal: calculate the ERP total in the page from the reviewed quantities and `precoTabelaCentavos`, in the same pure function style, and keep the server alerts unchanged. Alternative: keep the server value and label it as the total of the document as read.
-- Status: not decided and not specified. The spec only covers the total before any adjustment.
-
 The points below are written in the spec as proposed and need confirmation before Red:
 
 - **Q2. "Ajustar quantidade".** Offered both before and after "Confirmo a soma"; a valid quantity resolves the item; "Desfazer" returns to the unconfirmed sum.
@@ -48,6 +42,7 @@ The points below are written in the spec as proposed and need confirmation befor
 
 - A checked or merged item with an inactive product does not block confirmation (RN-04).
 - `TOTAL_ACIMA_DO_LIMITE` is not recalculated after the review.
+- After adjustments in the review, the ERP total and the document-price total describe different orders.
 
 ## Migration Plan
 

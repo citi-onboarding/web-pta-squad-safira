@@ -25,7 +25,8 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Improve names and duplication without changing behavior, keeping the tests green.
+- [x] 4.1 Improve names and duplication without changing behavior, keeping the tests green.
+  - Same result as 3.5: 185 passed, 4 failed (the known upload tests on Node 24). Typecheck and ESLint on the feature passed.
 
 ## 5. Consolidation
 
