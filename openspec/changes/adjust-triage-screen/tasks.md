@@ -31,4 +31,5 @@
 ## 5. Consolidation
 
 - [ ] 5.1 Run format:check, verify, test:coverage, test:e2e, build, and `openspec validate --all --strict`. Record the results.
-- [ ] 5.2 Write `docs/changes/adjust-triage-screen.md` and update the index.
+  - `openspec validate adjust-triage-screen --strict` passed (Node 24). The other gates are pending on Node 22.
+- [x] 5.2 Write `docs/changes/adjust-triage-screen.md` and update the index.

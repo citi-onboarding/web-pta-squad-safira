@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                     | Title                                                                          | Status      | Related ADRs |
 | ----------------------------- | ------------------------------------------------------------------------------ | ----------- | ------------ |
+| adjust-triage-screen          | Triage screen adjustments (FRONT-08)                                           | in-progress | —            |
 | add-triage-screen             | Document triage screen (FRONT-08)                                              | in-progress | ADR-003      |
 | add-contracts-screen          | Contracts list and review form (FRONT-09)                                      | in-progress | ADR-003      |
 | add-sales-dashboard-screen    | Sales dashboard screen (FRONT-07)                                              | in-progress | —            |
