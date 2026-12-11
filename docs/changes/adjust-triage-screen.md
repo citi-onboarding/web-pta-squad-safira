@@ -31,7 +31,7 @@ Close gaps in the triage review so the seller sees blocking problems, totals, an
 - Blocked or inactive client, expired contract, inactive product, and total above the credit show as errors. Other alerts show as information.
 - "Total pelo preço do PDF" reads "parcial" when a remaining item has no comparable document price or merges more than one document line. Removed items do not count.
 - The document price is only a comparison. The order keeps the ERP price (RN-05).
-- The ERP total does not follow the review.
+- The ERP total follows the review, like the prototype (PM review of #46): kept lines times the ERP table price.
 
 ## Impact
 
@@ -70,5 +70,4 @@ Open a triage, choose a PDF, and review the result: resolve each pending item, c
   - Ask the back end for the price and quantity of each document line, so merged items can enter the document-price total.
   - A checked or merged item with an inactive product does not block confirmation (RN-04).
   - `TOTAL_ACIMA_DO_LIMITE` is not recalculated after the review.
-  - After adjustments in the review, the ERP total and the document-price total describe different orders.
 - New ADR: Not applicable. The decisions are local and reversible.

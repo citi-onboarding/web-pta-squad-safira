@@ -212,6 +212,23 @@ export function reviewedLines(
   }));
 }
 
+// The order at the ERP price as reviewed so far: each kept line's quantity
+// times its product's table price. It follows the review, like the
+// prototype, so it describes the same order as the document total.
+export function erpTotal(
+  items: readonly TriageOrderItem[],
+  reviews: ItemReviews,
+): number {
+  return items.reduce((total, item) => {
+    const review = reviews[itemKey(item, items)];
+    const line = lineOf(item, review);
+    const product = productOf(item, review);
+    return line === null || product === null
+      ? total
+      : total + line.quantidade * product.precoTabelaCentavos;
+  }, 0);
+}
+
 // Document price minus ERP price, in cents; null when they cannot be compared.
 export function priceDifference(
   item: TriageOrderItem,

@@ -12,7 +12,7 @@ Decided by the task; the PM may revise them:
 
 - Removed items stay out of the document-price total and of the "parcial" count. "Parcial" counts the items that stayed in the draft and did not enter the document-price sum (no document price, different unit, no catalog product, or more than one document line).
 - New functions and names are in English camelCase; names that already exist or come from the task keep their form. Comments only when indispensable.
-- ERP total (Q1): show `pedido.totalErpCentavos` as the server sends it (US-025, "when the triage finishes"). It does not follow the review.
+- ERP total (Q1): revised in the PM review of #46. Like the prototype, the total follows the review (`erpTotal` in `lib/order-review.ts`: kept lines × ERP table price), so it describes the same order as the document total. `pedido.totalErpCentavos` is no longer shown.
 
 From the task:
 

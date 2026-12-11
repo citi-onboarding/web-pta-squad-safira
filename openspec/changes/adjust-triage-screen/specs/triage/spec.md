@@ -42,12 +42,17 @@ A merged item SHALL offer "Confirmo a soma" and "Ajustar quantidade". After the 
 
 ### Requirement: Order total at the ERP price
 
-While the triage awaits confirmation, the result SHALL read "Total pelo preço do ERP: {valor}" with the order total sent by the server, beside the available credit and before the confirmation.
+While the triage awaits confirmation, the result SHALL read "Total pelo preço do ERP: {valor}", beside the available credit and before the confirmation. Like the prototype, the total SHALL follow the review: each kept line's quantity times the ERP table price of its product (the matched one or the one the person chose), without removed items and lines that still have no product or valid quantity.
 
 #### Scenario: ERP total
 
 - **WHEN** the result opens with a total of 24450 cents and R$ 12.500,00 available
 - **THEN** the client section reads "Total pelo preço do ERP: R$ 244,50" and "Limite disponível: R$ 12.500,00"
+
+#### Scenario: ERP total follows the review
+
+- **WHEN** the person types 3 as the quantity of a cable at R$ 289,00 still to review
+- **THEN** the ERP total grows from R$ 244,50 to R$ 1.111,50
 
 ### Requirement: Item alerts on their line
 

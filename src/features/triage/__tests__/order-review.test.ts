@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   confirmBlock,
   documentTotal,
+  erpTotal,
   isPending,
   itemKey,
   parseQuantity,
@@ -359,6 +360,37 @@ describe("priceDifference", () => {
     ],
   ])("gives none when %s", (_, overrides) => {
     expect(priceDifference(orderItem(overrides), SOCKET)).toBeNull();
+  });
+});
+
+// Like the prototype: the ERP total follows the review (PM review of #46).
+describe("erpTotal", () => {
+  it("prices the lines read so far at the ERP price", () => {
+    // Socket 10 × R$ 12,50 + breaker sum 5 × R$ 23,90; the cable and the
+    // unmatched item have no quantity or product yet.
+    expect(erpTotal(ITEMS_OF_EACH_STATUS, {})).toBe(24_450);
+  });
+
+  it("follows every resolved item, with the product the person chose", () => {
+    // + cable 3 × R$ 289,00 + lamp 4 × R$ 89,90.
+    expect(erpTotal(ITEMS_OF_EACH_STATUS, ALL_RESOLVED)).toBe(147_110);
+  });
+
+  it("follows an adjusted sum", () => {
+    expect(
+      erpTotal(ITEMS_OF_EACH_STATUS, {
+        [itemKey(merged)]: { kind: "quantity", quantidade: "4" },
+      }),
+    ).toBe(22_060);
+  });
+
+  it("leaves out a removed item and an invalid quantity", () => {
+    expect(
+      erpTotal(ITEMS_OF_EACH_STATUS, {
+        [itemKey(checked)]: { kind: "removed" },
+        [itemKey(unitMismatch)]: { kind: "quantity", quantidade: "2,5" },
+      }),
+    ).toBe(11_950);
   });
 });
 

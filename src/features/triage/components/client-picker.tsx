@@ -11,7 +11,7 @@ import { createClientSearch } from "@/shared/lib/client-search";
 import { formatMoney } from "@/shared/lib/format-money";
 
 import { chooseTriageClient } from "../api/choose-triage-client";
-import { documentTotal } from "../lib/order-review";
+import { documentTotal, erpTotal } from "../lib/order-review";
 import type { ItemReviews } from "../lib/order-review";
 import { chooseProblem } from "../lib/triage-problems";
 import { triageQueryOptions } from "../queries/triage-query";
@@ -69,7 +69,7 @@ function OrderTotals({
   const { totalCentavos, leftOut } = documentTotal(order.itens, reviews);
   return (
     <div className="flex flex-col text-body tabular-nums">
-      <p>{`Total pelo preço do ERP: ${formatMoney(order.totalErpCentavos)}`}</p>
+      <p>{`Total pelo preço do ERP: ${formatMoney(erpTotal(order.itens, reviews))}`}</p>
       <p>{`Total pelo preço do PDF: ${formatMoney(totalCentavos)}`}</p>
       {leftOut > 0 ? (
         <p className="text-caption text-muted">{partialTotal(leftOut)}</p>

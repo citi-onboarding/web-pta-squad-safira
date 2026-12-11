@@ -1415,6 +1415,25 @@ describe("order totals", () => {
     expect(text).toContain("Limite disponível: R$ 12.500,00");
   });
 
+  // Like the prototype, the ERP total follows the review (PM review of #46).
+  it("updates the ERP total as the items are reviewed", async () => {
+    renderOrder({});
+    expect(await clientSectionText()).toContain(
+      "Total pelo preço do ERP: R$ 244,50",
+    );
+
+    await user().type(
+      await screen.findByRole("textbox", {
+        name: "Quantidade de 250 m cabo flexível 2,5",
+      }),
+      "3",
+    );
+
+    expect(await clientSectionText()).toContain(
+      "Total pelo preço do ERP: R$ 1.111,50",
+    );
+  });
+
   it("totals the document prices below the ERP total", async () => {
     renderOrder({
       itens: [
