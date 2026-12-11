@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
+import { Button } from "@/shared/components/ui/button";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
 import { PortfolioLabel } from "@/shared/components/ui/portfolio-label";
@@ -29,10 +30,15 @@ import {
   SELLER_BLOCK_LIST,
   SELLER_BLOCK_TEXT,
   SELLER_RISKS_LOAD_FAILED,
+  SEE_FEWER_CASES,
   calculatedAt,
+  seeMoreCases,
 } from "../types/churn-risk-messages";
 import { ContactRecording } from "./contact-recording";
 import { ContactState } from "./contact-state";
+
+// The block shows this many clients before "Ver mais" (PM, 11/12).
+const SHOWN = 5;
 
 // E02 (US-028): the high-risk clients of the salesperson's own portfolio, on
 // their initial page. The server keeps the list to the session's portfolio
@@ -52,8 +58,17 @@ export function SellerChurnRiskBlock({
   const titleId = useId();
   const list = useQuery(churnRiskListQueryOptions(client, {}, "assigned"));
   const contact = useContactRecording(client);
+  const [expanded, setExpanded] = useState(false);
+  const firstHiddenRef = useRef<HTMLAnchorElement>(null);
 
   const high = list.data?.itens.filter((item) => item.faixa === "ALTO");
+  const hidden = high ? Math.max(high.length - SHOWN, 0) : 0;
+  const shown = high && !expanded ? high.slice(0, SHOWN) : high;
+
+  // "Ver mais" moves the focus to the first client it revealed.
+  useEffect(() => {
+    if (expanded) firstHiddenRef.current?.focus();
+  }, [expanded]);
 
   // Before the first calculation, or without a high-risk client, there is
   // nothing to say here (PM review of 09/12), unless the block still shows
@@ -63,37 +78,57 @@ export function SellerChurnRiskBlock({
   }
 
   let content;
-  if (high) {
+  if (high && shown) {
     content =
       high.length === 0 ? null : (
-        <ul aria-label={SELLER_BLOCK_LIST} className="flex flex-col divide-y">
-          {high.map((item) => (
-            <li
-              key={item.riscoId}
-              className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0"
-            >
-              <Link
-                to={`/clientes/${item.cliente.id}`}
-                className="font-semibold text-primary underline-offset-4 hover:underline"
+        <div className="flex flex-col gap-2">
+          <ul aria-label={SELLER_BLOCK_LIST} className="flex flex-col divide-y">
+            {shown.map((item, index) => (
+              <li
+                key={item.riscoId}
+                className="flex items-center gap-3 py-2 first:pt-0 last:pb-0"
               >
-                {item.cliente.razaoSocial}
-              </Link>
-              <PortfolioLabel
-                coverages={coverages}
-                codigoVendedor={item.codigoVendedor}
-                className="self-start"
-              />
-              <span className="text-body">{item.motivoPrincipal}</span>
-              <div className="text-caption">
-                <ContactState
-                  variant="compact"
-                  item={item}
-                  onRecordContact={contact.start}
+                <Link
+                  ref={index === SHOWN ? firstHiddenRef : undefined}
+                  to={`/clientes/${item.cliente.id}`}
+                  className="min-w-0 shrink truncate font-semibold text-primary underline-offset-4 hover:underline sm:max-w-[40%] sm:shrink-0"
+                >
+                  {item.cliente.razaoSocial}
+                </Link>
+                <PortfolioLabel
+                  coverages={coverages}
+                  codigoVendedor={item.codigoVendedor}
+                  className="shrink-0"
                 />
-              </div>
-            </li>
-          ))}
-        </ul>
+                <span
+                  title={item.motivoPrincipal}
+                  className="hidden min-w-0 flex-1 truncate text-body text-muted sm:block"
+                >
+                  {item.motivoPrincipal}
+                </span>
+                <div className="ml-auto shrink-0 text-caption">
+                  <ContactState
+                    variant="inline"
+                    item={item}
+                    onRecordContact={contact.start}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+          {hidden > 0 ? (
+            <Button
+              variant="secondary"
+              className="self-start"
+              aria-expanded={expanded}
+              onClick={() => {
+                setExpanded((value) => !value);
+              }}
+            >
+              {expanded ? SEE_FEWER_CASES : seeMoreCases(hidden)}
+            </Button>
+          ) : null}
+        </div>
       );
   } else if (list.isError) {
     content = (

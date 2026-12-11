@@ -210,9 +210,18 @@ for (const viewport of VIEWPORTS) {
         const late = block
           .getByRole("listitem")
           .filter({ hasText: "Construtora Exemplo Ltda" });
-        await expect(
-          late.getByText("Está há 75 dias sem comprar."),
-        ).toBeVisible();
+        // One line per client: the reason stays on a wide screen and leaves
+        // the line on a phone (PM, 11/12).
+        const reason = late.getByText("Está há 75 dias sem comprar.");
+        if (viewport.width >= 640) {
+          await expect(reason).toBeVisible();
+          const [line] = await late.evaluateAll((items) =>
+            items.map((item) => item.getBoundingClientRect().height),
+          );
+          expect(line).toBeLessThan(56);
+        } else {
+          await expect(reason).toBeHidden();
+        }
         await expect(late.getByText("Contato atrasado")).toBeVisible();
         const later = block
           .getByRole("listitem")

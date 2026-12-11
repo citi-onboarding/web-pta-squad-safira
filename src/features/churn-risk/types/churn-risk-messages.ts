@@ -147,6 +147,10 @@ export function contactNotice(
 export const SELLER_BLOCK_TEXT =
   "Clientes da sua carteira com risco alto de deixar de comprar.";
 export const SELLER_BLOCK_LIST = "Clientes da sua carteira em risco alto";
+// The block shows five clients; the button shows the others (PM, 11/12).
+export const seeMoreCases = (count: number) =>
+  count === 1 ? "Ver mais 1 caso" : `Ver mais ${String(count)} casos`;
+export const SEE_FEWER_CASES = "Ver menos";
 export const SEE_ALL_AT_RISK = "Ver todos os clientes em risco";
 export const SELLER_RISKS_LOAD_FAILED =
   "Não foi possível carregar os clientes em risco.";

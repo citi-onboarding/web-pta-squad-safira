@@ -25,8 +25,8 @@ type ContactStateProps = {
   onRecordContact?: (item: ChurnRiskListItem) => void;
   // "full" in the list and the profile; "compact" in the salesperson's
   // block: the recorded contact without the name, no earlier contact and no
-  // "Sem prazo".
-  variant?: "full" | "compact";
+  // "Sem prazo"; "inline" is "compact" laid out on one line.
+  variant?: "full" | "compact" | "inline";
 };
 
 // The contact of one client: the contact recorded on this calculation, or
@@ -37,7 +37,8 @@ export function ContactState({
   onRecordContact,
   variant = "full",
 }: ContactStateProps) {
-  const compact = variant === "compact";
+  const inline = variant === "inline";
+  const compact = variant === "compact" || inline;
   const contact = item.contato;
   const day = contact ? formatDay(apiTimestamp(contact.em)) : "";
 
@@ -73,7 +74,12 @@ export function ContactState({
   }
 
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div
+      className={cn(
+        "flex items-start gap-1",
+        inline ? "flex-row items-center gap-2 whitespace-nowrap" : "flex-col",
+      )}
+    >
       {deadline}
       {contact && !compact ? (
         <span className="text-caption text-muted">
@@ -87,7 +93,7 @@ export function ContactState({
           onClick={() => {
             onRecordContact(item);
           }}
-          className="mt-1 h-10 px-3"
+          className={inline ? "h-9 px-3" : "mt-1 h-10 px-3"}
         >
           {RECORD_CONTACT}
         </Button>
