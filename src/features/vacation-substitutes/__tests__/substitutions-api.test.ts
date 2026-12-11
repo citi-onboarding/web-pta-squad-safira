@@ -33,10 +33,31 @@ describe("substitution requests", () => {
     });
   });
 
-  it("rejects a list outside the contract", async () => {
+  it("reads a substitution without effect with its reason", async () => {
+    const withoutEffect = {
+      ...inForce,
+      situacao: "SEM_EFEITO",
+      motivoSemEfeito: "SUBSTITUTO_INATIVO",
+    };
     server.use(
       http.get(`${API}/substituicoes`, () =>
-        HttpResponse.json({ itens: [{ ...inForce, situacao: "OUTRA" }] }),
+        HttpResponse.json({ itens: [withoutEffect] }),
+      ),
+    );
+
+    await expect(listSubstitutions(client())).resolves.toEqual({
+      itens: [withoutEffect],
+    });
+  });
+
+  it.each([
+    ["an unknown situation", { situacao: "OUTRA" }],
+    ["an unknown reason", { motivoSemEfeito: "OUTRO" }],
+    ["no motivoSemEfeito", { motivoSemEfeito: undefined }],
+  ])("rejects a list with %s", async (_, change) => {
+    server.use(
+      http.get(`${API}/substituicoes`, () =>
+        HttpResponse.json({ itens: [{ ...inForce, ...change }] }),
       ),
     );
 

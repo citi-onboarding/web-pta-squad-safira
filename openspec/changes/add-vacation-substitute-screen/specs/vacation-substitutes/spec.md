@@ -16,12 +16,18 @@ The menu of the sales manager SHALL have "Substituições". Other roles MUST NOT
 
 ### Requirement: List current and future substitutions
 
-The screen SHALL show each substitution with the covered salesperson, the substitute, the period as dd/mm/aaaa, and "Em vigor" or "Agendada", in the order the API returns, 25 per page with the page in the address (`?pagina=`). It SHALL have loading, empty, and error states.
+The screen SHALL show each substitution with the covered salesperson, the substitute, the period as dd/mm/aaaa, and "Em vigor", "Agendada", or "Sem efeito", in the order the API returns, 25 per page with the page in the address (`?pagina=`). It SHALL have loading, empty, and error states.
 
 #### Scenario: Listed substitutions
 
 - **WHEN** the API returns one substitution in force and one scheduled
 - **THEN** both rows show their names, period, and situation
+
+#### Scenario: Substitution without effect
+
+- **WHEN** the API returns a substitution with `situacao` `SEM_EFEITO` and a `motivoSemEfeito`
+- **THEN** the row shows "Sem efeito" and, beside it, the reason: "Vendedor inativo" (`VENDEDOR_INATIVO`), "Vendedor sem código" (`VENDEDOR_SEM_CODIGO`), "Vendedor não é mais vendedor" (`VENDEDOR_NAO_E_VENDEDOR`), "Substituto inativo" (`SUBSTITUTO_INATIVO`), or "Substituto não é mais vendedor" (`SUBSTITUTO_NAO_E_VENDEDOR`)
+- **AND** "Encerrar" stays available
 
 #### Scenario: Empty, loading, and failure
 

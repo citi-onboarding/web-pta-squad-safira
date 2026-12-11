@@ -161,6 +161,32 @@ describe("substitutions screen", () => {
     expect(rows[1]).toHaveTextContent("Agendada");
   });
 
+  it.each([
+    ["VENDEDOR_INATIVO", "Vendedor inativo"],
+    ["VENDEDOR_SEM_CODIGO", "Vendedor sem código"],
+    ["VENDEDOR_NAO_E_VENDEDOR", "Vendedor não é mais vendedor"],
+    ["SUBSTITUTO_INATIVO", "Substituto inativo"],
+    ["SUBSTITUTO_NAO_E_VENDEDOR", "Substituto não é mais vendedor"],
+  ] as const)(
+    "marks a substitution without effect and says why: %s",
+    async (motivoSemEfeito, reason) => {
+      itens = [{ ...inForce, situacao: "SEM_EFEITO", motivoSemEfeito }];
+      serve();
+      renderAt();
+
+      const rows = await table();
+
+      expect(rows.getByText("Sem efeito")).toBeVisible();
+      expect(rows.getByText(reason)).toBeVisible();
+      expect(rows.queryByText("Em vigor")).not.toBeInTheDocument();
+      expect(
+        rows.getByRole("button", {
+          name: "Encerrar a substituição de Patrícia por Juliana",
+        }),
+      ).toBeEnabled();
+    },
+  );
+
   // Sprint 3 rule: every list pages, 25 per page in the browser.
   describe("paging", () => {
     function many(count: number): Substitution[] {

@@ -24,6 +24,7 @@ export const inForce: Substitution = {
   inicio: "2026-12-10",
   fim: "2026-12-11",
   situacao: "EM_VIGOR",
+  motivoSemEfeito: null,
   criadoEm: "2026-12-10T12:00:00.000Z",
 };
 
@@ -35,6 +36,7 @@ export const scheduled: Substitution = {
   inicio: "2027-01-04",
   fim: "2027-01-15",
   situacao: "AGENDADA",
+  motivoSemEfeito: null,
   criadoEm: "2026-12-10T12:00:00.000Z",
 };
 

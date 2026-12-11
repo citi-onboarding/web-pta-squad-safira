@@ -4,7 +4,8 @@ import type { Page, Route } from "@playwright/test";
 
 // S3T18: vacation substitutes in a real browser, at desktop and phone widths,
 // in both themes. The API is simulated with the shapes of
-// backend-pta-squad-safira develop 4c309d0.
+// backend-pta-squad-safira develop 4c309d0, with the list item of
+// feat/substitutionNoEffect 6488bda (PR #74).
 
 const API = "http://localhost:3001";
 const CLIENTE_ID = "0f8b3c2a-1d4e-4f5a-8b9c-0d1e2f3a4b5c";
@@ -30,7 +31,19 @@ const substitution = {
   inicio: "2026-12-10",
   fim: "2026-12-11",
   situacao: "EM_VIGOR",
+  motivoSemEfeito: null,
   criadoEm: "2026-12-10T12:00:00.000Z",
+};
+const withoutEffect = {
+  ...substitution,
+  id: "8c7b6a5f-4e3d-4c2b-9a1f-0e9d8c7b6a5f",
+  vendedor: {
+    id: "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a",
+    nome: "Camila",
+    codigoVendedor: "Camila Rocha",
+  },
+  situacao: "SEM_EFEITO",
+  motivoSemEfeito: "VENDEDOR_NAO_E_VENDEDOR",
 };
 
 const manager = {
@@ -122,7 +135,7 @@ async function simulateApi(page: Page, session: object) {
         ultimaSincronizacaoOk: "2026-12-10T11:00:00.000Z",
         ultimoResultado: "SUCESSO",
       },
-      "/substituicoes": { itens: [substitution] },
+      "/substituicoes": { itens: [substitution, withoutEffect] },
       "/substituicoes/vendedores": [juliana, patricia],
       "/clientes": {
         itens: [client],
@@ -210,6 +223,16 @@ for (const viewport of VIEWPORTS) {
 
         await expect(
           page.getByText("Em vigor").filter({ visible: true }),
+        ).toBeVisible();
+        for (const label of ["Sem efeito", "Vendedor não é mais vendedor"]) {
+          await expect(
+            page.getByText(label, { exact: true }).filter({ visible: true }),
+          ).toBeVisible();
+        }
+        await expect(
+          page.getByRole("button", {
+            name: "Encerrar a substituição de Camila por Juliana",
+          }),
         ).toBeVisible();
         await expectAccessiblePage(page);
 

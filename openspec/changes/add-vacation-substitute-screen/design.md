@@ -14,6 +14,7 @@ Goals: manage substitutions and make a covered portfolio visible. Non-goals: rep
 - **A missing `substituicoesEmVigor` reads as empty**, so a portal deployed before the API still signs people in. Rejected: requiring it, which would block everyone for an optional notice.
 - **The form is a dialog**, like the users screen. **The end confirmation is inline under the row** ("na própria tela").
 - **`VENDEDOR_INVALIDO` marks both salesperson fields**, because the API does not say which.
+- **The reason of "Sem efeito" comes from `motivoSemEfeito`**, which the portal only translates; it does not work out coverage. The field is required, so the portal must not be deployed before backend PR #74.
 - **`PERIODO_INVALIDO` picks the field** by comparing the two typed dates.
 
 ## Risks / Trade-offs

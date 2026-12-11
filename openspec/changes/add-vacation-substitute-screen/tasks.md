@@ -22,3 +22,10 @@
 
 - [x] 5.1 Write `docs/changes/add-vacation-substitute-screen.md`.
 - [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, and `openspec validate --all --strict`.
+
+## 6. Substitutions without effect (PM adjustment, backend PR #74)
+
+- [x] 6.1 Add the scenario to the specification.
+- [ ] 6.2 Red: schema, screen, and Playwright + axe tests.
+- [ ] 6.3 Green: accept the new fields and show "Sem efeito" with its reason.
+- [ ] 6.4 Update `docs/changes/add-vacation-substitute-screen.md` and run the gates.
