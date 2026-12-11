@@ -1,6 +1,6 @@
 import { Banner } from "@/shared/components/ui/banner";
-import { ExpiredContractBanner } from "@/shared/components/ui/expired-contract-banner";
 import { Button } from "@/shared/components/ui/button";
+import { ExpiredContractBanner } from "@/shared/components/ui/expired-contract-banner";
 import { formatMoney } from "@/shared/lib/format-money";
 
 import {
