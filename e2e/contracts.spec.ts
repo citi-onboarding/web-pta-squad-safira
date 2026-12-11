@@ -35,6 +35,7 @@ function contract(
     renovacaoAutomatica: false,
     temAditivo: false,
     avisoTratadoEm: null,
+    avisoTratadoPorNome: null,
     ...overrides,
   };
 }

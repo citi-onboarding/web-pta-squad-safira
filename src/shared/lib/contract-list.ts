@@ -44,6 +44,8 @@ export const contractListItemSchema = z.strictObject({
   // Null until "notice handled" exists (E03); a time once it does, so the
   // list keeps loading when the backend starts filling it.
   avisoTratadoEm: z.iso.datetime({ offset: true }).nullable(),
+  // Who handled the notice (E03, backend #76); the screens do not show it yet.
+  avisoTratadoPorNome: z.string().nullable(),
 });
 
 export const contractSummarySchema = z.strictObject({
