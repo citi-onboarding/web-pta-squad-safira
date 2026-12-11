@@ -23,6 +23,7 @@ import {
   problem,
   product,
   productPage,
+  withExpiredContract,
 } from "./order-test-data";
 
 describe("getProductCatalog", () => {
@@ -251,5 +252,19 @@ describe("query options", () => {
     expect(options.queryKey).toEqual(["orders", "products"]);
     expect(options.staleTime).toBe(60_000);
     await expect(options.queryFn?.({} as never)).resolves.toHaveLength(2);
+  });
+});
+
+describe("order answers: expired contract", () => {
+  it("reads cliente.contratoVencidoEm from the order", async () => {
+    server.use(
+      http.get(`${API_URL}/pedidos/${ORDER_ID}`, () =>
+        HttpResponse.json(withExpiredContract()),
+      ),
+    );
+
+    const answer = await getOrder(createTestClient(), ORDER_ID);
+
+    expect(answer?.cliente).toHaveProperty("contratoVencidoEm", "2026-12-09");
   });
 });

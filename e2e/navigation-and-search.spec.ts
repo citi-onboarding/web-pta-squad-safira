@@ -26,6 +26,7 @@ function profileOf(client: (typeof portfolio)[number]) {
   return {
     ...client,
     segmento: "Revenda",
+    contratoVencidoEm: null,
     credito: {
       limiteCreditoCentavos: 2_000_000,
       emAbertoCentavos: 500_000,

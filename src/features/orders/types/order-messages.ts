@@ -147,6 +147,12 @@ export const RETRY_DOES_NOT_DUPLICATE =
   "Tentar de novo confere no ERP antes de enviar e usa a mesma chave: não duplica.";
 export const SEND_LOCKED_AFTER_ERROR =
   "Use “Tentar de novo” para reenviar o pedido.";
+// S3T15: why an expired contract disables sending, and its short form for the
+// phone bar.
+export const SEND_NEEDS_CONTRACT_RENEWAL =
+  "O pedido não pode ser enviado até a renovação do contrato.";
+export const SEND_NEEDS_CONTRACT_RENEWAL_SHORT =
+  "Contrato vencido: envio bloqueado.";
 export const PRICES_CHANGED_TITLE = "Preços mudaram no ERP";
 export const BACK_TO_ORDER = "Voltar ao pedido";
 export const CONFIRM_PRICES = "Confirmar novos preços e enviar";

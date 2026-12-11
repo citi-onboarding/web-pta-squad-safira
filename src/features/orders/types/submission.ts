@@ -22,6 +22,21 @@ export function unavailableInOrder(
   return problem.produtos.filter((product) => codes.has(product.produto));
 }
 
+// The statuses with a send still ahead, so the only ones an expired contract
+// matters to.
+const CONTRACT_WARNING_STATUSES: readonly OrderStatus[] = [
+  "RASCUNHO",
+  "BLOQUEADO_POR_CREDITO",
+  "ERRO_DE_ENVIO",
+];
+
+// The date the order warns about, or null when it shows no contract warning.
+export function contractWarningDate(order: Order): string | null {
+  return CONTRACT_WARNING_STATUSES.includes(order.status)
+    ? order.cliente.contratoVencidoEm
+    : null;
+}
+
 // After this long in ENVIANDO the screen offers to send again.
 export const SENDING_TOO_LONG_MS = 3 * 60_000;
 

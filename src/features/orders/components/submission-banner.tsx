@@ -1,5 +1,6 @@
 import { Banner } from "@/shared/components/ui/banner";
 import { Button } from "@/shared/components/ui/button";
+import { ExpiredContractBanner } from "@/shared/components/ui/expired-contract-banner";
 import { formatMoney } from "@/shared/lib/format-money";
 
 import {
@@ -31,7 +32,7 @@ import {
   unavailableProductsMessage,
 } from "../types/order-messages";
 import type { Order, SubmissionProblem } from "../types/orders";
-import { unavailableInOrder } from "../types/submission";
+import { contractWarningDate, unavailableInOrder } from "../types/submission";
 import type { SubmissionOutcome } from "../types/submission";
 
 type SubmissionBannerProps = {
@@ -221,6 +222,11 @@ function RefusalBanner({
           locked={locked}
         />
       );
+    case "CONTRATO_VENCIDO":
+      // The order read again usually warns already; one warning is enough.
+      return contractWarningDate(order) === null ? (
+        <ExpiredContractBanner date={problem.contratoVencidoEm} />
+      ) : null;
     case "PEDIDO_SEM_ITENS":
       return <Banner tone="error">{ORDER_WITHOUT_ITEMS}</Banner>;
     case "ENVIO_NAO_PERMITIDO":

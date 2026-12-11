@@ -206,6 +206,7 @@ function orderFor(lines: Line[]) {
       codigoErp: JACANA.codigoErp,
       razaoSocial: JACANA.razaoSocial,
       status: "ATIVO",
+      contratoVencidoEm: null,
     },
     vendedor: { codigoVendedor: "Patrícia Lins", nome: "Patrícia Lins" },
     criadoPor: { id: SESSION.id, nome: SESSION.nome },

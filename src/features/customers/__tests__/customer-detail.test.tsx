@@ -345,3 +345,27 @@ describe("CustomerDetail: reserved blocks", () => {
     expect(within(card).getByText("Contato até 09/12/2026")).toBeVisible();
   });
 });
+
+describe("CustomerDetail: expired contract", () => {
+  const warning =
+    "Contrato do cliente vencido em 09/12/2026. O pedido não pode ser enviado até a renovação do contrato. Fale com a gerente comercial.";
+
+  it("warns with the date and keeps the new order link", () => {
+    renderDetail(customerProfile({ contratoVencidoEm: "2026-12-09" }));
+
+    expect(screen.getByText(warning)).toBeVisible();
+    expect(screen.getByRole("link", { name: "+ Novo pedido" })).toHaveAttribute(
+      "href",
+      `/pedidos/novo?cliente=${exemplo.id}`,
+    );
+  });
+
+  it("says nothing about the contract when it is not expired", () => {
+    renderDetail(customerProfile({ contratoVencidoEm: null }));
+
+    expect(screen.queryByText(/Contrato do cliente/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "+ Novo pedido" }),
+    ).toBeInTheDocument();
+  });
+});

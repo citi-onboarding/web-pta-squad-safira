@@ -19,6 +19,8 @@ import {
   order,
   statusChange,
   submissionProblem,
+  CONTRACT_WARNING,
+  withExpiredContract,
 } from "./order-test-data";
 import { renderOrder } from "./render-order";
 
@@ -487,5 +489,39 @@ describe("order status history", () => {
     expect(within(first).getByText("Rascunho")).toBeInTheDocument();
     expect(within(first).queryByText("de")).not.toBeInTheDocument();
     expect(first).toHaveTextContent("01/12/2026 14:00 · Patrícia Lins");
+  });
+});
+
+describe("OrderDetail: expired contract", () => {
+  it.each(["RASCUNHO", "BLOQUEADO_POR_CREDITO", "ERRO_DE_ENVIO"] as const)(
+    "warns on an order in %s",
+    async (status) => {
+      serveOrders(withExpiredContract({ itens: [line(cabo, 2)], status }));
+      renderDetail();
+
+      expect(await screen.findByText(CONTRACT_WARNING)).toBeVisible();
+    },
+  );
+
+  it.each([
+    "ENVIANDO",
+    "ENVIADO_AO_ERP",
+    "AGUARDANDO_FINANCEIRO",
+    "APROVADO",
+    "RECUSADO",
+  ] as const)("says nothing on an order in %s", async (status) => {
+    serveOrders(withExpiredContract({ itens: [line(cabo, 2)], status }));
+    renderDetail();
+
+    await screen.findByRole("heading", { level: 1, name: "Pedido #12" });
+    expect(screen.queryByText(CONTRACT_WARNING)).not.toBeInTheDocument();
+  });
+
+  it("says nothing when the contract is not expired", async () => {
+    serveOrders(order({ itens: [line(cabo, 2)] }));
+    renderDetail();
+
+    await screen.findByRole("heading", { level: 1, name: "Pedido #12" });
+    expect(screen.queryByText(/Contrato/)).not.toBeInTheDocument();
   });
 });
