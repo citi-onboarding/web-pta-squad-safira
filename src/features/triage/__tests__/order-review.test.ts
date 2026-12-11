@@ -6,6 +6,7 @@ import {
   erpTotal,
   isPending,
   itemKey,
+  orderAlerts,
   parseQuantity,
   priceDifference,
   reviewedLines,
@@ -23,6 +24,7 @@ import {
   orderItem,
   orderResult,
   pdfFile,
+  triageOrder,
 } from "./triage-test-data";
 
 const [checked, unitMismatch, merged, unmatched] = ITEMS_OF_EACH_STATUS;
@@ -149,6 +151,23 @@ describe("confirmBlock", () => {
     ],
   ])("gives the reason for %s", (_, result, reason) => {
     expect(confirmBlock(result, ALL_RESOLVED)).toBe(reason);
+  });
+
+  // RN-04: the server refuses it too, but only after the confirmation.
+  it("refuses a kept line with an inactive product", () => {
+    const inactive = {
+      ...checked!,
+      produto: { ...checked!.produto!, ativo: false },
+    };
+    const result = orderResult({
+      pedido: triageOrder({
+        itens: [inactive, unitMismatch!, merged!, unmatched!],
+      }),
+    });
+
+    expect(confirmBlock(result, ALL_RESOLVED)).toBe(
+      `O produto ${inactive.produto.codigoErp} está inativo no ERP. Escolha outro produto ou tire o item.`,
+    );
   });
 
   it("asks to review the items still pending", () => {
@@ -394,6 +413,63 @@ describe("erpTotal", () => {
   });
 });
 
+// Follow-up of the PM review of #46: the alert follows the reviewed total.
+describe("orderAlerts", () => {
+  const above = {
+    categoria: "TOTAL_ACIMA_DO_LIMITE" as const,
+    posicao: null,
+    detalhe: "O total de R$ 9.999,00 supera o limite disponível de R$ 1,00.",
+  };
+  const overdue = {
+    categoria: "TITULOS_VENCIDOS" as const,
+    posicao: null,
+    detalhe: "O cliente tem 1 título vencido.",
+  };
+
+  it("raises the alert when the reviewed total passes the limit", () => {
+    const order = triageOrder({
+      itens: ITEMS_OF_EACH_STATUS,
+      limiteDisponivelCentavos: 100_000,
+      alertas: [overdue],
+    });
+
+    // Intl writes a no-break space after "R$".
+    const alerts = orderAlerts(order, ALL_RESOLVED).map((alert) => ({
+      ...alert,
+      detalhe: alert.detalhe.replaceAll("\u00a0", " "),
+    }));
+    expect(alerts).toEqual([
+      overdue,
+      {
+        categoria: "TOTAL_ACIMA_DO_LIMITE",
+        posicao: null,
+        detalhe:
+          "O total de R$ 1.471,10 supera o limite disponível de R$ 1.000,00.",
+      },
+    ]);
+  });
+
+  it("drops the server's alert when the reviewed total is under the limit", () => {
+    const order = triageOrder({
+      itens: ITEMS_OF_EACH_STATUS,
+      limiteDisponivelCentavos: 100_000,
+      alertas: [above, overdue],
+    });
+
+    expect(orderAlerts(order, {})).toEqual([overdue]);
+  });
+
+  it("shows no limit alert without an available limit", () => {
+    const order = triageOrder({
+      itens: ITEMS_OF_EACH_STATUS,
+      limiteDisponivelCentavos: null,
+      alertas: [above],
+    });
+
+    expect(orderAlerts(order, ALL_RESOLVED)).toEqual([]);
+  });
+});
+
 describe("documentTotal", () => {
   const socket = orderItem({ precoNoDocumentoCentavos: 1_370 });
   const breaker = orderItem({
@@ -438,10 +514,68 @@ describe("documentTotal", () => {
     ).toEqual({ totalCentavos: 13_700, leftOut: 0 });
   });
 
+  // Backend #80 sends each document line of a summed item.
+  const linedSum = {
+    ...merged!,
+    linhas: [
+      {
+        trecho: "3 UN Disjuntor 20A",
+        quantidade: 3,
+        unidadeNoDocumento: "UN",
+        precoNoDocumentoCentavos: 2_500,
+      },
+      {
+        trecho: "2 UN Disjuntor 20 A",
+        quantidade: 2,
+        unidadeNoDocumento: "UN",
+        precoNoDocumentoCentavos: 2_300,
+      },
+    ],
+  };
+
+  it("counts a confirmed sum at each line's document price", () => {
+    expect(
+      documentTotal([socket, linedSum], {
+        [itemKey(linedSum)]: { kind: "sum" },
+      }),
+    ).toEqual({ totalCentavos: 13_700 + 12_100, leftOut: 0 });
+  });
+
+  it.each([
+    ["adjusted", { kind: "quantity", quantidade: "4" } as const, linedSum],
+    [
+      "confirmed, with a line without a price",
+      { kind: "sum" } as const,
+      {
+        ...linedSum,
+        linhas: [
+          linedSum.linhas[0]!,
+          { ...linedSum.linhas[1]!, precoNoDocumentoCentavos: null },
+        ],
+      },
+    ],
+    [
+      "confirmed, with a line in another unit",
+      { kind: "sum" } as const,
+      {
+        ...linedSum,
+        linhas: [
+          linedSum.linhas[0]!,
+          { ...linedSum.linhas[1]!, unidadeNoDocumento: "CX" },
+        ],
+      },
+    ],
+  ])("leaves out and counts a %s sum with its lines", (_, review, item) => {
+    expect(documentTotal([socket, item], { [itemKey(item)]: review })).toEqual({
+      totalCentavos: 13_700,
+      leftOut: 1,
+    });
+  });
+
   it.each([
     ["confirmed", { kind: "sum" } as const],
     ["adjusted", { kind: "quantity", quantidade: "4" } as const],
-  ])("leaves out and counts a %s sum of document lines", (_, review) => {
+  ])("leaves out and counts a %s sum without its lines", (_, review) => {
     expect(
       documentTotal([socket, pricedSum], { [itemKey(pricedSum)]: review }),
     ).toEqual({ totalCentavos: 13_700, leftOut: 1 });

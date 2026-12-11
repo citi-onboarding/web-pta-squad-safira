@@ -68,6 +68,18 @@ export const triageProductSchema = z.strictObject({
 export const triageOrderItemSchema = z.strictObject({
   posicao: z.int().min(0),
   trechos: z.array(z.string()).min(1),
+  // Each document line of the item (backend #80). Optional, so the page
+  // reads a server that does not send it yet.
+  linhas: z
+    .array(
+      z.strictObject({
+        trecho: z.string(),
+        quantidade: z.number().nonnegative(),
+        unidadeNoDocumento: z.string().nullable(),
+        precoNoDocumentoCentavos: z.int().min(0).nullable(),
+      }),
+    )
+    .optional(),
   produto: triageProductSchema.nullable(),
   quantidade: z.int().min(1).max(9999).nullable(),
   unidadeNoDocumento: z.string().nullable(),
