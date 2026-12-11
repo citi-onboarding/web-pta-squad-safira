@@ -6,7 +6,7 @@ import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Pagination } from "@/shared/components/ui/pagination";
 import { SelectField } from "@/shared/components/ui/select-field";
 import { StatusChip } from "@/shared/components/ui/status-chip";
-import { parseAbsolute } from "@/shared/lib/datetime";
+import { apiTimestamp } from "@/shared/lib/datetime";
 import { formatDate } from "@/shared/lib/format-date";
 import { formatDay } from "@/shared/lib/format-date-time";
 import { paginate } from "@/shared/lib/paginate";
@@ -157,7 +157,7 @@ function HandledNotices({ contracts }: { contracts: ContractListItem[] }) {
       ? [
           {
             id: contract.id,
-            text: `Contrato ${contract.numero}: tratado por ${contract.avisoTratadoPorNome} em ${formatDay(parseAbsolute(contract.avisoTratadoEm))}`,
+            text: `Contrato ${contract.numero}: tratado por ${contract.avisoTratadoPorNome} em ${formatDay(apiTimestamp(contract.avisoTratadoEm))}`,
           },
         ]
       : [],

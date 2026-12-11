@@ -20,7 +20,7 @@ export const orderWaitingForFinanceSchema = z.strictObject({
     id: z.uuid(),
     nome: z.string(),
   }),
-  totalCentavos: z.int(),
+  totalCentavos: z.int().min(0),
   aguardandoDesde: z.iso.datetime({ offset: true }),
 });
 

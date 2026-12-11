@@ -51,25 +51,6 @@ describe("contract list", () => {
     });
   });
 
-  // E03 (backend #76): the server names who handled the notice.
-  it("reads who handled a notice", async () => {
-    const handled = {
-      ...ITEM,
-      avisoTratadoEm: "2026-12-09T13:00:00.000Z",
-      avisoTratadoPorNome: "Fernanda Cavalcanti",
-    };
-    server.use(
-      http.get(`${API_URL}/contratos`, () =>
-        HttpResponse.json({ contratos: [handled], resumo: SUMMARY }),
-      ),
-    );
-
-    await expect(listContracts(api())).resolves.toEqual({
-      contratos: [handled],
-      resumo: SUMMARY,
-    });
-  });
-
   it("keeps every contract under one key, read by every screen", () => {
     expect(contractListQueryOptions(api()).queryKey).toEqual([
       "contracts",

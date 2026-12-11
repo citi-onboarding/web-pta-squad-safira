@@ -970,6 +970,62 @@ describe("sales dashboard: notices", () => {
     },
   );
 
+  it("keeps the message when the last notice was already handled", async () => {
+    const user = userEvent.setup();
+    answerHandled(() => conflict("AVISO_JA_TRATADO"));
+    answerNotices(() => noticesList([noticesList().contratos[0]!], []));
+    renderAt("/painel");
+    const notices = await findRegion("Avisos");
+
+    await user.click(
+      notices.getByRole("button", { name: /Marcar como tratado/ }),
+    );
+    answerNotices(() => noticesList([], []));
+    await user.click(notices.getByRole("button", { name: "Confirmar" }));
+
+    await waitFor(() => expect(noticesAsked).toBeGreaterThan(1));
+    expect(await screen.findByText("Este aviso já foi tratado.")).toBeVisible();
+  });
+
+  it("clears the failure and returns the focus on Cancelar", async () => {
+    const user = userEvent.setup();
+    answerHandled(() => failure());
+    renderAt("/painel");
+    const notices = await findRegion("Avisos");
+    const mark = notices.getAllByRole("button", {
+      name: /Marcar como tratado/,
+    })[0] as HTMLElement;
+
+    await user.click(mark);
+    await user.click(notices.getByRole("button", { name: "Confirmar" }));
+    await screen.findByText(
+      "Não foi possível marcar o aviso como tratado. Tente de novo.",
+    );
+    await user.click(notices.getByRole("button", { name: "Cancelar" }));
+
+    expect(
+      screen.queryByText(
+        "Não foi possível marcar o aviso como tratado. Tente de novo.",
+      ),
+    ).not.toBeInTheDocument();
+    expect(
+      notices.getAllByRole("button", { name: /Marcar como tratado/ })[0],
+    ).toHaveFocus();
+  });
+
+  it("shows the waiting order with the status chip", async () => {
+    renderAt("/painel");
+    const notices = await findRegion("Avisos");
+
+    const chip = notices.getByText(
+      "Aguardando financeiro há mais de 1 dia útil",
+    );
+    expect(chip.closest("[data-appearance]")).toHaveAttribute(
+      "data-appearance",
+      "outline",
+    );
+  });
+
   it("keeps the contract and asks to try again on any other failure", async () => {
     const user = userEvent.setup();
     answerHandled(() => failure());

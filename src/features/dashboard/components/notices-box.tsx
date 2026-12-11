@@ -12,6 +12,7 @@ import {
 } from "@/shared/components/ui/card";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
+import { StatusChip } from "@/shared/components/ui/status-chip";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import type { ContractListItem } from "@/shared/lib/contract-list";
 import { CONTRACTS_KEY } from "@/shared/lib/contract-list";
@@ -67,11 +68,17 @@ function ContractNotice({
 }) {
   const questionId = useId();
   const questionRef = useRef<HTMLParagraphElement>(null);
+  const markRef = useRef<HTMLButtonElement>(null);
+  const wasAsking = useRef(false);
 
+  // The question takes the focus; closing it gives the focus back.
   useEffect(() => {
     if (asking) {
       questionRef.current?.focus();
+    } else if (wasAsking.current) {
+      markRef.current?.focus();
     }
+    wasAsking.current = asking;
   }, [asking]);
 
   return (
@@ -107,7 +114,12 @@ function ContractNotice({
           </div>
         </div>
       ) : (
-        <Button variant="secondary" className="self-start" onClick={onAsk}>
+        <Button
+          ref={markRef}
+          variant="secondary"
+          className="self-start"
+          onClick={onAsk}
+        >
           {MARK_HANDLED}{" "}
           <span className="sr-only">{`o aviso do contrato ${contract.numero}`}</span>
         </Button>
@@ -119,9 +131,11 @@ function ContractNotice({
 function OrderNotice({ order }: { order: OrderWaitingForFinance }) {
   return (
     <li className="flex flex-col gap-2 py-3">
-      <span className="self-start rounded-full bg-highlight px-3 py-0.5 text-caption font-semibold text-highlight-fg">
-        {WAITING_FOR_FINANCE}
-      </span>
+      <StatusChip
+        status="AGUARDANDO_FINANCEIRO"
+        label={WAITING_FOR_FINANCE}
+        className="self-start"
+      />
       <div className="flex flex-col gap-0.5">
         <span className="font-semibold">{order.cliente.razaoSocial}</span>
         <span className="text-body text-muted">{`Vendedor: ${order.vendedor.nome}`}</span>
@@ -179,11 +193,16 @@ export function NoticesBox({ client }: { client: ApiClient }) {
 
   const { contratos, pedidos } = notices.data;
   const total = contratos.length + pedidos.length;
-  if (total === 0) {
-    return null;
-  }
-
   const problem = mark.isError ? noticeProblem(mark.error) : null;
+  const failure = mark.isError ? (
+    <Banner tone="error">
+      {problem ? PROBLEM_MESSAGES[problem] : MARK_HANDLED_FAILED}
+    </Banner>
+  ) : null;
+  // A refusal of the last notice still says why, though the box is empty.
+  if (total === 0) {
+    return failure;
+  }
 
   return (
     <Card aria-label={NOTICES} className="border-primary">
@@ -194,11 +213,7 @@ export function NoticesBox({ client }: { client: ApiClient }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {mark.isError ? (
-          <Banner tone="error">
-            {problem ? PROBLEM_MESSAGES[problem] : MARK_HANDLED_FAILED}
-          </Banner>
-        ) : null}
+        {failure}
         <ul className="flex flex-col divide-y">
           {contratos.map((contract) => (
             <ContractNotice
@@ -214,6 +229,7 @@ export function NoticesBox({ client }: { client: ApiClient }) {
                 mark.mutate(contract.id);
               }}
               onCancel={() => {
+                mark.reset();
                 setAsking(null);
               }}
             />

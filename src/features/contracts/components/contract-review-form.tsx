@@ -10,6 +10,7 @@ import { TextField } from "@/shared/components/ui/text-field";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { clientPortfolioQueryOptions } from "@/shared/lib/client-portfolio";
 import { CONTRACTS_KEY } from "@/shared/lib/contract-list";
+import { NOTICES_KEY } from "@/shared/lib/notices";
 
 import { createContract } from "../api/create-contract";
 import {
@@ -82,6 +83,8 @@ export function ContractReviewForm({
       ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: CONTRACTS_KEY });
+      // The dashboard box and the menu count follow the saved contract (E03).
+      void queryClient.invalidateQueries({ queryKey: NOTICES_KEY });
       void navigate(CONTRACTS_PATH);
     },
     onError: (error) => {

@@ -72,8 +72,8 @@ export function listContracts(client: ApiClient): Promise<ContractList> {
   return client.request("contratos", { schema: contractListSchema });
 }
 
-// Every contract under one key, whatever the screen: saving a contract reads
-// it again for the list and the dashboard's notices alike.
+// Every contract under one key, whatever the screen. Saving a contract reads
+// it again, and the notices (NOTICES_KEY) with it.
 export const CONTRACTS_KEY = ["contracts"] as const;
 
 export function contractListQueryOptions(client: ApiClient) {

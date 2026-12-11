@@ -183,7 +183,7 @@ export function AppShell() {
                       </span>
                       <span
                         aria-hidden="true"
-                        className="ml-auto rounded-full bg-primary px-2 text-caption font-semibold text-primary-fg tabular-nums"
+                        className="ml-auto rounded-tile bg-primary px-2 text-caption font-semibold text-primary-fg tabular-nums"
                       >
                         {countOf(entry)}
                       </span>

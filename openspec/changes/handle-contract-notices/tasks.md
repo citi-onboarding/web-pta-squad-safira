@@ -26,3 +26,9 @@
   - Format passes. `verify`: 104 files, 1424 of 1424, OpenSpec 19 of 19. `build` passes. `test:e2e`: 176 of 176.
   - `test:coverage`: 4 of 1424 time out, all in `customer-pages.test.tsx`, a file this change does not touch. A clean `develop` (6107060) on the same machine fails 7, including those 4.
 - [x] 5.3 Write `docs/changes/handle-contract-notices.md` and evaluate an ADR. Written. ADR not needed: ADR-003 already decides the shared notices data.
+
+## PM review (11/12)
+
+- [x] Merged `develop` (#51 had added `avisoTratadoPorNome` too): kept this branch's line and comment; dropped the duplicate list test and the duplicate requirement sentence, which `accept-backend-contract-fields` already covers.
+- [x] Spec first: the 409 message stays when no notice is left; "Cancelar" clears a failure and gives the focus back; the waiting order uses the `AGUARDANDO_FINANCEIRO` status chip; the handled time reads with more than three fractional digits; saving a contract reads the notices again.
+- [x] Red: 5 failures (notices not read after saving, a time with microseconds, the message lost with the last notice, Cancelar keeping the failure and losing the focus, the hand-made order chip). Green: `NOTICES_KEY` invalidated on save, `apiTimestamp`, the box keeps the failure when empty, `mark.reset()` and the focus on Cancelar, `StatusChip` for the order, `rounded-tile` on the menu badge, `totalCentavos` at least 0. 467 tests in the affected folders.

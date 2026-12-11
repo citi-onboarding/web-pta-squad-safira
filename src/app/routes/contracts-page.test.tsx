@@ -587,6 +587,24 @@ describe("contracts page: handled notices", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("reads a time with more than three fractional digits", async () => {
+    answerContracts(() =>
+      contractList([
+        contractItem({
+          avisoTratadoEm: "2026-12-10T13:00:00.123456Z",
+          avisoTratadoPorNome: "Fernanda Cavalcanti",
+        }),
+      ]),
+    );
+    renderAt("/contratos");
+
+    expect(
+      (await handledBlock()).getByText(
+        /tratado por Fernanda Cavalcanti em 10\/12\/2026/,
+      ),
+    ).toBeVisible();
+  });
+
   it("keeps every handled notice whatever the status filter", async () => {
     answerContracts(() => contractList(handledSeed));
     renderAt("/contratos?situacao=EM_DIA");
