@@ -6,11 +6,13 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAuthApiClient } from "@/features/auth/api/auth-api-client";
+import { contractDetail } from "@/features/contracts/__tests__/contract-test-data";
 import { AuthApiClientProvider } from "@/features/auth/components/auth-api-client-provider";
 import {
   JACANA,
   JACANA_FILHO,
   BREAKER,
+  CONTRACT_PROPOSAL,
   ITEMS_OF_EACH_STATUS,
   ORDER_ID,
   TRIAGE_ID,
@@ -104,7 +106,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function renderAt(path: string, role: Role = "VENDEDOR") {
+function renderAt(path: string, role: Role = "VENDEDOR", staleTime = 0) {
   server.use(
     http.get(`${API}/auth/me`, () =>
       HttpResponse.json({
@@ -116,7 +118,7 @@ function renderAt(path: string, role: Role = "VENDEDOR") {
   );
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: 0 } },
+    defaultOptions: { queries: { retry: false, staleTime } },
   });
   const view = render(
     <QueryClientProvider client={queryClient}>
@@ -1746,21 +1748,6 @@ describe("contract and other documents", () => {
     ).toBeVisible();
   });
 
-  it("shows the manager no button until IA-04", async () => {
-    serveTriage(contractResult());
-    renderAt(RESULT_PATH, "GERENTE");
-
-    expect(
-      await screen.findByText("Proposta do agente: cadastrar o contrato"),
-    ).toBeVisible();
-    expect(
-      screen.queryByRole("button", { name: "Conferir o cadastro" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Quem cadastra contratos é a gerente comercial."),
-    ).not.toBeInTheDocument();
-  });
-
   it("says another document is neither an order nor a contract", async () => {
     serveTriage(otherResult());
     renderAt(RESULT_PATH);
@@ -1768,6 +1755,260 @@ describe("contract and other documents", () => {
     expect(
       await screen.findByText("Este documento não é pedido nem contrato."),
     ).toBeVisible();
+  });
+});
+
+// IA-04: the agent's contract proposal and its review (US-020).
+const ADDENDUM =
+  "Este contrato tem termo aditivo. Valem a vigência e as condições do aditivo mais recente.";
+const COMPUTED_END =
+  "O fim da vigência foi calculado pela duração em meses. Confira no contrato.";
+
+function proposalResult(
+  proposal: object = CONTRACT_PROPOSAL,
+  overrides: object = {},
+): TriageResult {
+  return contractResult({ contrato: proposal, ...overrides } as never);
+}
+
+const checkButton = () =>
+  screen.queryByRole("button", { name: "Conferir cadastro" });
+
+describe("contract proposal", () => {
+  it("shows the registry alerts in the server's order", async () => {
+    serveTriage(
+      proposalResult({
+        ...CONTRACT_PROPOSAL,
+        alertas: [
+          {
+            categoria: "CONTRATO_JA_CADASTRADO",
+            detalhe: "Já existe um contrato com o número CT-2026-014.",
+          },
+          {
+            categoria: "PRAZO_DE_PAGAMENTO_A_CONFERIR",
+            detalhe: 'Confira o prazo de pagamento: o contrato diz "30/60/90".',
+          },
+        ],
+      }),
+    );
+    renderAt(RESULT_PATH, "GERENTE");
+
+    const first = await screen.findByText(
+      "Já existe um contrato com o número CT-2026-014.",
+    );
+    const second = screen.getByText(
+      'Confira o prazo de pagamento: o contrato diz "30/60/90".',
+    );
+    expect(first).toBeVisible();
+    expect(
+      first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("notes the addendum and the end computed from the term", async () => {
+    serveTriage(proposalResult({ ...CONTRACT_PROPOSAL, temAditivo: true }));
+    renderAt(RESULT_PATH, "VENDEDOR");
+
+    expect(await screen.findByText(ADDENDUM)).toBeVisible();
+    expect(screen.getByText(COMPUTED_END)).toBeVisible();
+  });
+
+  it("shows no alert and no note for a plain proposal", async () => {
+    serveTriage(
+      proposalResult({ ...CONTRACT_PROPOSAL, fimCalculadoPelaVigencia: false }),
+    );
+    renderAt(RESULT_PATH, "GERENTE");
+
+    expect(
+      await screen.findByRole("button", { name: "Conferir cadastro" }),
+    ).toBeVisible();
+    expect(screen.queryByText(ADDENDUM)).not.toBeInTheDocument();
+    expect(screen.queryByText(COMPUTED_END)).not.toBeInTheDocument();
+  });
+
+  it("offers to try again when the proposal has another shape", async () => {
+    serveTriage(proposalResult({ ...CONTRACT_PROPOSAL, extra: 1 }));
+    renderAt(RESULT_PATH, "GERENTE");
+
+    expect(
+      await screen.findByText(
+        "Não foi possível carregar a triagem. Tente de novo.",
+      ),
+    ).toBeVisible();
+    expect(checkButton()).not.toBeInTheDocument();
+  });
+
+  it("opens the review filled with the proposal and its excerpts", async () => {
+    serveTriage(proposalResult());
+    renderAt(RESULT_PATH, "GERENTE");
+    const u = user();
+
+    await u.click(
+      await screen.findByRole("button", { name: "Conferir cadastro" }),
+    );
+
+    const field = (name: string) => screen.getByRole("textbox", { name });
+    expect(field("Número do contrato")).toHaveValue("CT-2026-014");
+    expect(screen.getByText("Construtora Escarpa S.A. · C9002")).toBeVisible();
+    expect(field("Início da vigência")).toHaveValue("15/01/2026");
+    expect(field("Fim da vigência")).toHaveValue("14/01/2027");
+    expect(field("Aviso prévio (dias)")).toHaveValue("30");
+    expect(field("Prazo de pagamento (dias)")).toHaveValue("30");
+    expect(
+      screen.getByText(
+        "Do contrato: vigência de 12 meses a partir da assinatura",
+      ),
+    ).toBeVisible();
+    expect(checkButton()).not.toBeInTheDocument();
+  });
+
+  it("saves the contract with the triage's document and opens the contracts", async () => {
+    const sent: unknown[] = [];
+    serveTriage(proposalResult());
+    server.use(
+      http.post(`${API}/contratos`, async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json(contractDetail(), { status: 201 });
+      }),
+    );
+    const { router } = renderAt(RESULT_PATH, "GERENTE");
+    const u = user();
+
+    await u.click(
+      await screen.findByRole("button", { name: "Conferir cadastro" }),
+    );
+    await u.click(
+      screen.getByRole("button", { name: "Confirmar e salvar contrato" }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/contratos");
+    });
+    expect(sent).toEqual([
+      expect.objectContaining({
+        numero: "CT-2026-014",
+        clienteId: "20000000-0000-4000-8000-000000000002",
+        documentoId: TRIAGE_ID,
+        arquivo: contractResult().arquivo,
+      }),
+    ]);
+  });
+
+  it("reads the triage again after saving, despite the portal's fresh data", async () => {
+    let confirmed = false;
+    serveTriage(() =>
+      HttpResponse.json(
+        proposalResult(
+          CONTRACT_PROPOSAL,
+          confirmed ? { situacao: "CONFIRMADO" } : {},
+        ),
+      ),
+    );
+    server.use(
+      http.post(`${API}/contratos`, () => {
+        confirmed = true;
+        return HttpResponse.json(contractDetail(), { status: 201 });
+      }),
+    );
+    // The portal keeps queries fresh for 60 seconds.
+    const { router } = renderAt(RESULT_PATH, "GERENTE", 60_000);
+    const u = user();
+
+    await u.click(
+      await screen.findByRole("button", { name: "Conferir cadastro" }),
+    );
+    await u.click(
+      screen.getByRole("button", { name: "Confirmar e salvar contrato" }),
+    );
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/contratos");
+    });
+    await router.navigate(RESULT_PATH);
+
+    expect(
+      await screen.findByText("Este documento já virou um contrato."),
+    ).toBeVisible();
+    expect(checkButton()).not.toBeInTheDocument();
+  });
+
+  it("closes the review without sending and gives the focus back", async () => {
+    serveTriage(proposalResult());
+    renderAt(RESULT_PATH, "GERENTE");
+    const u = user();
+
+    await u.click(
+      await screen.findByRole("button", { name: "Conferir cadastro" }),
+    );
+    // Only the review's "Descartar" is offered while it is open.
+    expect(screen.getAllByRole("button", { name: "Descartar" })).toHaveLength(
+      1,
+    );
+    await u.click(screen.getByRole("button", { name: "Descartar" }));
+    await u.click(
+      within(
+        screen.getByRole("group", { name: "Descartar este contrato?" }),
+      ).getByRole("button", { name: "Descartar" }),
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Conferir cadastro" }),
+      ).toHaveFocus();
+    });
+    expect(
+      screen.queryByRole("textbox", { name: "Número do contrato" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Descartar" })).toBeVisible();
+    expect(discards).toBe(0);
+  });
+
+  it("does not offer the review to the salesperson", async () => {
+    serveTriage(proposalResult());
+    renderAt(RESULT_PATH, "VENDEDOR");
+
+    expect(
+      await screen.findByText("Quem cadastra contratos é a gerente comercial."),
+    ).toBeVisible();
+    expect(checkButton()).not.toBeInTheDocument();
+  });
+
+  it("does not offer the review without a proposal", async () => {
+    serveTriage(contractResult());
+    renderAt(RESULT_PATH, "GERENTE");
+
+    expect(
+      await screen.findByText("Proposta do agente: cadastrar o contrato"),
+    ).toBeVisible();
+    expect(checkButton()).not.toBeInTheDocument();
+  });
+
+  it.each(["DESCARTADO", "CONFIRMADO"] as const)(
+    "does not offer the review of a %s triage",
+    async (situacao) => {
+      serveTriage(proposalResult(CONTRACT_PROPOSAL, { situacao }));
+      renderAt(RESULT_PATH, "GERENTE");
+
+      expect(
+        await screen.findByText("Proposta do agente: cadastrar o contrato"),
+      ).toBeVisible();
+      expect(checkButton()).not.toBeInTheDocument();
+    },
+  );
+
+  it("says a confirmed contract triage already became a contract", async () => {
+    serveTriage(proposalResult(CONTRACT_PROPOSAL, { situacao: "CONFIRMADO" }));
+    renderAt(RESULT_PATH, "GERENTE");
+
+    expect(
+      await screen.findByText("Este documento já virou um contrato."),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Ver contratos" })).toHaveAttribute(
+      "href",
+      "/contratos",
+    );
+    expect(
+      screen.queryByText("Este documento já virou um pedido."),
+    ).not.toBeInTheDocument();
   });
 });
 

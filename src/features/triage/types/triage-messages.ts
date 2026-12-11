@@ -80,6 +80,7 @@ export const CONFIRM_NOTE =
 export const TOO_MANY_LINES =
   "O pedido passa de 50 itens. Remova itens para continuar.";
 export const ALREADY_ORDER = "Este documento já virou um pedido.";
+export const ALREADY_CONTRACT = "Este documento já virou um contrato.";
 export const DOCUMENT_REFUSED =
   "Não foi possível montar o pedido a partir deste documento.";
 export const CONFIRM_FAILED =
@@ -91,6 +92,11 @@ export const ITEMS_NOT_COPIED =
 export const CONTRACT_PROPOSAL = "Proposta do agente: cadastrar o contrato";
 export const CONTRACT_BY_MANAGER =
   "Quem cadastra contratos é a gerente comercial.";
+export const CHECK_CONTRACT = "Conferir cadastro";
+export const CONTRACT_ADDENDUM =
+  "Este contrato tem termo aditivo. Valem a vigência e as condições do aditivo mais recente.";
+export const CONTRACT_COMPUTED_END =
+  "O fim da vigência foi calculado pela duração em meses. Confira no contrato.";
 export const OTHER_DOCUMENT = "Este documento não é pedido nem contrato.";
 
 export const DISCARDED = "Este documento foi descartado.";

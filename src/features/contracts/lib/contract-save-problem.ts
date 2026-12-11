@@ -13,6 +13,8 @@ export type ContractSaveProblem =
   | "CONTRATO_JA_CADASTRADO"
   | "CLIENTE_NAO_ENCONTRADO"
   | "DOCUMENTO_NAO_ENCONTRADO"
+  | "DOCUMENTO_JA_CONFIRMADO"
+  | "DOCUMENTO_INVALIDO"
   // A 400 about the end date: before the start, or a notice deadline before
   // the year 1.
   | "FIM_INVALIDO";

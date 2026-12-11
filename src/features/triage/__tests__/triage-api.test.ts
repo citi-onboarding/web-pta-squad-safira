@@ -142,6 +142,20 @@ describe("getTriage", () => {
   it.each([
     ["an unknown field", { ...orderResult(), extra: 1 }],
     ["an unknown type", { ...orderResult(), tipo: "BOLETO" }],
+    // IA-04: the proposal is read with the server's exact shape.
+    [
+      "a contract proposal with an unknown field",
+      contractResult({ contrato: { ...CONTRACT_PROPOSAL, extra: 1 } } as never),
+    ],
+    [
+      "a contract proposal with an unknown alert",
+      contractResult({
+        contrato: {
+          ...CONTRACT_PROPOSAL,
+          alertas: [{ categoria: "OUTRO_ALERTA", detalhe: "x" }],
+        },
+      } as never),
+    ],
     ["an unread result with a type", { ...unreadResult(), tipo: "PEDIDO" }],
     [
       "a quantity of 2.5",
