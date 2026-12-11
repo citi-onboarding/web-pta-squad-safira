@@ -96,6 +96,7 @@ const order = {
     codigoErp: "C9001",
     razaoSocial: "Construtora Exemplo Ltda",
     status: "ATIVO",
+    contratoVencidoEm: null,
   },
   vendedor: { codigoVendedor: "Patrícia Lins", nome: "Patrícia" },
   criadoPor: { id: juliana.id, nome: "Juliana" },
