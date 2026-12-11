@@ -30,6 +30,8 @@ to date as the change evolves.
 
 | Change ID                      | Title                                                                          | Status      | Related ADRs |
 | ------------------------------ | ------------------------------------------------------------------------------ | ----------- | ------------ |
+| add-vacation-substitute-screen | Vacation substitute screen, notice, and label (S3T18)                          | in-progress | —            |
+| adjust-triage-screen           | Triage screen adjustments (FRONT-08)                                           | in-progress | —            |
 | block-expired-contract-orders  | Expired contract warning and blocked sending (S3T15)                           | in-progress | —            |
 | add-triage-screen              | Document triage screen (FRONT-08)                                              | in-progress | ADR-003      |
 | add-contracts-screen           | Contracts list and review form (FRONT-09)                                      | in-progress | ADR-003      |
@@ -45,7 +47,6 @@ to date as the change evolves.
 | add-customer-list-and-profile  | Client list and client profile (FRONT-03)                                      | shipped     | —            |
 | add-design-system              | Design system, DESIGN.md and sign-in screen redone (FRONT-02)                  | shipped     | ADR-001      |
 | add-sign-in-and-role-menu      | Sign-in screen, role menu, and protected routes (FRONT-01)                     | shipped     | —            |
-| add-vacation-substitute-screen | Vacation substitute screen, notice, and label (S3T18)                          | in-progress | —            |
 
 <!--
 Add one row per change doc.

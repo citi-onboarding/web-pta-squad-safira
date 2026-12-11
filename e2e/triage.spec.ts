@@ -398,6 +398,74 @@ for (const viewport of VIEWPORTS) {
   }
 }
 
+// The document and the result, after scrolling to the end of the result.
+async function scrollToEndOfResult(page: Page) {
+  await page.goto(`/triagem/${TRIAGE_ID}`);
+  const frame = page.getByTitle("Documento pedido-jacana.pdf");
+  await expect(frame).toBeVisible();
+  const end = page.getByRole("button", { name: "Descartar" });
+  await end.scrollIntoViewIfNeeded();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Resultado da triagem" }),
+  ).not.toBeInViewport();
+  return { frame, end };
+}
+
+test.describe("triage, document in view, desktop", () => {
+  // Short enough for the result to scroll.
+  test.use({ viewport: { width: 1440, height: 600 } });
+
+  test("the document stays beside the result while it scrolls", async ({
+    page,
+  }) => {
+    await simulateApi(page);
+    const { frame, end } = await scrollToEndOfResult(page);
+
+    await expect(frame).toBeInViewport({ ratio: 1 });
+    const frameBox = await frame.boundingBox();
+    const endBox = await end.boundingBox();
+    expect(frameBox!.x + frameBox!.width).toBeLessThanOrEqual(endBox!.x);
+    await expectNoHorizontalScroll(page);
+    await expectNoAccessibilityViolations(page);
+  });
+});
+
+test.describe("triage, document size, tall desktop", () => {
+  test.use({ viewport: { width: 1440, height: 1200 } });
+
+  test("the document fills its column and the screen height", async ({
+    page,
+  }) => {
+    await simulateApi(page);
+    await page.goto(`/triagem/${TRIAGE_ID}`);
+    const frame = page.getByTitle("Documento pedido-jacana.pdf");
+    await expect(frame).toBeVisible();
+
+    const size = await frame.evaluate((element) => ({
+      width: element.getBoundingClientRect().width,
+      height: element.getBoundingClientRect().height,
+      column: element.closest(".lg\\:sticky")!.getBoundingClientRect().width,
+    }));
+
+    expect(size.width).toBe(size.column);
+    // The screen minus the fixed header, the spacing, and the link below.
+    expect(size.height).toBe(1200 - 136);
+  });
+});
+
+test.describe("triage, document in view, phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the document scrolls with the page", async ({ page }) => {
+    await simulateApi(page);
+    const { frame } = await scrollToEndOfResult(page);
+
+    await expect(frame).not.toBeInViewport();
+    await expectNoHorizontalScroll(page);
+    await expectNoAccessibilityViolations(page);
+  });
+});
+
 test.describe("triage, salesperson flow", () => {
   test("Patrícia reviews an order without CNPJ and opens it", async ({
     page,
