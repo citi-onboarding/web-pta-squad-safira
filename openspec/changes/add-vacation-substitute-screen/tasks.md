@@ -20,5 +20,5 @@
 
 ## 5. Consolidation
 
-- [x] 5.1 Write `docs/changes/add-vacation-substitute.md`.
+- [x] 5.1 Write `docs/changes/add-vacation-substitute-screen.md`.
 - [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, and `openspec validate --all --strict`.

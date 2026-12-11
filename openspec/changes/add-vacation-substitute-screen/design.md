@@ -23,4 +23,4 @@ Goals: manage substitutions and make a covered portfolio visible. Non-goals: rep
 
 ## Open Questions
 
-Provisional choices to confirm with Safira are listed in `docs/changes/add-vacation-substitute.md`.
+Provisional choices to confirm with Safira are listed in `docs/changes/add-vacation-substitute-screen.md`.

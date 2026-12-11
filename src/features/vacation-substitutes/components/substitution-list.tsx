@@ -4,8 +4,10 @@ import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/ui/data-table";
 import type { DataTableColumn } from "@/shared/components/ui/data-table";
 import { EmptyState } from "@/shared/components/ui/empty-state";
+import { Pagination } from "@/shared/components/ui/pagination";
 import { cn } from "@/shared/lib/cn";
 import { formatDate } from "@/shared/lib/format-date";
+import type { Paged } from "@/shared/lib/paginate";
 
 import * as text from "../types/substitution-messages";
 import type { Substitution } from "../types/substitutions";
@@ -17,7 +19,9 @@ function takeFocus(element: HTMLElement | null) {
 }
 
 type SubstitutionListProps = {
-  items: readonly Substitution[];
+  // One page of the substitutions, split in the browser.
+  page: Paged<Substitution>;
+  hrefForPage: (page: number) => string;
   // The substitution being ended, while the request runs.
   endingId: string | null;
   // The substitution whose end failed for a reason worth retrying.
@@ -27,7 +31,8 @@ type SubstitutionListProps = {
 
 // The current and future substitutions. "Encerrar" asks first, under the row.
 export function SubstitutionList({
-  items,
+  page,
+  hrefForPage,
   endingId,
   failedId,
   onEnd,
@@ -35,7 +40,7 @@ export function SubstitutionList({
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [cancelledId, setCancelledId] = useState<string | null>(null);
 
-  if (items.length === 0) {
+  if (page.total === 0) {
     return <EmptyState message={text.NO_SUBSTITUTION} />;
   }
 
@@ -98,46 +103,53 @@ export function SubstitutionList({
   ];
 
   return (
-    <DataTable
-      caption={text.SUBSTITUTIONS_CAPTION}
-      columns={columns}
-      rows={items}
-      getRowKey={(item) => item.id}
-      rowDetail={(item) =>
-        confirmingId === item.id ? (
-          <div className="flex flex-col gap-3 py-2">
-            <p className="text-body font-semibold">
-              {text.endQuestion(item.vendedor.nome, item.substituto.nome)}
-            </p>
-            {failedId === item.id ? (
-              <p role="alert" className="text-body font-semibold text-danger">
-                {text.END_FAILED}
+    <div className="flex flex-col gap-4">
+      <DataTable
+        caption={text.SUBSTITUTIONS_CAPTION}
+        columns={columns}
+        rows={page.items}
+        getRowKey={(item) => item.id}
+        rowDetail={(item) =>
+          confirmingId === item.id ? (
+            <div className="flex flex-col gap-3 py-2">
+              <p className="text-body font-semibold">
+                {text.endQuestion(item.vendedor.nome, item.substituto.nome)}
               </p>
-            ) : null}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                ref={takeFocus}
-                variant="secondary"
-                disabled={endingId !== null}
-                onClick={() => {
-                  setConfirmingId(null);
-                  setCancelledId(item.id);
-                }}
-              >
-                {text.CANCEL}
-              </Button>
-              <Button
-                loading={endingId === item.id}
-                onClick={() => {
-                  onEnd(item.id);
-                }}
-              >
-                {text.CONFIRM_END}
-              </Button>
+              {failedId === item.id ? (
+                <p role="alert" className="text-body font-semibold text-danger">
+                  {text.END_FAILED}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  ref={takeFocus}
+                  variant="secondary"
+                  disabled={endingId !== null}
+                  onClick={() => {
+                    setConfirmingId(null);
+                    setCancelledId(item.id);
+                  }}
+                >
+                  {text.CANCEL}
+                </Button>
+                <Button
+                  loading={endingId === item.id}
+                  onClick={() => {
+                    onEnd(item.id);
+                  }}
+                >
+                  {text.CONFIRM_END}
+                </Button>
+              </div>
             </div>
-          </div>
-        ) : null
-      }
-    />
+          ) : null
+        }
+      />
+      <Pagination
+        page={page.page}
+        pageCount={page.pageCount}
+        hrefFor={hrefForPage}
+      />
+    </div>
   );
 }

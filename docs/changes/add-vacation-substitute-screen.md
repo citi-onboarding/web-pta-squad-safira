@@ -1,11 +1,11 @@
 ---
-change_id: add-vacation-substitute
+change_id: add-vacation-substitute-screen
 date: 2026-12-10
 status: in-progress
 owners: [Gabriel Freitas de Albuquerque]
 tags: [portfolio, substitutions]
 related_adrs: []
-openspec_change: openspec/changes/add-vacation-substitute/
+openspec_change: openspec/changes/add-vacation-substitute-screen/
 ---
 
 # Vacation substitute (S3T18)
@@ -45,10 +45,10 @@ The e2e tests simulate the API; the acceptance script of the card was not run ag
 
 ## Related artifacts
 
-- [Proposal](../../openspec/changes/add-vacation-substitute/proposal.md)
-- [Design](../../openspec/changes/add-vacation-substitute/design.md)
-- [Tasks](../../openspec/changes/add-vacation-substitute/tasks.md)
-- [Specification](../../openspec/changes/add-vacation-substitute/specs/vacation-substitutes/spec.md)
+- [Proposal](../../openspec/changes/add-vacation-substitute-screen/proposal.md)
+- [Design](../../openspec/changes/add-vacation-substitute-screen/design.md)
+- [Tasks](../../openspec/changes/add-vacation-substitute-screen/tasks.md)
+- [Specification](../../openspec/changes/add-vacation-substitute-screen/specs/vacation-substitutes/spec.md)
 - ADR: not applicable.
 
 ## Usage
@@ -67,3 +67,10 @@ Provisional choices to confirm with Safira:
 6. `VENDEDOR_INVALIDO` marks both salesperson fields, because the API does not say which is invalid.
 7. The new texts of the screen (subtitle, field errors, confirmation, and result messages) are not in the card.
 8. The creation form is a dialog; the end confirmation is inline under the row.
+
+### PM review of PR #45 (2026-12-11)
+
+- The pull request base moved from `main` to `develop`, and `develop` was merged (the expired contract banner of #44 and the portfolio label now sit side by side in the client profile).
+- The substitution list pages 25 per page in the browser, with the page in the address (Sprint 3 rule: every list pages).
+- The OpenSpec change was renamed `add-vacation-substitute-screen`, as the task asks, so it no longer shares the backend change name.
+- Still open in S3T18: the `SEM_EFEITO` situation (backend and "Sem efeito" with its reason on this screen). When the backend sends it, `situacao` in `types/substitutions.ts` must accept it in the same change.

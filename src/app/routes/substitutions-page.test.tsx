@@ -80,7 +80,9 @@ beforeEach(() => {
   salespeopleReads = 0;
 });
 
-function renderAt(role = "GERENTE") {
+let router: ReturnType<typeof createMemoryRouter>;
+
+function renderAt(role = "GERENTE", path = "/substituicoes") {
   server.use(
     http.get(`${API}/auth/me`, () =>
       HttpResponse.json({
@@ -91,9 +93,7 @@ function renderAt(role = "GERENTE") {
       }),
     ),
   );
-  const router = createMemoryRouter(routes, {
-    initialEntries: ["/substituicoes"],
-  });
+  router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <QueryClientProvider
       client={
@@ -159,6 +159,53 @@ describe("substitutions screen", () => {
     expect(rows[0]).toHaveTextContent("Em vigor");
     expect(rows[1]).toHaveTextContent("04/01/2027 a 15/01/2027");
     expect(rows[1]).toHaveTextContent("Agendada");
+  });
+
+  // Sprint 3 rule: every list pages, 25 per page in the browser.
+  describe("paging", () => {
+    function many(count: number): Substitution[] {
+      return Array.from({ length: count }, (_, index) => ({
+        ...scheduled,
+        id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+        substituto: { ...patricia, nome: `Pessoa ${String(index + 1)}` },
+      }));
+    }
+
+    function address() {
+      return `${router.state.location.pathname}${router.state.location.search}`;
+    }
+
+    it("shows 25 substitutions per page with the page in the address", async () => {
+      itens = many(26);
+      serve();
+      const user = renderAt();
+
+      expect((await table()).getAllByRole("row").slice(1)).toHaveLength(25);
+      await user.click(
+        within(screen.getByRole("navigation", { name: "Paginação" })).getByRole(
+          "link",
+          { name: "Próxima" },
+        ),
+      );
+
+      await waitFor(() => {
+        expect(address()).toBe("/substituicoes?pagina=2");
+      });
+      const rows = (await table()).getAllByRole("row").slice(1);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toHaveTextContent("Pessoa 26");
+    });
+
+    it("shows the last page for a page past it and moves the address there", async () => {
+      itens = many(26);
+      serve();
+      renderAt("GERENTE", "/substituicoes?pagina=9");
+
+      expect((await table()).getByText("Pessoa 26")).toBeVisible();
+      await waitFor(() => {
+        expect(address()).toBe("/substituicoes?pagina=2");
+      });
+    });
   });
 
   it("is in the menu of the sales manager", async () => {

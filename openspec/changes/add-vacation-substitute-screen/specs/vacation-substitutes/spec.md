@@ -16,7 +16,7 @@ The menu of the sales manager SHALL have "Substituições". Other roles MUST NOT
 
 ### Requirement: List current and future substitutions
 
-The screen SHALL show each substitution with the covered salesperson, the substitute, the period as dd/mm/aaaa, and "Em vigor" or "Agendada", in the order the API returns. It SHALL have loading, empty, and error states.
+The screen SHALL show each substitution with the covered salesperson, the substitute, the period as dd/mm/aaaa, and "Em vigor" or "Agendada", in the order the API returns, 25 per page with the page in the address (`?pagina=`). It SHALL have loading, empty, and error states.
 
 #### Scenario: Listed substitutions
 
@@ -27,6 +27,11 @@ The screen SHALL show each substitution with the covered salesperson, the substi
 
 - **WHEN** there is no substitution, the list is still loading, or it fails
 - **THEN** the screen says so, and a failure offers to try again
+
+#### Scenario: More than one page
+
+- **WHEN** there are 26 substitutions
+- **THEN** the first page shows 25, the second shows the last one, and a page past the last shows the last page and moves the address there
 
 ### Requirement: Name a substitute
 

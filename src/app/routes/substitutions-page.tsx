@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
 import { SubstitutionForm } from "@/features/vacation-substitutes/components/substitution-form";
 import { SubstitutionList } from "@/features/vacation-substitutes/components/substitution-list";
+import { substitutionListAddress } from "@/features/vacation-substitutes/lib/substitution-list-address";
 import { problemCode } from "@/features/vacation-substitutes/lib/substitution-problem";
 import {
   substitutionsQueryOptions,
@@ -15,6 +17,9 @@ import { Banner } from "@/shared/components/ui/banner";
 import { Button } from "@/shared/components/ui/button";
 import { RemoteContent } from "@/shared/components/ui/remote-content";
 import { ApiError } from "@/shared/lib/api/errors";
+import { paginate, parsePage } from "@/shared/lib/paginate";
+
+const SUBSTITUTIONS_PER_PAGE = 25;
 
 // Already ended, or no longer there: the list is read again either way.
 function isGone(error: unknown): boolean {
@@ -31,6 +36,22 @@ export function SubstitutionsPage() {
   const end = useEndSubstitution(client);
   const [formOpen, setFormOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const pagina = parsePage(searchParams.get("pagina"));
+  const navigate = useNavigate();
+
+  // A page past the last shows the last one and moves the address there.
+  const paged =
+    list.data === undefined
+      ? undefined
+      : paginate(list.data.itens, pagina, SUBSTITUTIONS_PER_PAGE);
+  const moveTo =
+    paged !== undefined && paged.page !== pagina ? paged.page : null;
+  useEffect(() => {
+    if (moveTo !== null) {
+      void navigate(substitutionListAddress(moveTo), { replace: true });
+    }
+  }, [moveTo, navigate]);
 
   function handleEnd(id: string) {
     setNotice(null);
@@ -66,16 +87,17 @@ export function SubstitutionsPage() {
       </div>
       {notice ? <Banner tone="info">{notice}</Banner> : null}
       <RemoteContent
-        data={list.data}
+        data={paged}
         isFetching={list.isFetching}
         isError={list.isError}
         loadingLabel={text.LOADING_SUBSTITUTIONS}
         errorMessage={text.SUBSTITUTIONS_LOAD_FAILED}
         onRetry={() => void list.refetch()}
       >
-        {(data) => (
+        {(page) => (
           <SubstitutionList
-            items={data.itens}
+            page={page}
+            hrefForPage={substitutionListAddress}
             endingId={end.isPending ? end.variables : null}
             failedId={end.isError && !isGone(end.error) ? end.variables : null}
             onEnd={handleEnd}
