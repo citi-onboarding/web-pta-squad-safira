@@ -15,6 +15,7 @@ import {
   patricia,
   salespeople,
   scheduled,
+  withoutEffect,
 } from "./substitution-test-data";
 
 const API = "http://api.test";
@@ -30,6 +31,18 @@ describe("substitution requests", () => {
 
     await expect(listSubstitutions(client())).resolves.toEqual({
       itens: [inForce, scheduled],
+    });
+  });
+
+  it("reads a substitution without effect with its reason", async () => {
+    server.use(
+      http.get(`${API}/substituicoes`, () =>
+        HttpResponse.json({ itens: [withoutEffect] }),
+      ),
+    );
+
+    await expect(listSubstitutions(client())).resolves.toEqual({
+      itens: [withoutEffect],
     });
   });
 
