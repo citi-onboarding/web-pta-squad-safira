@@ -7,13 +7,13 @@ The sales manager registers supply contracts by searching the whole PDF for the 
 - **Contract proposal in the triage result.** The triage reads `contrato` with a strict schema copied from the backend `TriageContract`. A `CONTRATO` triage shows, under "Proposta do agente: cadastrar o contrato":
   - the registry alerts (`CONTRATO_JA_CADASTRADO`, `CONTRATO_LIDO_JA_TERMINOU`, `PRAZO_DE_PAGAMENTO_A_CONFERIR`) with the server's text;
   - the addendum note when `temAditivo` is true, and a note when the end was computed from a term in months.
-- **"Conferir cadastro".** For a GERENTE and a triage waiting for confirmation, the action opens the contract review form beside the PDF, filled with the proposal, the excerpts, the file name, and the triage's document. Saving registers the contract and confirms the document; "Descartar" in the form only closes the form.
+- **"Conferir o cadastro".** For a GERENTE and a triage waiting for confirmation, the action opens the contract review form beside the PDF, filled with the proposal, the excerpts, the file name, and the triage's document. Saving registers the contract and confirms the document; "Descartar" in the form only closes the form.
 - **Save refusals of the document:** `DOCUMENTO_JA_CONFIRMADO` (409) and `DOCUMENTO_INVALIDO` (422) get their own messages.
 - **A confirmed contract triage** says "Este documento já virou um contrato." with a link to the contracts, instead of the order text.
 
 ### Scope
 
-- **Included:** the proposal section, the alerts and notes, "Conferir cadastro" with the filled form, the two new save refusals, and the confirmed-contract banner.
+- **Included:** the proposal section, the alerts and notes, "Conferir o cadastro" with the filled form, the two new save refusals, and the confirmed-contract banner.
 - **Out of scope:** the backend (change `add-contract-proposal`); notices and "Marcar como tratado" (E03); editing a saved contract and forwarding the document (E06); the app.
 
 ## Capabilities

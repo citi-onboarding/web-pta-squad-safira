@@ -211,7 +211,7 @@ for (const viewport of VIEWPORTS) {
         await expectNoHorizontalScroll(page);
         await expectNoAccessibilityViolations(page);
 
-        await page.getByRole("button", { name: "Conferir cadastro" }).click();
+        await page.getByRole("button", { name: "Conferir o cadastro" }).click();
         await expect(
           page.getByRole("textbox", { name: "Número do contrato" }),
         ).toHaveValue("CT-2026-014");
@@ -235,7 +235,7 @@ test.describe("contract proposal, manager flow", () => {
         "Este contrato tem termo aditivo. Valem a vigência e as condições do aditivo mais recente.",
       ),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Conferir cadastro" }).click();
+    await page.getByRole("button", { name: "Conferir o cadastro" }).click();
 
     await expect(
       page.getByRole("textbox", { name: "Fim da vigência" }),

@@ -92,7 +92,7 @@ export const ITEMS_NOT_COPIED =
 export const CONTRACT_PROPOSAL = "Proposta do agente: cadastrar o contrato";
 export const CONTRACT_BY_MANAGER =
   "Quem cadastra contratos é a gerente comercial.";
-export const CHECK_CONTRACT = "Conferir cadastro";
+export const CHECK_CONTRACT = "Conferir o cadastro";
 export const CONTRACT_ADDENDUM =
   "Este contrato tem termo aditivo. Valem a vigência e as condições do aditivo mais recente.";
 export const CONTRACT_COMPUTED_END =

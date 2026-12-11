@@ -1772,7 +1772,7 @@ function proposalResult(
 }
 
 const checkButton = () =>
-  screen.queryByRole("button", { name: "Conferir cadastro" });
+  screen.queryByRole("button", { name: "Conferir o cadastro" });
 
 describe("contract proposal", () => {
   it("shows the registry alerts in the server's order", async () => {
@@ -1820,7 +1820,7 @@ describe("contract proposal", () => {
     renderAt(RESULT_PATH, "GERENTE");
 
     expect(
-      await screen.findByRole("button", { name: "Conferir cadastro" }),
+      await screen.findByRole("button", { name: "Conferir o cadastro" }),
     ).toBeVisible();
     expect(screen.queryByText(ADDENDUM)).not.toBeInTheDocument();
     expect(screen.queryByText(COMPUTED_END)).not.toBeInTheDocument();
@@ -1844,7 +1844,7 @@ describe("contract proposal", () => {
     const u = user();
 
     await u.click(
-      await screen.findByRole("button", { name: "Conferir cadastro" }),
+      await screen.findByRole("button", { name: "Conferir o cadastro" }),
     );
 
     const field = (name: string) => screen.getByRole("textbox", { name });
@@ -1875,7 +1875,7 @@ describe("contract proposal", () => {
     const u = user();
 
     await u.click(
-      await screen.findByRole("button", { name: "Conferir cadastro" }),
+      await screen.findByRole("button", { name: "Conferir o cadastro" }),
     );
     await u.click(
       screen.getByRole("button", { name: "Confirmar e salvar contrato" }),
@@ -1915,7 +1915,7 @@ describe("contract proposal", () => {
     const u = user();
 
     await u.click(
-      await screen.findByRole("button", { name: "Conferir cadastro" }),
+      await screen.findByRole("button", { name: "Conferir o cadastro" }),
     );
     await u.click(
       screen.getByRole("button", { name: "Confirmar e salvar contrato" }),
@@ -1937,7 +1937,7 @@ describe("contract proposal", () => {
     const u = user();
 
     await u.click(
-      await screen.findByRole("button", { name: "Conferir cadastro" }),
+      await screen.findByRole("button", { name: "Conferir o cadastro" }),
     );
     // Only the review's "Descartar" is offered while it is open.
     expect(screen.getAllByRole("button", { name: "Descartar" })).toHaveLength(
@@ -1952,7 +1952,7 @@ describe("contract proposal", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: "Conferir cadastro" }),
+        screen.getByRole("button", { name: "Conferir o cadastro" }),
       ).toHaveFocus();
     });
     expect(

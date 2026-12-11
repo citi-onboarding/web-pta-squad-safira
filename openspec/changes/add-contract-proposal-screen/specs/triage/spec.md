@@ -32,13 +32,13 @@ The portal SHALL read the proposal with the server's exact shape; a proposal in 
 
 ### Requirement: Check and register the proposed contract
 
-For a GERENTE and a `CONTRATO` triage waiting for confirmation with a proposal, the page SHALL offer "Conferir cadastro". Choosing it SHALL open, beside the PDF, the contract review form filled with the proposal: number, client, start, end, notice period, lead time, renewal, payment term, minimum volume, addendum, the file name, and, per field, the excerpt it came from. Saving SHALL send the triage's document with the contract and SHALL make the portal read the triage again, so it shows as confirmed when the GERENTE comes back to it. "Descartar" in that form SHALL close it after its confirmation, keep the triage waiting, and return the focus to "Conferir cadastro". While the form is open, the triage's own "Descartar" SHALL NOT be shown.
+For a GERENTE and a `CONTRATO` triage waiting for confirmation with a proposal, the page SHALL offer "Conferir o cadastro". Choosing it SHALL open, beside the PDF, the contract review form filled with the proposal: number, client, start, end, notice period, lead time, renewal, payment term, minimum volume, addendum, the file name, and, per field, the excerpt it came from. Saving SHALL send the triage's document with the contract and SHALL make the portal read the triage again, so it shows as confirmed when the GERENTE comes back to it. "Descartar" in that form SHALL close it after its confirmation, keep the triage waiting, and return the focus to "Conferir o cadastro". While the form is open, the triage's own "Descartar" SHALL NOT be shown.
 
-A VENDEDOR, a triage that is not waiting for confirmation, or a triage without a proposal SHALL NOT offer "Conferir cadastro".
+A VENDEDOR, a triage that is not waiting for confirmation, or a triage without a proposal SHALL NOT offer "Conferir o cadastro".
 
 #### Scenario: Manager opens the filled form
 
-- **WHEN** a GERENTE opens a waiting `CONTRATO` triage for "CT-2026-014" and chooses "Conferir cadastro"
+- **WHEN** a GERENTE opens a waiting `CONTRATO` triage for "CT-2026-014" and chooses "Conferir o cadastro"
 - **THEN** the form shows number "CT-2026-014", the proposal's client, start "15/01/2026", end "14/01/2027", notice period 30, and under the end "Do contrato: vigência de 12 meses a partir da assinatura"
 
 #### Scenario: Save with the document
@@ -49,22 +49,22 @@ A VENDEDOR, a triage that is not waiting for confirmation, or a triage without a
 #### Scenario: Back to the triage after saving
 
 - **WHEN** the GERENTE saves the contract and opens the same triage again within a minute
-- **THEN** the page reads the triage again and shows "Este documento já virou um contrato." without "Conferir cadastro"
+- **THEN** the page reads the triage again and shows "Este documento já virou um contrato." without "Conferir o cadastro"
 
 #### Scenario: Close the form
 
 - **WHEN** the GERENTE chooses "Descartar" in the form and confirms
-- **THEN** the form closes, nothing is sent, "Conferir cadastro" has the focus, and the triage's "Descartar" is shown again
+- **THEN** the form closes, nothing is sent, "Conferir o cadastro" has the focus, and the triage's "Descartar" is shown again
 
 #### Scenario: Salesperson
 
 - **WHEN** a VENDEDOR opens a waiting `CONTRATO` triage with a proposal
-- **THEN** the page shows "Quem cadastra contratos é a gerente comercial." and no "Conferir cadastro"
+- **THEN** the page shows "Quem cadastra contratos é a gerente comercial." and no "Conferir o cadastro"
 
 #### Scenario: Not waiting
 
 - **WHEN** the `CONTRATO` triage is `DESCARTADO` or `CONFIRMADO`
-- **THEN** no "Conferir cadastro" is offered
+- **THEN** no "Conferir o cadastro" is offered
 
 ### Requirement: Confirmed contract triage
 

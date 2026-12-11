@@ -18,7 +18,7 @@ The sales manager registers a supply contract from its PDF without searching the
 
 - The triage reads `contrato` with a strict schema copied from the backend `TriageContract` (branch `feat/contractProposal`), instead of an opaque object.
 - A `CONTRATO` triage shows, under "Proposta do agente: cadastrar o contrato", the registry alerts with the server's text, the addendum note, and the computed-end note.
-- "Conferir cadastro" (GERENTE, triage waiting for confirmation, with a proposal) opens the existing `ContractReviewForm` beside the PDF. The triage maps its proposal to the form's values (`src/features/triage/lib/contract-proposal.ts`); the triage page in `src/app` composes the form through the `ContractReview` component prop, so neither feature imports the other.
+- "Conferir o cadastro" (GERENTE, triage waiting for confirmation, with a proposal) opens the existing `ContractReviewForm` beside the PDF. The triage maps its proposal to the form's values (`src/features/triage/lib/contract-proposal.ts`); the triage page in `src/app` composes the form through the `ContractReview` component prop, so neither feature imports the other.
 - `ContractReviewForm` gains two optional props: `onDiscard` (the confirmed discard is handed back instead of opening `/contratos`) and `onSaved` (told once the server accepts the contract). The triage uses `onSaved` to invalidate its own query, because the portal keeps queries fresh for 60 seconds.
 - Save refusals `DOCUMENTO_JA_CONFIRMADO` (409) and `DOCUMENTO_INVALIDO` (422) get their own messages.
 - A `CONFIRMADO` contract triage says "Este documento já virou um contrato." with "Ver contratos".
@@ -26,10 +26,10 @@ The sales manager registers a supply contract from its PDF without searching the
 ## Resulting behavior
 
 - The proposal's alerts appear in the server's order; the addendum and computed-end notes appear only when they apply. Both roles see them.
-- The GERENTE chooses "Conferir cadastro" and gets the form filled with number, client, dates as dd/mm/aaaa, notice period, lead time 30, renewal, payment term, minimum volume, addendum, and "Do contrato: …" under each field with an excerpt.
+- The GERENTE chooses "Conferir o cadastro" and gets the form filled with number, client, dates as dd/mm/aaaa, notice period, lead time 30, renewal, payment term, minimum volume, addendum, and "Do contrato: …" under each field with an excerpt.
 - Saving sends `POST /contratos` with `documentoId` (the triage id) and `arquivo`, opens the contract list, and the triage shows as confirmed when the manager comes back, even within a minute.
-- "Descartar" in the form closes it after its confirmation, keeps the triage waiting, and returns the focus to "Conferir cadastro". While the form is open, the triage's own "Descartar" is hidden.
-- A VENDEDOR, a discarded or confirmed triage, or a triage without a proposal gets no "Conferir cadastro".
+- "Descartar" in the form closes it after its confirmation, keeps the triage waiting, and returns the focus to "Conferir o cadastro". While the form is open, the triage's own "Descartar" is hidden.
+- A VENDEDOR, a discarded or confirmed triage, or a triage without a proposal gets no "Conferir o cadastro".
 - A proposal in another shape fails the read and the page offers to try again.
 
 ## Impact
@@ -61,7 +61,7 @@ The sales manager registers a supply contract from its PDF without searching the
 
 ## Usage
 
-Open a `CONTRATO` triage as the GERENTE (`/triagem/:id`) and choose "Conferir cadastro".
+Open a `CONTRATO` triage as the GERENTE (`/triagem/:id`) and choose "Conferir o cadastro".
 
 ## Implementation notes
 
