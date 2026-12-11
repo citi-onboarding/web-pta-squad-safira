@@ -323,6 +323,31 @@ describe("priceDifference", () => {
   });
 
   it.each([
+    ["PC", "UN"],
+    ["UND", "UN"],
+    ["unid.", "UN"],
+    ["Unidade", "UN"],
+    ["UNIDADES", "UN"],
+    ["peça", "UN"],
+    ["PECAS", "UN"],
+    ["mt", "M"],
+    ["MTS", "M"],
+    ["metro", "M"],
+    ["metros", "M"],
+    ["rolo", "RL"],
+    ["ROLOS", "RL"],
+    ["caixa", "CX"],
+    ["CAIXAS", "CX"],
+  ])("compares %s with %s as the same unit", (documentUnit, unidade) => {
+    const item = orderItem({
+      unidadeNoDocumento: documentUnit,
+      precoNoDocumentoCentavos: 1_370,
+    });
+
+    expect(priceDifference(item, { ...SOCKET, unidade })).toBe(120);
+  });
+
+  it.each([
     ["there is no document price", { precoNoDocumentoCentavos: null }],
     [
       "the unit differs",
@@ -382,12 +407,12 @@ describe("documentTotal", () => {
   });
 
   it.each([
-    ["confirmed", { kind: "sum" } as const, 11_950],
-    ["adjusted", { kind: "quantity", quantidade: "4" } as const, 9_560],
-  ])("uses the quantity of a %s sum", (_, review, total) => {
+    ["confirmed", { kind: "sum" } as const],
+    ["adjusted", { kind: "quantity", quantidade: "4" } as const],
+  ])("leaves out and counts a %s sum of document lines", (_, review) => {
     expect(
-      documentTotal([pricedSum], { [itemKey(pricedSum)]: review }),
-    ).toEqual({ totalCentavos: total, leftOut: 0 });
+      documentTotal([socket, pricedSum], { [itemKey(pricedSum)]: review }),
+    ).toEqual({ totalCentavos: 13_700, leftOut: 1 });
   });
 
   it("counts an item with the product the person chose", () => {

@@ -429,6 +429,29 @@ test.describe("triage, document in view, desktop", () => {
   });
 });
 
+test.describe("triage, document size, tall desktop", () => {
+  test.use({ viewport: { width: 1440, height: 1200 } });
+
+  test("the document fills its column and the screen height", async ({
+    page,
+  }) => {
+    await simulateApi(page);
+    await page.goto(`/triagem/${TRIAGE_ID}`);
+    const frame = page.getByTitle("Documento pedido-jacana.pdf");
+    await expect(frame).toBeVisible();
+
+    const size = await frame.evaluate((element) => ({
+      width: element.getBoundingClientRect().width,
+      height: element.getBoundingClientRect().height,
+      column: element.closest(".lg\\:sticky")!.getBoundingClientRect().width,
+    }));
+
+    expect(size.width).toBe(size.column);
+    // The screen minus the fixed header, the spacing, and the link below.
+    expect(size.height).toBe(1200 - 136);
+  });
+});
+
 test.describe("triage, document in view, phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { Fragment, useId, useMemo, useState } from "react";
+import { Fragment, useId, useMemo, useRef, useState } from "react";
+import type { Ref } from "react";
+import { flushSync } from "react-dom";
 
 import { Button, ButtonLink } from "@/shared/components/ui/button";
 import { StatusChip } from "@/shared/components/ui/status-chip";
@@ -16,13 +18,13 @@ import {
   pendingCount,
   priceDifference,
   productOf,
-  sameUnit,
 } from "../lib/order-review";
 import type {
   ChosenProduct,
   ItemReview,
   ItemReviews,
 } from "../lib/order-review";
+import { sameUnit } from "../lib/units";
 import {
   INVALID_QUANTITY,
   ITEM_REMOVED,
@@ -391,6 +393,7 @@ function MergedSumReview({
 }: Omit<ItemReviewControlsProps, "client">) {
   const adjusting = review?.kind === "quantity";
   const confirmed = review?.kind === "sum";
+  const fieldRef = useRef<HTMLInputElement>(null);
 
   return (
     <div className="flex flex-col gap-2 rounded-tile bg-highlight/40 px-3 py-2">
@@ -421,12 +424,17 @@ function MergedSumReview({
         )}
         {adjusting ? null : (
           <Button
-            variant="text"
+            variant="secondary"
             onClick={() => {
-              onReview({
-                kind: "quantity",
-                quantidade: String(item.quantidade ?? ""),
+              // This button leaves the page: the field must exist to take
+              // the focus.
+              flushSync(() => {
+                onReview({
+                  kind: "quantity",
+                  quantidade: String(item.quantidade ?? ""),
+                });
               });
+              fieldRef.current?.focus();
             }}
           >
             Ajustar quantidade
@@ -435,6 +443,7 @@ function MergedSumReview({
       </div>
       {adjusting ? (
         <QuantityField
+          inputRef={fieldRef}
           name={name}
           value={review.quantidade}
           onChange={(quantidade) => {
@@ -447,10 +456,12 @@ function MergedSumReview({
 }
 
 function QuantityField({
+  inputRef,
   name,
   value,
   onChange,
 }: {
+  inputRef?: Ref<HTMLInputElement>;
   name: string;
   value: string;
   onChange: (value: string) => void;
@@ -459,6 +470,7 @@ function QuantityField({
   return (
     <div className="max-w-xs">
       <TextField
+        ref={inputRef}
         label={`Quantidade de ${name}`}
         inputMode="numeric"
         autoComplete="off"

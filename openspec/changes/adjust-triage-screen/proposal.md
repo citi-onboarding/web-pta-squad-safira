@@ -1,6 +1,6 @@
 ## Why
 
-FRONT-08 (S3T19) fixes gaps in the triage review: a chosen file cannot be removed, a confirmed sum cannot be undone or adjusted, totals and document prices are not shown before the order is built, and blocking alerts look like plain information. The back end already sends every field needed.
+FRONT-08 (S3T19) fixes gaps in the triage review: a chosen file cannot be removed, a confirmed sum cannot be undone or adjusted, totals and document prices are not shown before the order is built, and blocking alerts look like plain information. The fields already sent by the back end are enough, except for the total of merged lines (design, Follow-ups).
 
 ## What Changes
 
@@ -11,7 +11,9 @@ FRONT-08 (S3T19) fixes gaps in the triage review: a chosen file cannot be remove
 - Show price and inactive-product alerts on their item, and blocking alerts in the error tone.
 - Name the right reason when a quantity needs review with matching units, and write "1 rolo" in the singular.
 - Replace the note on what the agent does.
-- Keep the document in view while the result scrolls on large screens.
+- Keep the document in view while the result scrolls on large screens, filling its column.
+- Compare units with the server's equivalences.
+- Keep the keyboard focus after the file removal and the sum actions.
 
 ## Capabilities
 

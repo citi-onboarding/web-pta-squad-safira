@@ -22,12 +22,14 @@ Close gaps in the triage review so the seller sees blocking problems, totals, an
 - Each item linked to a catalog product compares the document price with the ERP price.
 - Price and inactive-product alerts show on their item. The categories shown in the error tone are listed in `lib/triage-problems.ts`.
 - New wording for the agent note, the quantity review reason, and the roll conversion.
-- From `lg` up, the document column stays in view while the result scrolls.
+- From `lg` up, the document column stays in view while the result scrolls, and the viewer fills the column and the screen height.
+- Units are compared with the server's equivalences (`lib/units.ts`), such as PC and UND as UN.
+- The keyboard focus is kept after the file removal and the sum actions. "Remover arquivo" and "Ajustar quantidade" are secondary buttons.
 
 ## Resulting behavior
 
 - Blocked or inactive client, expired contract, inactive product, and total above the credit show as errors. Other alerts show as information.
-- "Total pelo preço do PDF" reads "parcial" when a remaining item has no comparable document price. Removed items do not count.
+- "Total pelo preço do PDF" reads "parcial" when a remaining item has no comparable document price or merges more than one document line. Removed items do not count.
 - The document price is only a comparison. The order keeps the ERP price (RN-05).
 - The ERP total does not follow the review.
 
@@ -38,8 +40,8 @@ Only the triage feature changes. The API contract is unchanged, `PUT /pedidos/:i
 ## Validations executed
 
 - `pnpm exec openspec validate adjust-triage-screen --strict` passed on December 10, 2026 (Node 24).
-- Refactor run on Node 24: Vitest on the triage feature and its routes had 185 passed and 4 failed (upload tests that already fail on Node 24 without this change). Typecheck and ESLint on the feature passed.
-- Pending on Node 22: `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`. The sticky document column is not yet verified in a browser.
+- Node 22: Vitest on the triage feature and its routes, 207 passed. Typecheck and ESLint on the changed files passed. `pnpm exec playwright test e2e/triage.spec.ts`, 13 passed.
+- Pending: `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and the full `pnpm test:e2e`. The page fit inside the browser's PDF viewer is not checked by the tests.
 
 ## Related artifacts
 
@@ -57,7 +59,9 @@ Open a triage, choose a PDF, and review the result: resolve each pending item, c
 
 - The spec adds requirements on top of `add-triage-screen`, which is not archived. When both are synced, the sentences listed in the design are replaced.
 - With several blocking alerts, screen readers announce each one.
+- Known limitation: a merged item has one document price from the server, shown on its line, even when its lines have different prices.
 - Follow-ups, out of scope:
+  - Ask the back end for the price and quantity of each document line, so merged items can enter the document-price total.
   - A checked or merged item with an inactive product does not block confirmation (RN-04).
   - `TOTAL_ACIMA_DO_LIMITE` is not recalculated after the review.
   - After adjustments in the review, the ERP total and the document-price total describe different orders.

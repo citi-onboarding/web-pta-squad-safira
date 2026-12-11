@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileUp } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { DragEvent } from "react";
 import { Link } from "react-router-dom";
 
@@ -38,6 +38,7 @@ export function UploadArea({ client, clienteId, onUploaded }: UploadAreaProps) {
   const [dragging, setDragging] = useState(false);
   const inputId = useId();
   const hintId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const upload = useMutation({
     mutationFn: (arquivo: File) =>
@@ -98,6 +99,7 @@ export function UploadArea({ client, clienteId, onUploaded }: UploadAreaProps) {
           Arraste o PDF para cá ou
         </p>
         <input
+          ref={inputRef}
           id={inputId}
           type="file"
           accept="application/pdf,.pdf"
@@ -142,11 +144,12 @@ export function UploadArea({ client, clienteId, onUploaded }: UploadAreaProps) {
             Enviar documento
           </Button>
           <Button
-            variant="text"
+            variant="secondary"
             disabled={upload.isPending}
             onClick={() => {
               upload.reset();
               setFile(null);
+              inputRef.current?.focus();
             }}
           >
             Remover arquivo

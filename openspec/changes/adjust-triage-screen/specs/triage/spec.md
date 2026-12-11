@@ -2,16 +2,18 @@
 
 ### Requirement: Removing a chosen file
 
-After a file is chosen, the page SHALL offer "Remover arquivo" beside its name and "Enviar documento". It SHALL drop the file without sending it, and the same file SHALL be choosable again.
+After a file is chosen, the page SHALL offer "Remover arquivo" beside its name and "Enviar documento". It SHALL be a secondary button, drop the file without sending it, and move the keyboard focus to the file control, and the same file SHALL be choosable again.
 
 #### Scenario: Remove and choose again
 
 - **WHEN** the salesperson chooses a PDF, selects "Remover arquivo", and chooses the same file again
-- **THEN** after the removal the name and "Enviar documento" are gone and nothing was sent, and after the new choice they show again
+- **THEN** after the removal the name and "Enviar documento" are gone, nothing was sent, and the focus is on the file control, and after the new choice they show again
 
 ### Requirement: Reviewing a merged sum
 
 A merged item SHALL offer "Confirmo a soma" and "Ajustar quantidade". After the confirmation it SHALL read "Soma confirmada: {n} {unidade}" with "Desfazer". "Ajustar quantidade" SHALL open the field "Quantidade de {trecho}", filled with the sum, with the same limits as a unit review. A valid adjusted quantity SHALL resolve the item and be the one sent with the order. "Desfazer" SHALL return the item to the unconfirmed sum.
+
+"Ajustar quantidade" SHALL be a secondary button, like "Confirmo a soma". After it, the keyboard focus SHALL be on the quantity field. After "Confirmo a soma" and "Desfazer", the focus SHALL be on the button that takes its place.
 
 #### Scenario: Sum confirmed
 
@@ -22,6 +24,16 @@ A merged item SHALL offer "Confirmo a soma" and "Ajustar quantidade". After the 
 
 - **WHEN** the salesperson selects "Desfazer" on a confirmed sum
 - **THEN** the item is pending again and offers "Confirmo a soma"
+
+#### Scenario: Focus after confirming and undoing
+
+- **WHEN** the salesperson selects "Confirmo a soma" and then "Desfazer" with the keyboard
+- **THEN** the focus is on "Desfazer" and then on "Confirmo a soma"
+
+#### Scenario: Focus on the adjusted quantity
+
+- **WHEN** the salesperson selects "Ajustar quantidade"
+- **THEN** the focus is on the quantity field
 
 #### Scenario: Sum adjusted
 
@@ -70,9 +82,18 @@ Alerts of a blocked client, inactive client, expired contract, inactive product,
 - **WHEN** the result has `NOME_PARECIDO`, `TITULOS_VENCIDOS`, or `PRECO_DIFERENTE_DO_ERP`
 - **THEN** that alert is shown as information
 
+### Requirement: Equivalent units
+
+The page SHALL compare a document unit with a product unit as the server does: ignoring case, accents, dots, and outer spaces, and taking UND, UNID, UNIDADE, UNIDADES, PC, PECA, and PECAS as UN; MT, MTS, METRO, and METROS as M; ROLO and ROLOS as RL; and CAIXA and CAIXAS as CX. A missing document unit equals none. This applies to the quantity review reason and to the price comparison.
+
+#### Scenario: Equivalent unit
+
+- **WHEN** an item to review asks for "PC" at R$ 13,70 and the product is sold in "UN" at R$ 12,50
+- **THEN** it reads the quantity text and "R$ 1,20 a mais no PDF", without "por PC"
+
 ### Requirement: Reason of a quantity review
 
-When the document unit equals the product unit, ignoring case, a quantity review SHALL read "Quantidade precisa de revisão: o pedido aceita de 1 a 9.999 {unidade}, sem fração. Informe a quantidade em {unidade}.". The unit mismatch text SHALL show only when the units differ (RN-06).
+When the document unit is equivalent to the product unit, a quantity review SHALL read "Quantidade precisa de revisão: o pedido aceita de 1 a 9.999 {unidade}, sem fração. Informe a quantidade em {unidade}.". The unit mismatch text SHALL show only when the units differ (RN-06).
 
 #### Scenario: Same unit
 
@@ -109,12 +130,17 @@ Below the agent's steps the result SHALL read "O agente só consulta o cadastro 
 
 ### Requirement: Document kept in view
 
-On large screens the document SHALL stay beside the result and in view while the page scrolls, no taller than the screen. At 390 px the document SHALL remain above the result and scroll with the page.
+On large screens the document SHALL stay beside the result and in view while the page scrolls. The viewer SHALL fill the width of its column and the height of the screen minus the fixed header and the spacing, and ask the browser to fit the page to that width. Below large screens it SHALL keep a fixed height. At 390 px the document SHALL remain above the result and scroll with the page.
 
 #### Scenario: Desktop
 
 - **WHEN** a long order result is scrolled on a desktop screen
 - **THEN** the document stays in view beside the result, with no accessibility violations
+
+#### Scenario: Tall desktop
+
+- **WHEN** the result opens on a screen 1200 px high
+- **THEN** the viewer is as wide as its column and 1064 px high
 
 #### Scenario: Phone
 
@@ -152,7 +178,7 @@ Each item linked to a catalog product SHALL read "Preço no PDF" with the docume
 
 ### Requirement: Order total at the document price
 
-Below the ERP total the result SHALL read "Total pelo preço do PDF: {valor}", the sum of document price times checked quantity of the items with both prices in the same unit. Removed items SHALL not count. When any remaining item is left out of the sum, it SHALL also read "parcial: {n} item sem preço comparável no PDF" for one item, or "itens" for more.
+Below the ERP total the result SHALL read "Total pelo preço do PDF: {valor}", the sum of document price times checked quantity of the items with both prices in the same unit that came from a single document line. An item that merges more than one line SHALL not enter the sum, even when confirmed or adjusted, and SHALL keep its price comparison on its line. Removed items SHALL not count. When any remaining item is left out of the sum, it SHALL also read "parcial: {n} item sem preço comparável no PDF" for one item, or "itens" for more.
 
 #### Scenario: Complete total
 
@@ -162,6 +188,11 @@ Below the ERP total the result SHALL read "Total pelo preço do PDF: {valor}", t
 #### Scenario: Partial total
 
 - **WHEN** one item has 10 at R$ 13,70 and another has no document price
+- **THEN** it reads "Total pelo preço do PDF: R$ 137,00" and "parcial: 1 item sem preço comparável no PDF"
+
+#### Scenario: Sum of document lines
+
+- **WHEN** one item has 10 at R$ 13,70 and another merges two lines and has its sum confirmed
 - **THEN** it reads "Total pelo preço do PDF: R$ 137,00" and "parcial: 1 item sem preço comparável no PDF"
 
 #### Scenario: Removed item

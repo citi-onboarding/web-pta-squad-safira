@@ -28,8 +28,16 @@
 - [x] 4.1 Improve names and duplication without changing behavior, keeping the tests green.
   - Same result as 3.5: 185 passed, 4 failed (the known upload tests on Node 24). Typecheck and ESLint on the feature passed.
 
-## 5. Consolidation
+## 5. Review fixes
 
-- [ ] 5.1 Run format:check, verify, test:coverage, test:e2e, build, and `openspec validate --all --strict`. Record the results.
-  - `openspec validate adjust-triage-screen --strict` passed (Node 24). The other gates are pending on Node 22.
-- [x] 5.2 Write `docs/changes/adjust-triage-screen.md` and update the index.
+- [x] 5.1 Write the failing tests for equivalent units and keyboard focus.
+  - 18 failed, 189 passed. The focus after "Confirmo a soma" and "Desfazer" already held.
+- [x] 5.2 Equivalent units, focus, secondary buttons, and viewer size.
+  - Node 22: Vitest on the triage feature and its routes, 207 passed. Typecheck and ESLint passed. `e2e/triage.spec.ts`, 13 passed.
+- [x] 5.3 Leave merged document lines out of the document-price total (test first). Per-line prices are a back-end follow-up.
+
+## 6. Consolidation
+
+- [ ] 6.1 Run format:check, verify, test:coverage, test:e2e, build, and `openspec validate --all --strict`. Record the results.
+  - `openspec validate adjust-triage-screen --strict` passed. `format:check`, `verify`, `test:coverage`, `build`, and the full e2e are pending.
+- [x] 6.2 Write `docs/changes/adjust-triage-screen.md` and update the index.

@@ -245,6 +245,7 @@ describe("triage upload", () => {
       screen.queryByRole("button", { name: "Enviar documento" }),
     ).not.toBeInTheDocument();
     expect(uploads).toEqual([]);
+    expect(input).toHaveFocus();
 
     await u.upload(input, file);
 
@@ -389,7 +390,7 @@ describe("triage result", () => {
     const { view } = renderAt(RESULT_PATH);
 
     const frame = await screen.findByTitle("Documento pedido-jacana.pdf");
-    expect(frame).toHaveAttribute("src", BLOB_URL);
+    expect(frame).toHaveAttribute("src", `${BLOB_URL}#view=FitH`);
     expect(screen.getByRole("link", { name: "Abrir o PDF" })).toHaveAttribute(
       "href",
       BLOB_URL,
@@ -1157,6 +1158,31 @@ describe("reviewing a merged sum", () => {
     });
   });
 
+  it("moves the focus to the quantity field on Ajustar quantidade", async () => {
+    renderOrder({ itens: [MERGED] });
+    await findItemsTable();
+
+    await user().click(adjust());
+
+    expect(screen.getByRole("textbox", { name: SUM_QUANTITY })).toHaveFocus();
+  });
+
+  it("keeps the focus on the button that takes the place", async () => {
+    renderOrder({ itens: [MERGED] });
+    await findItemsTable();
+    const u = user();
+
+    await u.click(confirmSum());
+    expect(screen.getByRole("button", { name: "Desfazer" })).toHaveFocus();
+
+    await u.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(confirmSum()).toHaveFocus();
+
+    await u.click(adjust());
+    await u.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(confirmSum()).toHaveFocus();
+  });
+
   it("refuses an adjusted quantity outside 1 to 9999", async () => {
     renderOrder({ itens: [MERGED] });
     await findItemsTable();
@@ -1265,6 +1291,23 @@ describe("quantity review texts", () => {
 
     expect(screen.getByText(reason("UN"))).toBeVisible();
     expect(screen.queryByText(/Unidade não bate/)).not.toBeInTheDocument();
+  });
+
+  it("takes an equivalent unit as the same unit", async () => {
+    const items = [
+      orderItem({
+        unidadeNoDocumento: "PC",
+        quantidade: null,
+        precoNoDocumentoCentavos: 1_370,
+        situacao: "REVISAR_UNIDADE",
+      }),
+    ];
+    renderOrder({ itens: items });
+
+    const text = await itemText(items, 0);
+    expect(screen.getByText(reason("UN"))).toBeVisible();
+    expect(text).toContain("R$ 1,20 a mais no PDF");
+    expect(text).not.toContain("por PC");
   });
 
   it("names the unit mismatch only when the units differ", async () => {

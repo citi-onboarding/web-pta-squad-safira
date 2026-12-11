@@ -8,6 +8,7 @@ import {
   otherPortfolio,
   quantityAboveLimit,
 } from "../types/triage-messages";
+import { sameUnit } from "./units";
 import type { OrderLine, TriageOrderItem, TriageResult } from "../types/triage";
 
 // A product chosen for an item without a match.
@@ -211,10 +212,6 @@ export function reviewedLines(
   }));
 }
 
-export function sameUnit(documentUnit: string | null, unit: string): boolean {
-  return documentUnit?.toLowerCase() === unit.toLowerCase();
-}
-
 // Document price minus ERP price, in cents; null when they cannot be compared.
 export function priceDifference(
   item: TriageOrderItem,
@@ -227,7 +224,7 @@ export function priceDifference(
 }
 
 // The item's checked quantity at the document price; null while the item is
-// pending or its price cannot be compared.
+// pending, merges document lines, or its price cannot be compared.
 function documentLineTotal(
   item: TriageOrderItem,
   review: ItemReview | undefined,
@@ -235,7 +232,10 @@ function documentLineTotal(
   const product = productOf(item, review);
   const line = isPending(item, review) ? null : lineOf(item, review);
   const price = item.precoNoDocumentoCentavos;
+  // A sum of document lines has one price from the server, which may not be
+  // the price of every line.
   if (
+    item.trechos.length > 1 ||
     product === null ||
     line === null ||
     price === null ||
