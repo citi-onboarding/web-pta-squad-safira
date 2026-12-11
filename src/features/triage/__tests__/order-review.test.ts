@@ -514,10 +514,68 @@ describe("documentTotal", () => {
     ).toEqual({ totalCentavos: 13_700, leftOut: 0 });
   });
 
+  // Backend #80 sends each document line of a summed item.
+  const linedSum = {
+    ...merged!,
+    linhas: [
+      {
+        trecho: "3 UN Disjuntor 20A",
+        quantidade: 3,
+        unidadeNoDocumento: "UN",
+        precoNoDocumentoCentavos: 2_500,
+      },
+      {
+        trecho: "2 UN Disjuntor 20 A",
+        quantidade: 2,
+        unidadeNoDocumento: "UN",
+        precoNoDocumentoCentavos: 2_300,
+      },
+    ],
+  };
+
+  it("counts a confirmed sum at each line's document price", () => {
+    expect(
+      documentTotal([socket, linedSum], {
+        [itemKey(linedSum)]: { kind: "sum" },
+      }),
+    ).toEqual({ totalCentavos: 13_700 + 12_100, leftOut: 0 });
+  });
+
+  it.each([
+    ["adjusted", { kind: "quantity", quantidade: "4" } as const, linedSum],
+    [
+      "confirmed, with a line without a price",
+      { kind: "sum" } as const,
+      {
+        ...linedSum,
+        linhas: [
+          linedSum.linhas[0]!,
+          { ...linedSum.linhas[1]!, precoNoDocumentoCentavos: null },
+        ],
+      },
+    ],
+    [
+      "confirmed, with a line in another unit",
+      { kind: "sum" } as const,
+      {
+        ...linedSum,
+        linhas: [
+          linedSum.linhas[0]!,
+          { ...linedSum.linhas[1]!, unidadeNoDocumento: "CX" },
+        ],
+      },
+    ],
+  ])("leaves out and counts a %s sum with its lines", (_, review, item) => {
+    expect(documentTotal([socket, item], { [itemKey(item)]: review })).toEqual({
+      totalCentavos: 13_700,
+      leftOut: 1,
+    });
+  });
+
   it.each([
     ["confirmed", { kind: "sum" } as const],
     ["adjusted", { kind: "quantity", quantidade: "4" } as const],
-  ])("leaves out and counts a %s sum of document lines", (_, review) => {
+  ])("leaves out and counts a %s sum without its lines", (_, review) => {
     expect(
       documentTotal([socket, pricedSum], { [itemKey(pricedSum)]: review }),
     ).toEqual({ totalCentavos: 13_700, leftOut: 1 });

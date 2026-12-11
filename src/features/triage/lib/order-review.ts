@@ -291,6 +291,27 @@ export function priceDifference(
 
 // The item's checked quantity at the document price; null while the item is
 // pending, merges document lines, or its price cannot be compared.
+function sumOfLines(
+  lines: NonNullable<TriageOrderItem["linhas"]>,
+  unit: string,
+): number | null {
+  let total = 0;
+  for (const {
+    precoNoDocumentoCentavos,
+    quantidade,
+    unidadeNoDocumento,
+  } of lines) {
+    if (
+      precoNoDocumentoCentavos === null ||
+      !sameUnit(unidadeNoDocumento, unit)
+    ) {
+      return null;
+    }
+    total += precoNoDocumentoCentavos * quantidade;
+  }
+  return Math.round(total);
+}
+
 function documentLineTotal(
   item: TriageOrderItem,
   review: ItemReview | undefined,
@@ -298,10 +319,14 @@ function documentLineTotal(
   const product = productOf(item, review);
   const line = isPending(item, review) ? null : lineOf(item, review);
   const price = item.precoNoDocumentoCentavos;
-  // A sum of document lines has one price from the server, which may not be
-  // the price of every line.
+  // A confirmed sum counts each document line at its own printed price, when
+  // the server sends the lines in the product's unit (backend #80).
+  if (item.trechos.length > 1) {
+    return review?.kind === "sum" && product !== null && item.linhas
+      ? sumOfLines(item.linhas, product.unidade)
+      : null;
+  }
   if (
-    item.trechos.length > 1 ||
     product === null ||
     line === null ||
     price === null ||

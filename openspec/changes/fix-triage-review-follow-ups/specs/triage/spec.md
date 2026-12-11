@@ -33,3 +33,17 @@ The order review SHALL show "O total de {total} supera o limite disponível de {
 
 - **WHEN** a kept item has a product the server marks inactive
 - **THEN** the confirmation is disabled with that reason
+
+### Requirement: Document total includes a confirmed sum
+
+When the person confirms the sum of an item that joins document lines, and the server sends each line (`linhas`) with a printed unit price in the product's unit, the total at the document's prices SHALL include that item as the sum of each line's printed price times its quantity. An adjusted sum, a line without a printed price, a line in another unit, or a server that does not send the lines SHALL leave the item out of that total, counted as left out, as before.
+
+#### Scenario: Confirmed sum with each line's price
+
+- **WHEN** an item joins "3 UN" at R$ 25,00 and "2 UN" at R$ 23,00, and the person confirms the sum
+- **THEN** the document total includes R$ 121,00 for that item and leaves nothing out
+
+#### Scenario: Adjusted sum
+
+- **WHEN** the person adjusts the quantity of that item instead of confirming the sum
+- **THEN** the item is left out of the document total and counted as left out
