@@ -89,6 +89,7 @@ const contractBase = {
   renovacaoAutomatica: true,
   temAditivo: false,
   avisoTratadoEm: null,
+  avisoTratadoPorNome: null,
 };
 
 const contracts = {

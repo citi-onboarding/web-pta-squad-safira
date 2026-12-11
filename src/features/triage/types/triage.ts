@@ -123,7 +123,9 @@ const commonShape = {
   alertas: z.array(clientAlertSchema),
   passos: z.array(stepSchema),
   pedido: triageOrderSchema.nullable(),
-  contrato: z.null(),
+  // The contract proposal of a CONTRATO triage (IA-04, backend #75). The
+  // review screen of S3T16 reads it; until then the result only accepts it.
+  contrato: z.looseObject({}).nullable(),
 };
 
 // The three shapes of TriageResult, by `situacao`.

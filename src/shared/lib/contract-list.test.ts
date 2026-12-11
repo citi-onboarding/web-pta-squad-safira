@@ -27,6 +27,7 @@ const ITEM = {
   situacao: "AVISAR",
   diasAteDataLimite: 20,
   avisoTratadoEm: null,
+  avisoTratadoPorNome: null,
 };
 
 const SUMMARY = { emDia: 0, avisar: 1, prazoDeAvisoVencido: 0, vencido: 0 };
@@ -34,6 +35,25 @@ const SUMMARY = { emDia: 0, avisar: 1, prazoDeAvisoVencido: 0, vencido: 0 };
 describe("contract list", () => {
   it("reads a notice already handled", async () => {
     const handled = { ...ITEM, avisoTratadoEm: "2026-12-09T13:00:00.000Z" };
+    server.use(
+      http.get(`${API_URL}/contratos`, () =>
+        HttpResponse.json({ contratos: [handled], resumo: SUMMARY }),
+      ),
+    );
+
+    await expect(listContracts(api())).resolves.toEqual({
+      contratos: [handled],
+      resumo: SUMMARY,
+    });
+  });
+
+  // E03 (backend #76): the server names who handled the notice.
+  it("reads who handled a notice", async () => {
+    const handled = {
+      ...ITEM,
+      avisoTratadoEm: "2026-12-09T13:00:00.000Z",
+      avisoTratadoPorNome: "Fernanda Cavalcanti",
+    };
     server.use(
       http.get(`${API_URL}/contratos`, () =>
         HttpResponse.json({ contratos: [handled], resumo: SUMMARY }),

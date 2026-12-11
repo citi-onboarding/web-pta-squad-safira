@@ -23,6 +23,7 @@ import {
   triageQueryOptions,
 } from "../queries/triage-query";
 import {
+  CONTRACT_PROPOSAL,
   JACANA,
   ORDER_ID,
   TRIAGE_ID,
@@ -116,6 +117,11 @@ describe("getTriage", () => {
     ["an order identified by CNPJ", orderResult()],
     ["an order by name", orderByNameResult()],
     ["a contract", contractResult()],
+    // IA-04 (backend #75): the server sends the contract proposal.
+    [
+      "a contract with its proposal",
+      contractResult({ contrato: CONTRACT_PROPOSAL } as never),
+    ],
     ["another document", otherResult()],
     ["an unread document", unreadResult()],
     [

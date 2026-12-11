@@ -126,6 +126,7 @@ export function contract(
     situacao: "PRAZO_DE_AVISO_VENCIDO",
     diasAteDataLimite: -6,
     avisoTratadoEm: null,
+    avisoTratadoPorNome: null,
     ...overrides,
   };
 }
