@@ -12,11 +12,13 @@ import {
 } from "@/shared/components/ui/card";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
+import { PortfolioLabel } from "@/shared/components/ui/portfolio-label";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { apiTimestamp } from "@/shared/lib/datetime";
 import { FIGURE } from "@/shared/lib/figure";
 import { CHURN_RISK_PATH } from "@/shared/lib/app-paths";
 import { formatDateTime } from "@/shared/lib/format-date-time";
+import type { ActiveSubstitution } from "@/shared/lib/portfolio-coverage";
 
 import { useContactRecording } from "../lib/use-contact-recording";
 import { churnRiskListQueryOptions } from "../queries/churn-risk-query";
@@ -29,8 +31,6 @@ import {
   SELLER_RISKS_LOAD_FAILED,
   calculatedAt,
 } from "../types/churn-risk-messages";
-import { PortfolioLabel } from "@/shared/components/ui/portfolio-label";
-import type { ActiveSubstitution } from "@/shared/lib/portfolio-coverage";
 import { ContactRecording } from "./contact-recording";
 import { ContactState } from "./contact-state";
 

@@ -9,8 +9,10 @@ import { EmptyState } from "@/shared/components/ui/empty-state";
 import { ErrorState } from "@/shared/components/ui/error-state";
 import { ExpiredContractBanner } from "@/shared/components/ui/expired-contract-banner";
 import { LoadingState } from "@/shared/components/ui/loading-state";
+import { PortfolioLabel } from "@/shared/components/ui/portfolio-label";
 import { StatusChip } from "@/shared/components/ui/status-chip";
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import type { ActiveSubstitution } from "@/shared/lib/portfolio-coverage";
 
 import { POLL_INTERVAL_MS, orderQueryOptions } from "../queries/orders-query";
 import {
@@ -29,8 +31,6 @@ import {
   erpNumberLine,
   orderPageTitle,
 } from "../types/order-messages";
-import { PortfolioLabel } from "@/shared/components/ui/portfolio-label";
-import type { ActiveSubstitution } from "@/shared/lib/portfolio-coverage";
 import type { Order, OrderStatus } from "../types/orders";
 import { contractWarningDate } from "../types/submission";
 import { OrderLinesSummary } from "./order-lines-summary";
