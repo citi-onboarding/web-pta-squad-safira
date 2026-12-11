@@ -177,6 +177,35 @@ export function orderByNameResult(
   });
 }
 
+// The contract proposal of a CONTRATO triage, as backend #75 sends it.
+export const CONTRACT_PROPOSAL = {
+  numero: "CT-2026-014",
+  cliente: {
+    id: "20000000-0000-4000-8000-000000000002",
+    codigoErp: "C9002",
+    razaoSocial: "Construtora Escarpa S.A.",
+  },
+  inicio: "2026-01-15",
+  fim: "2027-01-14",
+  fimCalculadoPelaVigencia: true,
+  avisoPrevioDias: 30,
+  renovacaoAutomatica: true,
+  prazoPagamentoDias: 30,
+  prazoPagamentoNoDocumento: "30 dias",
+  volumeMinimoCentavos: null,
+  temAditivo: false,
+  antecedenciaAvisoDias: 30,
+  dataLimiteAviso: "2026-12-15",
+  trechos: {
+    fim: "vigência de 12 meses a partir da assinatura",
+    avisoPrevio: null,
+    renovacao: null,
+    prazoPagamento: "30 dias",
+    volumeMinimo: null,
+  },
+  alertas: [],
+};
+
 export function contractResult(overrides: ResultOverrides = {}): TriageResult {
   return orderResult({
     tipo: "CONTRATO",

@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 // The substitution routes (S3T18), copied from openapi.json of
-// backend-pta-squad-safira develop, commit 4c309d0 (PRs #71 and #72; the file
-// last changed in 373b53d). Keep in sync with it.
+// backend-pta-squad-safira develop (PRs #71, #72, and #74, which added
+// SEM_EFEITO and motivoSemEfeito). Keep in sync with it.
 
 export const substitutionSalespersonSchema = z.object({
   id: z.uuid(),
@@ -22,7 +22,17 @@ export const substitutionSchema = z.object({
   substituto: substitutionPersonSchema,
   inicio: z.iso.date(),
   fim: z.iso.date(),
-  situacao: z.enum(["EM_VIGOR", "AGENDADA"]),
+  situacao: z.enum(["EM_VIGOR", "AGENDADA", "SEM_EFEITO"]),
+  // Null unless situacao is SEM_EFEITO. VENDEDOR is the covered salesperson.
+  motivoSemEfeito: z
+    .enum([
+      "VENDEDOR_INATIVO",
+      "VENDEDOR_NAO_E_VENDEDOR",
+      "VENDEDOR_SEM_CODIGO",
+      "SUBSTITUTO_INATIVO",
+      "SUBSTITUTO_NAO_E_VENDEDOR",
+    ])
+    .nullable(),
   criadoEm: z.iso.datetime({ offset: true }),
 });
 
@@ -46,6 +56,7 @@ export const substitutionProblemSchema = z.object({
 });
 
 export type Substitution = z.infer<typeof substitutionSchema>;
+export type NoEffectReason = NonNullable<Substitution["motivoSemEfeito"]>;
 export type SubstitutionSalesperson = z.infer<
   typeof substitutionSalespersonSchema
 >;

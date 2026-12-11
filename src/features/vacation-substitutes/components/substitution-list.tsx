@@ -68,16 +68,27 @@ export function SubstitutionList({
       key: "situacao",
       header: "Situação",
       cell: (item) => (
-        <span
-          className={cn(
-            "inline-flex h-6 items-center rounded-tile border px-2 text-caption font-semibold whitespace-nowrap",
-            item.situacao === "EM_VIGOR"
-              ? "border-foreground bg-foreground text-background"
-              : "border-foreground text-foreground",
+        <div className="flex flex-col items-start gap-1">
+          <span
+            className={cn(
+              "inline-flex h-6 items-center rounded-tile border px-2 text-caption font-semibold whitespace-nowrap",
+              item.situacao === "EM_VIGOR"
+                ? "border-foreground bg-foreground text-background"
+                : "border-foreground text-foreground",
+            )}
+          >
+            {text.SITUATION_LABELS[item.situacao]}
+          </span>
+          {item.motivoSemEfeito === null ? null : (
+            <span className="text-caption text-muted">
+              {text.noEffectReason(
+                item.motivoSemEfeito,
+                item.vendedor.nome,
+                item.substituto.nome,
+              )}
+            </span>
           )}
-        >
-          {text.SITUATION_LABELS[item.situacao]}
-        </span>
+        </div>
       ),
     },
     {

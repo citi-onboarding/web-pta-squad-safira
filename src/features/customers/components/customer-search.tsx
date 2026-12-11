@@ -28,14 +28,25 @@ export function CustomerSearch({
     pending: false,
   });
 
-  // The address term changed. When it is not what the field holds, it came
-  // from outside the field: follow it. A change of page keeps the term, so a
-  // term typed just before it is still searched.
+  // The terms searched that the address has not shown yet, oldest first. The
+  // address can catch up after the person has typed more letters.
+  const [sent, setSent] = useState<readonly string[]>([]);
+
+  // The address term changed. When the field did not send it, it came from
+  // outside the field: follow it. A change of page keeps the term, so a term
+  // typed just before it is still searched.
   const [addressTerm, setAddressTerm] = useState(initialValue);
   if (initialValue !== addressTerm) {
     setAddressTerm(initialValue);
-    if (initialValue !== field.value) {
-      setField({ value: initialValue, pending: false });
+    const echo = sent.indexOf(initialValue);
+    if (echo >= 0) {
+      // Older terms were skipped by the address and will not come anymore.
+      setSent(sent.slice(echo + 1));
+    } else {
+      setSent([]);
+      if (initialValue !== field.value) {
+        setField({ value: initialValue, pending: false });
+      }
     }
   }
 
@@ -46,6 +57,12 @@ export function CustomerSearch({
 
     const timer = setTimeout(() => {
       onSearch(field.value);
+      // A term the address already holds changes nothing there.
+      setSent((terms) =>
+        field.value === (terms.at(-1) ?? addressTerm)
+          ? terms
+          : [...terms, field.value],
+      );
       setField((current) =>
         current.value === field.value
           ? { ...current, pending: false }
@@ -56,7 +73,7 @@ export function CustomerSearch({
     return () => {
       clearTimeout(timer);
     };
-  }, [field, delayMs, onSearch]);
+  }, [field, addressTerm, delayMs, onSearch]);
 
   return (
     <TextField

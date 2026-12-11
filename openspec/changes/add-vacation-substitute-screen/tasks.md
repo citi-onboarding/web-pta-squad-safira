@@ -22,3 +22,10 @@
 
 - [x] 5.1 Write `docs/changes/add-vacation-substitute-screen.md`.
 - [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, and `openspec validate --all --strict`.
+
+## 6. Substitutions without effect (PM, 11/12)
+
+- [x] 6.1 Specify "Sem efeito" with its reason, from backend #74.
+- [x] 6.2 Red: schema, route, and Playwright tests of `SEM_EFEITO` and `motivoSemEfeito`; run them and see them fail.
+- [x] 6.3 Green: accept the value and the field, and show the label and the reason.
+- [x] 6.4 Run the gates.
