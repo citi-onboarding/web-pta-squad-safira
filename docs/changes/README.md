@@ -44,6 +44,7 @@ to date as the change evolves.
 | add-customer-list-and-profile | Client list and client profile (FRONT-03)                                      | shipped     | —            |
 | add-design-system             | Design system, DESIGN.md and sign-in screen redone (FRONT-02)                  | shipped     | ADR-001      |
 | add-sign-in-and-role-menu     | Sign-in screen, role menu, and protected routes (FRONT-01)                     | shipped     | —            |
+| add-vacation-substitute       | Vacation substitute screen, notice, and label (S3T18)                          | in-progress | —            |
 
 <!--
 Add one row per change doc.

@@ -1,0 +1,61 @@
+---
+change_id: add-vacation-substitute
+date: 2026-12-10
+status: in-progress
+owners: [Gabriel Freitas de Albuquerque]
+tags: [portfolio, substitutions]
+related_adrs: []
+openspec_change: openspec/changes/add-vacation-substitute/
+---
+
+# Vacation substitute (S3T18)
+
+## Objective
+
+Let the sales manager name a substitute for a salesperson on vacation, and show the substitute which clients and orders are covered.
+
+## Change made
+
+- New screen `/substituicoes` for the sales manager (`src/features/vacation-substitutes`).
+- `substituicoesEmVigor` is part of the session; after a salesperson signs in the portal reads `GET /auth/me`, because the sign-in answer does not have it.
+- Notice on the client list and `PortfolioLabel` on clients and orders, matched by salesperson code (`src/shared/lib/portfolio-coverage.ts`).
+
+## Resulting behavior
+
+- The manager lists, creates, and ends substitutions; ending asks for confirmation on the screen.
+- Each refusal of the API is explained next to a field, by its `codigo`.
+- The substitute reads "Você está cobrindo a carteira de {nome} até {dd/mm/aaaa}." and sees "Carteira de {nome}" on the client list and profile, the clients at risk, and the order list, page, and assembly screen.
+
+## Impact
+
+- Needs the API of backend PRs #71 and #72. A `GET /auth/me` without `substituicoesEmVigor` reads as covering nobody.
+- The manager's menu has one more entry.
+
+## Validations executed
+
+See the pull request for the results of the gates.
+
+## Related artifacts
+
+- [Proposal](../../openspec/changes/add-vacation-substitute/proposal.md)
+- [Design](../../openspec/changes/add-vacation-substitute/design.md)
+- [Tasks](../../openspec/changes/add-vacation-substitute/tasks.md)
+- [Specification](../../openspec/changes/add-vacation-substitute/specs/vacation-substitutes/spec.md)
+- ADR: not applicable.
+
+## Usage
+
+The manager opens "Substituições", chooses "Indicar substituto", and fills the two salespeople and the period.
+
+## Implementation notes
+
+Provisional choices to confirm with Safira:
+
+1. While covering, the client list says "Mostrando a sua carteira e as que você está cobrindo" instead of "só a sua carteira". This text is not in the card.
+2. The clients at risk page and block still say "da sua carteira", also for covered clients.
+3. For a salesperson, the initial page and the client list are the same page, so the notice appears once there.
+4. The label also appears on orders and clients at risk; the card names only clients.
+5. The triage client picker does not mark covered clients.
+6. `VENDEDOR_INVALIDO` marks both salesperson fields, because the API does not say which is invalid.
+7. The new texts of the screen (subtitle, field errors, confirmation, and result messages) are not in the card.
+8. The creation form is a dialog; the end confirmation is inline under the row.
