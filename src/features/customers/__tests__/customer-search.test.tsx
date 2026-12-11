@@ -17,8 +17,15 @@ afterEach(() => {
 function setup(initialValue = "") {
   const onSearch = vi.fn();
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-  render(<CustomerSearch initialValue={initialValue} onSearch={onSearch} />);
+  const { rerender } = render(
+    <CustomerSearch initialValue={initialValue} onSearch={onSearch} />,
+  );
+  // The page address changes: the field receives the term it now holds.
+  const changeAddress = (term: string) => {
+    rerender(<CustomerSearch initialValue={term} onSearch={onSearch} />);
+  };
   return {
+    changeAddress,
     onSearch,
     user,
     field: screen.getByRole("searchbox", { name: LABEL }),
@@ -82,5 +89,43 @@ describe("CustomerSearch", () => {
     });
 
     expect(onSearch).toHaveBeenLastCalledWith("");
+  });
+
+  // The router applies the address in a transition, which can be drawn after
+  // the person has already typed more letters.
+  it("keeps the letters typed before its own search reaches the address", async () => {
+    const { onSearch, user, field, changeAddress } = setup();
+
+    await user.type(field, "cons");
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    await user.type(field, "tru");
+    changeAddress("cons");
+
+    expect(field).toHaveValue("constru");
+
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+
+    expect(onSearch).toHaveBeenLastCalledWith("constru");
+  });
+
+  it("follows the address back to a term it had already searched", async () => {
+    const { user, field, changeAddress } = setup();
+
+    await user.type(field, "cons");
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    changeAddress("cons");
+    changeAddress("");
+
+    expect(field).toHaveValue("");
+
+    changeAddress("cons");
+
+    expect(field).toHaveValue("cons");
   });
 });
