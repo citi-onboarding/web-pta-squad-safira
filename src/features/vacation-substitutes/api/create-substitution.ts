@@ -1,10 +1,12 @@
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
-export function createSubstitution(
-  client: ApiClient,
-  ..._rest: unknown[]
-): Promise<never> {
-  void client;
-  void _rest;
-  return Promise.reject(new Error("Not implemented."));
+import { substitutionSchema } from "../types/substitutions";
+import type { NewSubstitution } from "../types/substitutions";
+
+export function createSubstitution(client: ApiClient, body: NewSubstitution) {
+  return client.request("substituicoes", {
+    method: "POST",
+    body,
+    schema: substitutionSchema,
+  });
 }

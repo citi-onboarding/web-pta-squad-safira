@@ -33,7 +33,8 @@ import { pageToMoveTo } from "@/shared/lib/past-last-page";
 // The server applies the role's portfolio scope, filters, sorting and paging.
 export function MyOrdersPage() {
   const client = useAuthApiClient();
-  const role = useSession().data?.papel;
+  const session = useSession().data;
+  const role = session?.papel;
   const showSeller = role === "GERENTE" || role === "FINANCEIRO";
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -153,6 +154,7 @@ export function MyOrdersPage() {
           page={orders.data}
           filtered={filtered}
           showSeller={showSeller}
+          coverages={session?.substituicoesEmVigor}
           listAddress={listAddress}
           hrefForPage={(pagina) => orderListAddress({ ...filters, pagina })}
         />

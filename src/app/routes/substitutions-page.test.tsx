@@ -176,7 +176,9 @@ describe("substitutions screen", () => {
       serve();
       renderAt(role);
 
-      expect(await screen.findByText(/acesso negado/i)).toBeInTheDocument();
+      expect(
+        await screen.findByText("Você não tem acesso a esta página"),
+      ).toBeInTheDocument();
       expect(
         screen.queryByRole("link", { name: "Substituições" }),
       ).not.toBeInTheDocument();

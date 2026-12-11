@@ -37,7 +37,8 @@ function fromOf(state: unknown): string | undefined {
 export function OrderPage() {
   const { id = "" } = useParams();
   const client = useAuthApiClient();
-  const readOnly = useSession().data?.papel === "FINANCEIRO";
+  const session = useSession().data;
+  const readOnly = session?.papel === "FINANCEIRO";
   const location = useLocation();
   const navigate = useNavigate();
   // Kept for this visit only: the address drops it at once, so a reload or
@@ -83,6 +84,7 @@ export function OrderPage() {
       notice={notice.id === id ? notice.text : undefined}
       backTo={from}
       readOnly={readOnly}
+      coverages={session?.substituicoesEmVigor}
     />
   );
 }

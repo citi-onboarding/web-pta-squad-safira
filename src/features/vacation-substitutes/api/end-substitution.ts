@@ -1,10 +1,11 @@
+import { z } from "zod";
+
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
-export function endSubstitution(
-  client: ApiClient,
-  ..._rest: unknown[]
-): Promise<never> {
-  void client;
-  void _rest;
-  return Promise.reject(new Error("Not implemented."));
+// 204: no body.
+export function endSubstitution(client: ApiClient, id: string) {
+  return client.request(`substituicoes/${encodeURIComponent(id)}/encerrar`, {
+    method: "POST",
+    schema: z.undefined(),
+  });
 }

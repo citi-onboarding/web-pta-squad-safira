@@ -66,6 +66,7 @@ const risk = (cliente: typeof exemplo, riscoId: string) => ({
     id: cliente.id,
     codigoErp: cliente.codigoErp,
     razaoSocial: cliente.razaoSocial,
+    segmento: "Construtora",
   },
   codigoVendedor: cliente.codigoVendedor,
   vendedorNome: null,
@@ -73,7 +74,10 @@ const risk = (cliente: typeof exemplo, riscoId: string) => ({
   motivoPrincipal: "Sem compras há 90 dias",
   calculadoEm: "2026-12-07T09:00:00.000Z",
   ultimaCompraEm: null,
+  faturamento12MesesCentavos: 100_000,
   contato: null,
+  prazoContato: null,
+  contatoAtrasado: false,
 });
 
 function serve(coverages: unknown[]) {

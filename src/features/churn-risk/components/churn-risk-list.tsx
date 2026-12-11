@@ -8,6 +8,8 @@ import { formatDate } from "@/shared/lib/format-date";
 import { formatMoney } from "@/shared/lib/format-money";
 import { originState } from "@/shared/lib/navigation-origin";
 
+import { PortfolioLabel } from "@/shared/components/ui/portfolio-label";
+import type { ActiveSubstitution } from "@/shared/lib/portfolio-coverage";
 import { CHURN_RISK_CAPTION, NO_PURCHASE } from "../types/churn-risk-messages";
 import type { ChurnRiskListItem } from "../types/churn-risk";
 import { ContactState } from "./contact-state";
@@ -18,12 +20,15 @@ type ChurnRiskListProps = {
   showSeller: boolean;
   // "Registrar contato", for the sales manager and the salesperson.
   onRecordContact?: (item: ChurnRiskListItem) => void;
+  // The portfolios the salesperson covers today (S3T18).
+  coverages?: readonly ActiveSubstitution[];
 };
 
 export function ChurnRiskList({
   items,
   showSeller,
   onRecordContact,
+  coverages = [],
 }: ChurnRiskListProps) {
   // The profile goes back to this list, filters included, and keeps
   // "Clientes em risco" marked in the menu.
@@ -45,6 +50,11 @@ export function ChurnRiskList({
           <span className={`text-caption text-muted ${FIGURE}`}>
             {item.cliente.codigoErp}
           </span>
+          <PortfolioLabel
+            coverages={coverages}
+            codigoVendedor={item.codigoVendedor}
+            className="mt-1 self-start"
+          />
         </span>
       ),
     },

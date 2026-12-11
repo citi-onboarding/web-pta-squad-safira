@@ -27,6 +27,7 @@ export const menuByRole: Record<Role, readonly MenuEntry[]> = {
     { path: "/contratos", label: "Contratos e avisos" },
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Pedidos" },
+    { path: "/substituicoes", label: "Substituições" },
   ],
   // "Fila do financeiro" (/fila) returns with US-008 (docs/extra.md, E07);
   // until then no menu lists it, and the router sends /fila to the initial

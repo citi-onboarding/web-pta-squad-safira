@@ -225,6 +225,7 @@ describe("menu by role", () => {
         "Contratos e avisos",
         "Clientes",
         "Pedidos",
+        "Substituições",
       ],
     ],
     [

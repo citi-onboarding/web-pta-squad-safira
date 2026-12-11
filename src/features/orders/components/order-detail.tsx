@@ -28,6 +28,8 @@ import {
   erpNumberLine,
   orderPageTitle,
 } from "../types/order-messages";
+import { PortfolioLabel } from "@/shared/components/ui/portfolio-label";
+import type { ActiveSubstitution } from "@/shared/lib/portfolio-coverage";
 import type { Order, OrderStatus } from "../types/orders";
 import { OrderLinesSummary } from "./order-lines-summary";
 import { StatusHistory } from "./status-history";
@@ -45,6 +47,8 @@ type OrderDetailProps = {
   // the order is not found.
   backTo?: string;
   readOnly?: boolean;
+  // The portfolios the salesperson covers today (S3T18).
+  coverages?: readonly ActiveSubstitution[];
 };
 
 // The banners by status that lead back to the editor. ERRO_DE_ENVIO and
@@ -65,6 +69,7 @@ export function OrderDetail({
   pollIntervalMs = POLL_INTERVAL_MS,
   backTo,
   readOnly = false,
+  coverages = [],
 }: OrderDetailProps) {
   const order = useQuery(orderQueryOptions(client, orderId, pollIntervalMs));
   const [shownNotice, setShownNotice] = useState(notice);
@@ -109,6 +114,7 @@ export function OrderDetail({
       pollIntervalMs={pollIntervalMs}
       backTo={backTo ?? `/clientes/${order.data.cliente.id}`}
       readOnly={readOnly}
+      coverages={coverages}
     />
   );
 }
@@ -121,6 +127,7 @@ type OrderDetailContentProps = {
   pollIntervalMs: number;
   backTo: string;
   readOnly: boolean;
+  coverages: readonly ActiveSubstitution[];
 };
 
 function OrderDetailContent({
@@ -131,6 +138,7 @@ function OrderDetailContent({
   pollIntervalMs,
   backTo,
   readOnly,
+  coverages,
 }: OrderDetailContentProps) {
   const submission = useOrderSubmission({ client, order, onSent });
 
@@ -163,6 +171,11 @@ function OrderDetailContent({
           </Link>
           {` · ${order.vendedor.nome ?? order.vendedor.codigoVendedor} · ${BUILT_IN_PORTAL}`}
         </p>
+        <PortfolioLabel
+          coverages={coverages}
+          codigoVendedor={order.vendedor.codigoVendedor}
+          className="self-start"
+        />
       </header>
 
       {notice === undefined ? null : <Banner tone="info">{notice}</Banner>}

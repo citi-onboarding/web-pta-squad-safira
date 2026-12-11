@@ -247,18 +247,18 @@ for (const viewport of VIEWPORTS) {
         await page.goto("/clientes");
         await expect(page.getByText(NOTICE)).toBeVisible();
         await expect(
-          page.getByText(LABEL).filter({ visible: true }),
+          page.getByText(LABEL, { exact: true }).filter({ visible: true }),
         ).toBeVisible();
         await expectAccessiblePage(page);
 
         await page.goto("/pedidos");
         await expect(
-          page.getByText(LABEL).filter({ visible: true }),
+          page.getByText(LABEL, { exact: true }).filter({ visible: true }),
         ).toBeVisible();
         await expectAccessiblePage(page);
 
         await page.goto(`/pedidos/${ORDER_ID}`);
-        await expect(page.getByText(LABEL)).toBeVisible();
+        await expect(page.getByText(LABEL, { exact: true })).toBeVisible();
         await expectAccessiblePage(page);
       });
     });
