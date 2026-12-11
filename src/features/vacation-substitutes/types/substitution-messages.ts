@@ -10,6 +10,14 @@ export const NO_SUBSTITUTION = "Nenhuma substituição em vigor ou agendada.";
 export const SITUATION_LABELS = {
   EM_VIGOR: "Em vigor",
   AGENDADA: "Agendada",
+  SEM_EFEITO: "Sem efeito",
+} as const;
+export const NO_EFFECT_REASONS = {
+  VENDEDOR_INATIVO: "Vendedor inativo",
+  VENDEDOR_SEM_CODIGO: "Vendedor sem código",
+  VENDEDOR_NAO_E_VENDEDOR: "Vendedor não é mais vendedor",
+  SUBSTITUTO_INATIVO: "Substituto inativo",
+  SUBSTITUTO_NAO_E_VENDEDOR: "Substituto não é mais vendedor",
 } as const;
 
 export const SALESPERSON_FIELD = "Vendedor";

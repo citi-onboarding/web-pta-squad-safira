@@ -18,6 +18,12 @@ function takeFocus(element: HTMLElement | null) {
   element?.focus();
 }
 
+const SITUATION_STYLES: Record<Substitution["situacao"], string> = {
+  EM_VIGOR: "border-foreground bg-foreground text-background",
+  AGENDADA: "border-foreground text-foreground",
+  SEM_EFEITO: "border-danger text-danger",
+};
+
 type SubstitutionListProps = {
   // One page of the substitutions, split in the browser.
   page: Paged<Substitution>;
@@ -68,15 +74,18 @@ export function SubstitutionList({
       key: "situacao",
       header: "Situação",
       cell: (item) => (
-        <span
-          className={cn(
-            "inline-flex h-6 items-center rounded-tile border px-2 text-caption font-semibold whitespace-nowrap",
-            item.situacao === "EM_VIGOR"
-              ? "border-foreground bg-foreground text-background"
-              : "border-foreground text-foreground",
+        <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span
+            className={cn(
+              "inline-flex h-6 items-center rounded-tile border px-2 text-caption font-semibold whitespace-nowrap",
+              SITUATION_STYLES[item.situacao],
+            )}
+          >
+            {text.SITUATION_LABELS[item.situacao]}
+          </span>
+          {item.motivoSemEfeito === null ? null : (
+            <span>{text.NO_EFFECT_REASONS[item.motivoSemEfeito]}</span>
           )}
-        >
-          {text.SITUATION_LABELS[item.situacao]}
         </span>
       ),
     },

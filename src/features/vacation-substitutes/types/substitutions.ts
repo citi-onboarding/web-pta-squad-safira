@@ -2,7 +2,8 @@ import { z } from "zod";
 
 // The substitution routes (S3T18), copied from openapi.json of
 // backend-pta-squad-safira develop, commit 4c309d0 (PRs #71 and #72; the file
-// last changed in 373b53d). Keep in sync with it.
+// last changed in 373b53d). The list item follows feat/substitutionNoEffect
+// (PR #74; openapi.json last changed in 6488bda). Keep in sync with it.
 
 export const substitutionSalespersonSchema = z.object({
   id: z.uuid(),
@@ -22,7 +23,17 @@ export const substitutionSchema = z.object({
   substituto: substitutionPersonSchema,
   inicio: z.iso.date(),
   fim: z.iso.date(),
-  situacao: z.enum(["EM_VIGOR", "AGENDADA"]),
+  situacao: z.enum(["EM_VIGOR", "AGENDADA", "SEM_EFEITO"]),
+  // Why it gives no coverage; null unless situacao is SEM_EFEITO.
+  motivoSemEfeito: z
+    .enum([
+      "VENDEDOR_INATIVO",
+      "VENDEDOR_SEM_CODIGO",
+      "VENDEDOR_NAO_E_VENDEDOR",
+      "SUBSTITUTO_INATIVO",
+      "SUBSTITUTO_NAO_E_VENDEDOR",
+    ])
+    .nullable(),
   criadoEm: z.iso.datetime({ offset: true }),
 });
 
