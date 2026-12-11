@@ -14,6 +14,7 @@ import {
   problem,
   salespeople,
   scheduled,
+  withoutEffect,
 } from "@/features/vacation-substitutes/__tests__/substitution-test-data";
 import type { Substitution } from "@/features/vacation-substitutes/types/substitutions";
 import { env } from "@/shared/lib/env/env";
@@ -160,6 +161,31 @@ describe("substitutions screen", () => {
     expect(rows[1]).toHaveTextContent("04/01/2027 a 15/01/2027");
     expect(rows[1]).toHaveTextContent("Agendada");
   });
+
+  it.each([
+    ["VENDEDOR_INATIVO", "O acesso de Patrícia foi desativado."],
+    ["VENDEDOR_NAO_E_VENDEDOR", "Patrícia deixou o papel de vendedor."],
+    ["VENDEDOR_SEM_CODIGO", "Patrícia está sem o código de vendedor do ERP."],
+    ["SUBSTITUTO_INATIVO", "O acesso de Juliana foi desativado."],
+    ["SUBSTITUTO_NAO_E_VENDEDOR", "Juliana deixou o papel de vendedor."],
+  ] as const)(
+    "shows a substitution without effect for %s and keeps Encerrar",
+    async (motivoSemEfeito, reason) => {
+      itens = [{ ...withoutEffect, motivoSemEfeito }];
+      serve();
+      renderAt();
+
+      const [row] = (await table()).getAllByRole("row").slice(1);
+
+      expect(row).toHaveTextContent("Sem efeito");
+      expect(row).toHaveTextContent(reason);
+      expect(
+        within(row!).getByRole("button", {
+          name: "Encerrar a substituição de Patrícia por Juliana",
+        }),
+      ).toBeEnabled();
+    },
+  );
 
   // Sprint 3 rule: every list pages, 25 per page in the browser.
   describe("paging", () => {
