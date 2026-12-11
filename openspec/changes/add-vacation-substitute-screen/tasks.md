@@ -29,3 +29,4 @@
 - [x] 6.2 Red: schema, route, and Playwright tests of `SEM_EFEITO` and `motivoSemEfeito`; run them and see them fail.
 - [x] 6.3 Green: accept the value and the field, and show the label and the reason.
 - [x] 6.4 Run the gates.
+- [x] 6.5 Follow-ups from #49: the e2e order of the substitute scenario gets `cliente.contratoVencidoEm` (the order page refused the answer, so "Carteira de {nome}" never showed); the API test rejects an unknown reason and a missing `motivoSemEfeito`; the e2e checks that "Encerrar" stays on a substitution without effect; the change summary is updated.
