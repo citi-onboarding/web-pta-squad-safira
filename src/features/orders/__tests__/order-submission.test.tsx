@@ -21,6 +21,8 @@ import {
   savedOrder,
   statusChange,
   submissionProblem,
+  CONTRACT_WARNING,
+  withExpiredContract,
 } from "./order-test-data";
 import { renderOrder } from "./render-order";
 
@@ -1141,4 +1143,90 @@ describe("send error and retry", () => {
       ).toBeNull();
     },
   );
+});
+
+describe("OrderEditor: CONTRATO_VENCIDO refusal", () => {
+  const expired = withExpiredContract({ itens: [line(cabo, 2)] });
+  const refusal = () =>
+    refuse(422, "CONTRATO_VENCIDO", { contratoVencidoEm: "2026-12-09" });
+
+  it("reads the order again and warns once", async () => {
+    const reads = serveOrders(draft, expired);
+    serveSubmit(refusal);
+    const { user } = renderEditor();
+
+    await pressSend(user);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Enviar ao ERP" }),
+      ).toBeDisabled();
+    });
+    expect(screen.getAllByText(CONTRACT_WARNING)).toHaveLength(1);
+    expect(reads.count).toBe(2);
+    expect(screen.queryByText(/crédito insuficiente/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("English detail for developers."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("warns with the refusal's date when the order cannot be read", async () => {
+    let reads = 0;
+    server.use(
+      http.get(`${API_URL}/pedidos/${ORDER_ID}`, () => {
+        reads += 1;
+        return reads === 1
+          ? HttpResponse.json(draft)
+          : new HttpResponse(null, { status: 500 });
+      }),
+    );
+    serveSubmit(refusal);
+    const { user } = renderEditor();
+
+    await pressSend(user);
+
+    expect(await screen.findByText(CONTRACT_WARNING)).toBeVisible();
+  });
+
+  it("warns once before the send error when the order stays locked", async () => {
+    const locked = withExpiredContract({
+      itens: [line(cabo, 2)],
+      status: "ERRO_DE_ENVIO",
+    });
+    const reads = serveOrders(locked);
+    serveSubmit(refusal);
+    const { user } = renderEditor();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Tentar de novo" }),
+    );
+
+    await waitFor(() => {
+      expect(reads.count).toBe(2);
+    });
+    expect(screen.getAllByText(CONTRACT_WARNING)).toHaveLength(1);
+    expect(screen.getByText(SEND_ERROR)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Tentar de novo" }),
+    ).toBeEnabled();
+  });
+
+  it("sends after the renewal is read", async () => {
+    serveOrders(expired, draft);
+    const bodies = serveSubmit(() => HttpResponse.json(sent));
+    const { user, queryClient } = renderEditor();
+    await screen.findByText(CONTRACT_WARNING);
+
+    await queryClient.refetchQueries();
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Enviar ao ERP" }),
+      ).toBeEnabled();
+    });
+    await pressSend(user);
+
+    await waitFor(() => {
+      expect(bodies).toEqual([confirmed]);
+    });
+  });
 });
