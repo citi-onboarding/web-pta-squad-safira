@@ -20,6 +20,7 @@ import { NotFoundPage } from "./routes/not-found-page";
 import { OrderPage } from "./routes/order-page";
 import { RouteErrorPage } from "./routes/route-error-page";
 import { SalesDashboardPage } from "./routes/sales-dashboard-page";
+import { SubstitutionsPage } from "./routes/substitutions-page";
 import { SyncPage } from "./routes/sync-page";
 import { TriagePage } from "./routes/triage-page";
 import { TriageResultPage } from "./routes/triage-result-page";
@@ -63,6 +64,10 @@ export const routes: RouteObject[] = [
                   { path: "/contratos", element: <ContractsPage /> },
                   { path: "/usuarios", element: <UsersPage /> },
                   { path: "/sync", element: <SyncPage /> },
+                  {
+                    path: "/substituicoes",
+                    element: <SubstitutionsPage />,
+                  },
                 ],
               },
             ],

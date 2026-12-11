@@ -32,6 +32,7 @@ describe("role access table", () => {
         { path: "/contratos", label: "Contratos e avisos" },
         { path: "/clientes", label: "Clientes" },
         { path: "/pedidos", label: "Pedidos" },
+        { path: "/substituicoes", label: "Substituições" },
       ],
     ],
     [

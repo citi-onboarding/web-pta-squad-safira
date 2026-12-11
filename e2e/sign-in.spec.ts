@@ -121,6 +121,7 @@ const roles = [
       "Contratos e avisos",
       "Clientes",
       "Pedidos",
+      "Substituições",
     ],
   },
   {

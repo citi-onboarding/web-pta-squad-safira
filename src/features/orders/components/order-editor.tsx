@@ -22,6 +22,8 @@ import { StatusChip } from "@/shared/components/ui/status-chip";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { parseAbsolute } from "@/shared/lib/datetime";
 import { formatTime } from "@/shared/lib/format-time";
+import type { ActiveSubstitution } from "@/shared/lib/portfolio-coverage";
+import { PortfolioLabel } from "@/shared/components/ui/portfolio-label";
 
 import { saveOrderItems } from "../api/save-order-items";
 import { POLL_INTERVAL_MS, orderQueryOptions } from "../queries/orders-query";
@@ -72,6 +74,8 @@ type OrderEditorProps = {
   saveDelayMs?: number;
   // Pause after the last keystroke before searching products.
   searchDelayMs?: number;
+  // The portfolios the salesperson covers today (S3T18).
+  coverages?: readonly ActiveSubstitution[];
 };
 
 function PageTitle({ children }: { children: string }) {
@@ -85,6 +89,7 @@ export function OrderEditor({
   pollIntervalMs = POLL_INTERVAL_MS,
   saveDelayMs = 500,
   searchDelayMs = 300,
+  coverages = [],
 }: OrderEditorProps) {
   const order = useQuery(orderQueryOptions(client, orderId, pollIntervalMs));
   const navigate = useNavigate();
@@ -173,6 +178,7 @@ export function OrderEditor({
       saveDelayMs={saveDelayMs}
       searchDelayMs={searchDelayMs}
       backLink={backLink}
+      coverages={coverages}
     />
   );
 }
@@ -185,6 +191,7 @@ type OrderAssemblyProps = Omit<OrderEditorProps, "orderId"> & {
   backLink: ReactNode;
   saveDelayMs: number;
   searchDelayMs: number;
+  coverages: readonly ActiveSubstitution[];
 };
 
 function OrderAssembly({
@@ -195,6 +202,7 @@ function OrderAssembly({
   saveDelayMs,
   searchDelayMs,
   backLink,
+  coverages,
 }: OrderAssemblyProps) {
   const submission = useOrderSubmission({ client, order, onSent });
   // While sending and after a send error the items stay as they were sent,
@@ -379,6 +387,10 @@ function OrderAssembly({
         <span data-testid="order-status">
           <StatusChip status={order.status} />
         </span>
+        <PortfolioLabel
+          coverages={coverages}
+          codigoVendedor={order.vendedor.codigoVendedor}
+        />
         <p className="text-caption text-muted">
           {savedAtMessage(
             order.numero,

@@ -93,6 +93,7 @@ export function CustomerPage() {
   return (
     <CustomerDetail
       customer={customer.data}
+      coverages={session.data?.substituicoesEmVigor}
       canStartOrders={canStartOrders}
       backTo={back.to}
       backLabel={back.label}
