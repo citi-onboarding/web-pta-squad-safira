@@ -6,7 +6,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuthApiClient } from "@/features/auth/components/auth-api-client-context";
 import { useSession } from "@/features/auth/queries/session-query";
 import { CHURN_RISK_PATH } from "@/shared/lib/app-paths";
-import { ContractNotices } from "@/features/dashboard/components/contract-notices";
+import { NoticesBox } from "@/features/dashboard/components/notices-box";
 import { OverduePanel } from "@/features/dashboard/components/overdue-panel";
 import {
   WeekNavigation,
@@ -99,7 +99,7 @@ export function SalesDashboardPage() {
         ) : null}
       </div>
 
-      {isManager ? <ContractNotices client={client} /> : null}
+      {isManager ? <NoticesBox client={client} /> : null}
 
       <Tabs.Root
         value={address.aba}

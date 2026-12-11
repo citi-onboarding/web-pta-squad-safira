@@ -22,7 +22,15 @@ import { SelectField } from "@/shared/components/ui/select-field";
 import { ThemeSwitch } from "@/shared/components/ui/theme-switch";
 import { cn } from "@/shared/lib/cn";
 import { fromOfState, isOriginAt } from "@/shared/lib/navigation-origin";
+import { noticesQueryOptions } from "@/shared/lib/notices";
 import { ROLE_LABELS } from "@/shared/lib/roles";
+
+// E03: the menu entry that shows the manager's pending notices.
+const NOTICES_ENTRY = "/contratos";
+
+function pendingNotices(count: number): string {
+  return count === 1 ? "1 aviso pendente" : `${String(count)} avisos pendentes`;
+}
 
 // The entry of the list the page was opened from (navigation-origin.ts).
 function entryOfOrigin(role: Role, state: unknown) {
@@ -37,7 +45,12 @@ export function AppShell() {
   const location = useLocation();
   const session = useSession();
   const signOut = useSignOut();
-  const syncStatus = useQuery(syncStatusQueryOptions(useAuthApiClient()));
+  const client = useAuthApiClient();
+  const syncStatus = useQuery(syncStatusQueryOptions(client));
+  // The same query as the dashboard's box, so both show the same count.
+  const notices = useQuery(
+    noticesQueryOptions(client, session.data?.papel === "GERENTE"),
+  );
 
   // "Sair" clears the session before the sign-in screen replaces this page.
   if (!session.data) {
@@ -45,6 +58,12 @@ export function AppShell() {
   }
 
   const menu = menuByRole[session.data.papel];
+  const noticeCount =
+    session.data.papel === "GERENTE" && notices.data
+      ? notices.data.contratos.length + notices.data.pedidos.length
+      : 0;
+  const countOf = (entry: { path: string }) =>
+    entry.path === NOTICES_ENTRY ? noticeCount : 0;
   // Same rule as NavLink: letter case, a trailing slash and the pages under
   // an entry still mark it. A page outside the menu marks none. A page opened
   // from another entry's list (a profile from "Clientes em risco") stays
@@ -127,7 +146,10 @@ export function AppShell() {
               ...(blankOption ? [{ value: "", label: blankOption }] : []),
               ...menu.map((entry) => ({
                 value: entry.path,
-                label: entry.label,
+                label:
+                  countOf(entry) > 0
+                    ? `${entry.label} (${String(countOf(entry))})`
+                    : entry.label,
               })),
             ]}
             value={onEntryPage ? currentEntry.path : ""}
@@ -153,6 +175,20 @@ export function AppShell() {
                   )}
                 >
                   {entry.label}
+                  {countOf(entry) > 0 ? (
+                    <>
+                      {" "}
+                      <span className="sr-only">
+                        {pendingNotices(countOf(entry))}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="ml-auto rounded-tile bg-primary px-2 text-caption font-semibold text-primary-fg tabular-nums"
+                      >
+                        {countOf(entry)}
+                      </span>
+                    </>
+                  ) : null}
                 </Link>
               </li>
             ))}

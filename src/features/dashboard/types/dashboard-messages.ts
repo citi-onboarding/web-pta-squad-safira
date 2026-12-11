@@ -24,17 +24,27 @@ export const SALESPERSON = "Vendedor";
 export const NO_OVERDUE = "Nenhum cliente em atraso.";
 export const NO_OVERDUE_IN_PORTFOLIO =
   "Nenhum cliente em atraso nesta carteira.";
-export const CONTRACT_NOTICES = "Avisos de contrato";
+export const NOTICES = "Avisos";
 export const BLOCKING_WARNING = "Ao vencer, o cliente fica bloqueado no ERP.";
 export const LOADING_WEEK = "Carregando a semana...";
 export const LOADING_OVERDUE = "Carregando os clientes em atraso...";
-export const LOADING_NOTICES = "Carregando os avisos de contrato...";
+export const LOADING_NOTICES = "Carregando os avisos...";
 export const LOADING_RECEIVABLES = "Carregando os títulos vencidos...";
 export const WEEK_FAILED = "Não foi possível carregar a semana.";
 export const OVERDUE_FAILED =
   "Não foi possível carregar os clientes em atraso.";
-export const NOTICES_FAILED =
-  "Não foi possível carregar os avisos de contrato.";
+export const NOTICES_FAILED = "Não foi possível carregar os avisos.";
+export const MARK_HANDLED = "Marcar como tratado";
+export const CONFIRM = "Confirmar";
+export const CANCEL = "Cancelar";
+export const NOTICE_ALREADY_HANDLED = "Este aviso já foi tratado.";
+export const CONTRACT_WITHOUT_NOTICE =
+  "Este contrato não tem mais aviso para tratar.";
+export const MARK_HANDLED_FAILED =
+  "Não foi possível marcar o aviso como tratado. Tente de novo.";
+export const WAITING_FOR_FINANCE =
+  "Aguardando financeiro há mais de 1 dia útil";
+export const OPEN_ORDER = "Abrir";
 export const RECEIVABLES_FAILED =
   "Não foi possível carregar os títulos vencidos.";
 
@@ -48,6 +58,10 @@ export function clientCount(count: number): string {
 
 export function dayCount(days: number): string {
   return days === 1 ? "1 dia" : `${String(days)} dias`;
+}
+
+export function markHandledQuestion(numero: string): string {
+  return `Marcar o aviso do contrato ${numero} como tratado?`;
 }
 
 export function noticeCount(count: number): string {

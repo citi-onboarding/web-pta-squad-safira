@@ -82,6 +82,10 @@ export const handlers: HttpHandler[] = [
       resumo: { emDia: 0, avisar: 0, prazoDeAvisoVencido: 0, vencido: 0 },
     }),
   ),
+  // GET /avisos (E03): no notice, until a test lists some.
+  http.get("*/avisos", () => HttpResponse.json({ contratos: [], pedidos: [] })),
+  // POST /contratos/:id/aviso-tratado (E03): tests that mark a notice answer it.
+  http.post("*/contratos/:id/aviso-tratado", () => notFound()),
   // POST /contratos (S3T01): tests that save a contract answer it themselves.
   http.post("*/contratos", () => notFound()),
   // The triage routes (IA-02, IA-03): tests that use them answer them.

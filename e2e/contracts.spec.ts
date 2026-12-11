@@ -59,6 +59,9 @@ const contracts = {
       situacao: "PRAZO_DE_AVISO_VENCIDO",
       diasAteDataLimite: -5,
       temAditivo: true,
+      // E03: a notice already handled.
+      avisoTratadoEm: "2026-12-08T13:00:00.000Z",
+      avisoTratadoPorNome: "Fernanda Cavalcanti",
     }),
     contract(2, {
       inicio: "2026-01-18",
@@ -111,6 +114,9 @@ async function simulateApi(page: Page) {
         return;
       case "/contratos":
         await reply(contracts);
+        return;
+      case "/avisos":
+        await reply({ contratos: [], pedidos: [] });
         return;
       default:
         await reply(
@@ -180,6 +186,13 @@ for (const viewport of VIEWPORTS) {
           page
             .getByText("Contrato vencido: o cliente fica bloqueado no ERP.")
             .filter({ visible: true }),
+        ).toBeVisible();
+        await expect(
+          page
+            .getByRole("region", { name: "Avisos tratados" })
+            .getByText(
+              "Contrato CT-SEED-03: tratado por Fernanda Cavalcanti em 08/12/2026",
+            ),
         ).toBeVisible();
         await expectNoHorizontalScroll(page);
         await expectNoAccessibilityViolations(page);

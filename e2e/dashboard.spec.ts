@@ -116,6 +116,18 @@ const contracts = {
   resumo: { emDia: 0, avisar: 1, prazoDeAvisoVencido: 1, vencido: 0 },
 };
 
+const waitingOrder = {
+  id: "019a0000-0000-7000-8000-000000000301",
+  numero: 1042,
+  cliente: overdue.itens[0]?.cliente,
+  vendedor: {
+    id: "3f1c2a4e-8b7d-4c6a-9e2f-1a2b3c4d5e6f",
+    nome: "Patrícia Lins",
+  },
+  totalCentavos: 123_456,
+  aguardandoDesde: "2026-12-04T18:00:00.000Z",
+};
+
 const profile = {
   id: DELTA_ID,
   codigoErp: "C9104",
@@ -152,6 +164,7 @@ const profile = {
 };
 
 async function simulateApi(page: Page, role: keyof typeof USERS) {
+  const handled = new Set<string>();
   await page.route(`${API}/**`, async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -199,14 +212,31 @@ async function simulateApi(page: Page, role: keyof typeof USERS) {
       case "/contratos":
         await reply(contracts);
         return;
+      case "/avisos":
+        await reply({
+          contratos: contracts.contratos.filter(
+            (contract) => !handled.has(contract.id),
+          ),
+          pedidos: [waitingOrder],
+        });
+        return;
       case `/clientes/${DELTA_ID}`:
         await reply(profile);
         return;
-      default:
+      default: {
+        const handledMatch = /^\/contratos\/([^/]+)\/aviso-tratado$/.exec(
+          url.pathname,
+        );
+        if (request.method() === "POST" && handledMatch?.[1]) {
+          handled.add(handledMatch[1]);
+          await reply({ id: handledMatch[1] });
+          return;
+        }
         await reply(
           { title: "Not Found", status: 404, detail: "Not found." },
           404,
         );
+      }
     }
   });
 }
@@ -253,7 +283,35 @@ for (const viewport of VIEWPORTS) {
         ).toBeVisible();
         await expect(page.getByText("▲ 8,5% · R$ 32.345,00")).toBeVisible();
         await expect(
-          page.getByRole("heading", { name: "2 avisos pedem ação" }),
+          page.getByRole("heading", { name: "3 avisos pedem ação" }),
+        ).toBeVisible();
+        await expectNoHorizontalScroll(page);
+        await expectNoAccessibilityViolations(page);
+      });
+
+      test("marking a notice as handled is accessible", async ({ page }) => {
+        await simulateApi(page, "GERENTE");
+        await page.goto("/painel");
+        const notices = page.getByRole("region", { name: "Avisos" });
+
+        await notices
+          .getByRole("button", { name: /Marcar como tratado/ })
+          .first()
+          .click();
+        await expect(
+          notices.getByText(
+            "Marcar o aviso do contrato CT-2026-014 como tratado?",
+          ),
+        ).toBeVisible();
+        await expectNoAccessibilityViolations(page);
+        await notices.getByRole("button", { name: "Confirmar" }).click();
+
+        await expect(
+          notices.getByRole("heading", { name: "2 avisos pedem ação" }),
+        ).toBeVisible();
+        await expect(notices.getByText(/CT-2026-014/)).toHaveCount(0);
+        await expect(
+          notices.getByText("Aguardando financeiro há mais de 1 dia útil"),
         ).toBeVisible();
         await expectNoHorizontalScroll(page);
         await expectNoAccessibilityViolations(page);

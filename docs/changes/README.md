@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                      | Title                                                                          | Status      | Related ADRs |
 | ------------------------------ | ------------------------------------------------------------------------------ | ----------- | ------------ |
+| handle-contract-notices        | Contract and order notices on the portal (E03)                                 | in-progress | ADR-003      |
 | add-vacation-substitute-screen | Vacation substitute screen, notice, and label (S3T18)                          | in-progress | —            |
 | adjust-triage-screen           | Triage screen adjustments (FRONT-08)                                           | in-progress | —            |
 | block-expired-contract-orders  | Expired contract warning and blocked sending (S3T15)                           | in-progress | —            |

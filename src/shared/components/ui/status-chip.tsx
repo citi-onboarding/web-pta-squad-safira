@@ -137,7 +137,13 @@ const ITEM_REVIEW_CHIPS: Record<
 const LABELLED_CHIPS: Record<
   string,
   { icon: LucideIcon; appearance: Appearance }
-> = { ...CONTRACT_CHIPS, ...SYNC_RESULT_CHIPS, ...ITEM_REVIEW_CHIPS };
+> = {
+  ...CONTRACT_CHIPS,
+  ...SYNC_RESULT_CHIPS,
+  ...ITEM_REVIEW_CHIPS,
+  // A waiting order with the time it waits (E03 notices).
+  AGUARDANDO_FINANCEIRO: CHIPS.AGUARDANDO_FINANCEIRO,
+};
 
 const UNKNOWN_SYNC_RESULT_CHIP: { icon: LucideIcon; appearance: Appearance } = {
   icon: Info,

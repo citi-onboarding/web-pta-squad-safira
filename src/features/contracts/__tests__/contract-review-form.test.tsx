@@ -550,6 +550,19 @@ describe("contract review form", () => {
       ).toBe(true);
     });
 
+    // E03: the dashboard box and the menu count follow the saved contract.
+    it("reads the notices again after saving", async () => {
+      serveContracts();
+      const { queryClient } = renderForm();
+      queryClient.setQueryData(["notices"], { stale: true });
+      const user = userEvent.setup({ delay: null });
+
+      await user.click(save());
+
+      await screen.findByText("Lista de contratos");
+      expect(queryClient.getQueryState(["notices"])?.isInvalidated).toBe(true);
+    });
+
     it("shows the action in progress while saving", async () => {
       let answer: () => void = () => {};
       const answered = new Promise<void>((resolve) => {
