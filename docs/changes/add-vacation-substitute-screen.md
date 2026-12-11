@@ -25,10 +25,11 @@ Let the sales manager name a substitute for a salesperson on vacation, and show 
 - The manager lists, creates, and ends substitutions; ending asks for confirmation on the screen.
 - Each refusal of the API is explained next to a field, by its `codigo`.
 - The substitute reads "Você está cobrindo a carteira de {nome} até {dd/mm/aaaa}." and sees "Carteira de {nome}" on the client list and profile, the clients at risk, and the order list, page, and assembly screen.
+- A substitution that gives no coverage shows "Sem efeito" and its reason, and can still be ended.
 
 ## Impact
 
-- Needs the API of backend PRs #71 and #72. A `GET /auth/me` without `substituicoesEmVigor` reads as covering nobody.
+- Needs the API of backend PRs #71, #72, and #74. A `GET /auth/me` without `substituicoesEmVigor` reads as covering nobody. `motivoSemEfeito` is required, so the list does not load against an API without #74.
 - The manager's menu has one more entry.
 
 ## Validations executed
@@ -73,4 +74,4 @@ Provisional choices to confirm with Safira:
 - The pull request base moved from `main` to `develop`, and `develop` was merged (the expired contract banner of #44 and the portfolio label now sit side by side in the client profile).
 - The substitution list pages 25 per page in the browser, with the page in the address (Sprint 3 rule: every list pages).
 - The OpenSpec change was renamed `add-vacation-substitute-screen`, as the task asks, so it no longer shares the backend change name.
-- Still open in S3T18: the `SEM_EFEITO` situation (backend and "Sem efeito" with its reason on this screen). When the backend sends it, `situacao` in `types/substitutions.ts` must accept it in the same change.
+- The `SEM_EFEITO` situation, open at this review, was done in #48. The e2e order of the substitute scenario lacked `cliente.contratoVencidoEm`, so the order page never showed "Carteira de {nome}"; fixed afterwards, as found in #49.
