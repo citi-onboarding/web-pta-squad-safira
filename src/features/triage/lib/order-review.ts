@@ -1,3 +1,5 @@
+import { formatMoney } from "@/shared/lib/format-money";
+
 import {
   CLIENT_BLOCKED,
   CLIENT_INACTIVE,
@@ -5,11 +7,18 @@ import {
   NO_ITEMS_LEFT,
   REVIEW_ITEMS,
   TOO_MANY_LINES,
+  inactiveProduct,
   otherPortfolio,
   quantityAboveLimit,
+  totalAboveLimit,
 } from "../types/triage-messages";
 import { sameUnit } from "./units";
-import type { OrderLine, TriageOrderItem, TriageResult } from "../types/triage";
+import type {
+  OrderLine,
+  TriageOrder,
+  TriageOrderItem,
+  TriageResult,
+} from "../types/triage";
 
 // A product chosen for an item without a match.
 export type ChosenProduct = {
@@ -134,6 +143,21 @@ export function confirmBlock(
   if (pendingCount(items, reviews) > 0) {
     return REVIEW_ITEMS;
   }
+  // RN-04: the server refuses an inactive product, but only after the
+  // document is confirmed, so the page refuses it first.
+  for (const item of items) {
+    const review = reviews[itemKey(item, items)];
+    const product = productOf(item, review);
+    // A chosen product comes from the catalog, which lists only active ones.
+    if (
+      lineOf(item, review) !== null &&
+      product !== null &&
+      "ativo" in product &&
+      !product.ativo
+    ) {
+      return inactiveProduct(product.codigoErp);
+    }
+  }
   // The server refuses these lines only after the document is confirmed, so
   // the page refuses them first (design, "Review state in the page").
   const lines = reviewedLines(items, reviews);
@@ -229,6 +253,31 @@ export function erpTotal(
   }, 0);
 }
 
+// The order's alerts with the total-above-limit one recomputed from the
+// reviewed ERP total, so it describes the order the page shows (follow-up of
+// the PM review of #46). The server computed it before the review.
+export function orderAlerts(
+  order: TriageOrder,
+  reviews: ItemReviews,
+): TriageOrder["alertas"] {
+  const others = order.alertas.filter(
+    ({ categoria }) => categoria !== "TOTAL_ACIMA_DO_LIMITE",
+  );
+  const limit = order.limiteDisponivelCentavos;
+  const total = erpTotal(order.itens, reviews);
+  if (limit === null || total <= limit) {
+    return others;
+  }
+  return [
+    ...others,
+    {
+      categoria: "TOTAL_ACIMA_DO_LIMITE",
+      posicao: null,
+      detalhe: totalAboveLimit(formatMoney(total), formatMoney(limit)),
+    },
+  ];
+}
+
 // Document price minus ERP price, in cents; null when they cannot be compared.
 export function priceDifference(
   item: TriageOrderItem,
@@ -242,6 +291,27 @@ export function priceDifference(
 
 // The item's checked quantity at the document price; null while the item is
 // pending, merges document lines, or its price cannot be compared.
+function sumOfLines(
+  lines: NonNullable<TriageOrderItem["linhas"]>,
+  unit: string,
+): number | null {
+  let total = 0;
+  for (const {
+    precoNoDocumentoCentavos,
+    quantidade,
+    unidadeNoDocumento,
+  } of lines) {
+    if (
+      precoNoDocumentoCentavos === null ||
+      !sameUnit(unidadeNoDocumento, unit)
+    ) {
+      return null;
+    }
+    total += precoNoDocumentoCentavos * quantidade;
+  }
+  return Math.round(total);
+}
+
 function documentLineTotal(
   item: TriageOrderItem,
   review: ItemReview | undefined,
@@ -249,10 +319,14 @@ function documentLineTotal(
   const product = productOf(item, review);
   const line = isPending(item, review) ? null : lineOf(item, review);
   const price = item.precoNoDocumentoCentavos;
-  // A sum of document lines has one price from the server, which may not be
-  // the price of every line.
+  // A confirmed sum counts each document line at its own printed price, when
+  // the server sends the lines in the product's unit (backend #80).
+  if (item.trechos.length > 1) {
+    return review?.kind === "sum" && product !== null && item.linhas
+      ? sumOfLines(item.linhas, product.unidade)
+      : null;
+  }
   if (
-    item.trechos.length > 1 ||
     product === null ||
     line === null ||
     price === null ||
