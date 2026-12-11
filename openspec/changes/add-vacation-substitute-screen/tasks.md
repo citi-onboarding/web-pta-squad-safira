@@ -28,4 +28,4 @@
 - [x] 6.1 Add the scenario to the specification.
 - [x] 6.2 Red: schema, screen, and Playwright + axe tests.
 - [x] 6.3 Green: accept the new fields and show "Sem efeito" with its reason.
-- [ ] 6.4 Update `docs/changes/add-vacation-substitute-screen.md` and run the gates.
+- [x] 6.4 Update `docs/changes/add-vacation-substitute-screen.md` and run the gates.

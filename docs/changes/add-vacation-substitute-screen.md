@@ -23,12 +23,13 @@ Let the sales manager name a substitute for a salesperson on vacation, and show 
 ## Resulting behavior
 
 - The manager lists, creates, and ends substitutions; ending asks for confirmation on the screen.
+- A substitution that gives no coverage shows "Sem efeito" and its reason, and can still be ended.
 - Each refusal of the API is explained next to a field, by its `codigo`.
 - The substitute reads "Você está cobrindo a carteira de {nome} até {dd/mm/aaaa}." and sees "Carteira de {nome}" on the client list and profile, the clients at risk, and the order list, page, and assembly screen.
 
 ## Impact
 
-- Needs the API of backend PRs #71 and #72. A `GET /auth/me` without `substituicoesEmVigor` reads as covering nobody.
+- Needs the API of backend PRs #71, #72, and #74. `motivoSemEfeito` is required, so the list does not load against an API without #74. A `GET /auth/me` without `substituicoesEmVigor` reads as covering nobody.
 - The manager's menu has one more entry.
 
 ## Validations executed
@@ -73,4 +74,11 @@ Provisional choices to confirm with Safira:
 - The pull request base moved from `main` to `develop`, and `develop` was merged (the expired contract banner of #44 and the portfolio label now sit side by side in the client profile).
 - The substitution list pages 25 per page in the browser, with the page in the address (Sprint 3 rule: every list pages).
 - The OpenSpec change was renamed `add-vacation-substitute-screen`, as the task asks, so it no longer shares the backend change name.
-- Still open in S3T18: the `SEM_EFEITO` situation (backend and "Sem efeito" with its reason on this screen). When the backend sends it, `situacao` in `types/substitutions.ts` must accept it in the same change.
+- The `SEM_EFEITO` situation, open at the review, is done below.
+
+### Substitutions without effect (PM adjustment, 2026-12-11)
+
+- The list item follows backend PR #74 (`6488bda`): `situacao` accepts `SEM_EFEITO`, and `motivoSemEfeito` is read.
+- The screen shows "Sem efeito" with the reason in text, beside it when there is room and below it on a narrow screen.
+- The e2e order gained `cliente.contratoVencidoEm`: without it the order page of the substitute scenario failed to load since the expired contract work was merged.
+- Validations with Node 22: `pnpm format:check` passed; `pnpm verify` passed (110 files, 1561 tests, OpenSpec 21 of 21 strict); `pnpm build` passed; `e2e/vacation-substitutes.spec.ts` passed, 8 tests. `pnpm test:coverage` and the rest of the e2e suite were not run.
