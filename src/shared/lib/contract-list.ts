@@ -5,7 +5,8 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 
 // GET /contratos, read by the contracts page and the dashboard's notices
 // (ADR-003). Copied from openapi.json of backend-pta-squad-safira, develop,
-// commit 088715e (S3T01, #62). Strict like the contract (additionalProperties
+// commit 088715e (S3T01, #62), with `avisoTratadoPorNome` of E03
+// (handle-contract-notices). Strict like the contract (additionalProperties
 // false): a renamed or extra field fails the read instead of showing a wrong
 // contract. Keep in sync with it.
 
@@ -41,9 +42,10 @@ export const contractListItemSchema = z.strictObject({
   dataLimiteAviso: z.iso.date(),
   situacao: contractNoticeStatusSchema,
   diasAteDataLimite: z.int(),
-  // Null until "notice handled" exists (E03); a time once it does, so the
-  // list keeps loading when the backend starts filling it.
+  // When the manager marked the notice as handled, and who did it (E03);
+  // both null while the notice is pending or there was none.
   avisoTratadoEm: z.iso.datetime({ offset: true }).nullable(),
+  avisoTratadoPorNome: z.string().nullable(),
 });
 
 export const contractSummarySchema = z.strictObject({

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 import { DataTable } from "@/shared/components/ui/data-table";
 import type { DataTableColumn } from "@/shared/components/ui/data-table";
@@ -6,7 +6,9 @@ import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Pagination } from "@/shared/components/ui/pagination";
 import { SelectField } from "@/shared/components/ui/select-field";
 import { StatusChip } from "@/shared/components/ui/status-chip";
+import { parseAbsolute } from "@/shared/lib/datetime";
 import { formatDate } from "@/shared/lib/format-date";
+import { formatDay } from "@/shared/lib/format-date-time";
 import { paginate } from "@/shared/lib/paginate";
 
 import { DEFAULT_LEAD_DAYS } from "../lib/contract-form";
@@ -147,6 +149,38 @@ type ContractListProps = {
   hrefForPage: (page: number) => string;
 };
 
+// E03: who handled each notice, from the whole list, whatever the filter.
+function HandledNotices({ contracts }: { contracts: ContractListItem[] }) {
+  const headingId = useId();
+  const handled = contracts.flatMap((contract) =>
+    contract.avisoTratadoEm !== null && contract.avisoTratadoPorNome !== null
+      ? [
+          {
+            id: contract.id,
+            text: `Contrato ${contract.numero}: tratado por ${contract.avisoTratadoPorNome} em ${formatDay(parseAbsolute(contract.avisoTratadoEm))}`,
+          },
+        ]
+      : [],
+  );
+
+  if (handled.length === 0) {
+    return null;
+  }
+
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+      <h2 id={headingId} className="text-title-3 font-semibold">
+        Avisos tratados
+      </h2>
+      <ul className="flex flex-col gap-1 text-body">
+        {handled.map((item) => (
+          <li key={item.id}>{item.text}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function ContractList({
   contracts,
   situacao,
@@ -221,6 +255,7 @@ export function ContractList({
           />
         </>
       )}
+      <HandledNotices contracts={contracts.contratos} />
     </div>
   );
 }

@@ -10,6 +10,11 @@ import { AuthApiClientProvider } from "@/features/auth/components/auth-api-clien
 import { env } from "@/shared/lib/env/env";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
+import {
+  noticeContract,
+  noticesList,
+  waitingOrder,
+} from "@/shared/testing/notices-test-data";
 
 import { routes } from "../router";
 import { AppShell } from "./app-shell";
@@ -187,6 +192,73 @@ describe("signed-in layout", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Clientes" }),
     ).toBeInTheDocument();
+  });
+});
+
+// E03: the pending notices next to "Contratos e avisos".
+describe("pending notices in the menu", () => {
+  let noticesAsked = 0;
+
+  function answerNotices(body: unknown) {
+    noticesAsked = 0;
+    server.use(
+      http.get(`${env.VITE_API_URL}/avisos`, () => {
+        noticesAsked += 1;
+        return HttpResponse.json(body as Record<string, unknown>);
+      }),
+    );
+  }
+
+  it("shows the contracts and the orders together to the manager", async () => {
+    answerNotices(noticesList());
+    renderAt("/painel", "GERENTE");
+
+    const menu = await screen.findByRole("navigation");
+    const entry = await within(menu).findByRole("link", {
+      name: "Contratos e avisos 3 avisos pendentes",
+    });
+    expect(entry).toHaveTextContent("3");
+    expect(
+      within(menu).getByRole("option", { name: "Contratos e avisos (3)" }),
+    ).toBeInTheDocument();
+  });
+
+  it("uses the singular for one notice", async () => {
+    answerNotices(noticesList([noticeContract()], []));
+    renderAt("/painel", "GERENTE");
+
+    expect(
+      await within(await screen.findByRole("navigation")).findByRole("link", {
+        name: "Contratos e avisos 1 aviso pendente",
+      }),
+    ).toBeVisible();
+  });
+
+  it("shows no number without pending notices", async () => {
+    answerNotices(noticesList([], []));
+    renderAt("/painel", "GERENTE");
+
+    const menu = await screen.findByRole("navigation");
+    await vi.waitFor(() => expect(noticesAsked).toBeGreaterThan(0));
+    expect(
+      within(menu).getByRole("link", { name: "Contratos e avisos" }),
+    ).toBeVisible();
+    expect(
+      within(menu).getByRole("option", { name: "Contratos e avisos" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["VENDEDOR", "/clientes"],
+    ["FINANCEIRO", "/clientes"],
+    ["ADMINISTRADOR", "/usuarios"],
+  ] as const)("does not ask %s for the notices", async (role, path) => {
+    answerNotices(noticesList([], [waitingOrder()]));
+    renderAt(path, role);
+
+    await screen.findByRole("navigation");
+    await screen.findByRole("heading", { level: 1 });
+    expect(noticesAsked).toBe(0);
   });
 });
 

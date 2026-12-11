@@ -9,10 +9,8 @@ import { server } from "@/shared/testing/msw/server";
 import { getOverdueClients } from "../api/get-overdue-clients";
 import { getOverdueReceivables } from "../api/get-overdue-receivables";
 import { getWeeklySummary } from "../api/get-weekly-summary";
-import { contractNoticesQueryOptions } from "../queries/dashboard-query";
 import {
   DELTA_ID,
-  contractList,
   deltaProfile,
   overdueList,
   weeklySummary,
@@ -86,31 +84,6 @@ describe("getOverdueClients", () => {
     await expect(getOverdueClients(client(), undefined)).rejects.toBeInstanceOf(
       ApiContractError,
     );
-  });
-});
-
-describe("contractNoticesQueryOptions", () => {
-  // Saving a contract reads the list again, so the notices follow it.
-  it("reads the contracts under the key of the contracts list", () => {
-    expect(contractNoticesQueryOptions(client(), true).queryKey).toEqual([
-      "contracts",
-      "list",
-    ]);
-  });
-
-  it("keeps only the contracts that need notice", async () => {
-    answer("contratos", contractList());
-    const options = contractNoticesQueryOptions(client(), true);
-
-    const list = await options.queryFn!({} as never);
-    expect(
-      options.select!(list).every(
-        (item) =>
-          item.situacao === "AVISAR" ||
-          item.situacao === "PRAZO_DE_AVISO_VENCIDO",
-      ),
-    ).toBe(true);
-    expect(asked).toEqual([{}]);
   });
 });
 

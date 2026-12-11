@@ -530,3 +530,69 @@ describe("contracts page", () => {
     });
   });
 });
+
+// E03: who handled each notice, below the list.
+describe("contracts page: handled notices", () => {
+  const handledSeed = seedContracts.map((contract) =>
+    contract.numero === "CT-SEED-02"
+      ? {
+          ...contract,
+          avisoTratadoEm: "2026-12-10T13:00:00.000Z",
+          avisoTratadoPorNome: "Fernanda Cavalcanti",
+        }
+      : contract,
+  );
+
+  async function handledBlock() {
+    return within(
+      await screen.findByRole("region", { name: "Avisos tratados" }),
+    );
+  }
+
+  it("shows who handled each notice and when", async () => {
+    answerContracts(() => contractList(handledSeed));
+    renderAt("/contratos");
+
+    expect(
+      (await handledBlock()).getByText(
+        "Contrato CT-SEED-02: tratado por Fernanda Cavalcanti em 10/12/2026",
+      ),
+    ).toBeVisible();
+  });
+
+  it("shows the day in Recife", async () => {
+    answerContracts(() =>
+      contractList([
+        contractItem({
+          avisoTratadoEm: "2026-12-11T01:30:00.000Z",
+          avisoTratadoPorNome: "Fernanda Cavalcanti",
+        }),
+      ]),
+    );
+    renderAt("/contratos");
+
+    expect(
+      (await handledBlock()).getByText(
+        "Contrato CT-SEED-01: tratado por Fernanda Cavalcanti em 10/12/2026",
+      ),
+    ).toBeVisible();
+  });
+
+  it("shows no block without handled notices", async () => {
+    renderAt("/contratos");
+
+    await findTable();
+    expect(
+      screen.queryByRole("region", { name: "Avisos tratados" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps every handled notice whatever the status filter", async () => {
+    answerContracts(() => contractList(handledSeed));
+    renderAt("/contratos?situacao=EM_DIA");
+
+    expect(
+      (await handledBlock()).getByText(/Contrato CT-SEED-02: tratado por/),
+    ).toBeVisible();
+  });
+});

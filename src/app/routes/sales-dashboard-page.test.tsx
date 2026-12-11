@@ -22,7 +22,12 @@ import type {
 } from "@/features/dashboard/types/dashboard";
 import type { ContractList } from "@/shared/lib/contract-list";
 import { env } from "@/shared/lib/env/env";
+import type { Notices } from "@/shared/lib/notices";
 import { server } from "@/shared/testing/msw/server";
+import {
+  noticeContract,
+  noticesList,
+} from "@/shared/testing/notices-test-data";
 
 import { routes } from "../router";
 
@@ -37,7 +42,7 @@ const NAMES: Record<Role, string> = {
 
 let weekAsked: Record<string, string>[] = [];
 let overdueAsked: Record<string, string>[] = [];
-let contractsAsked = 0;
+let noticesAsked = 0;
 let profileAsked = 0;
 
 function json(body: unknown, status = 200) {
@@ -93,7 +98,16 @@ function answerContracts(
 ) {
   server.use(
     http.get(`${API}/contratos`, () => {
-      contractsAsked += 1;
+      const result = answer();
+      return result instanceof Response ? result : json(result);
+    }),
+  );
+}
+
+function answerNotices(answer: () => Notices | Response = () => noticesList()) {
+  server.use(
+    http.get(`${API}/avisos`, () => {
+      noticesAsked += 1;
       const result = answer();
       return result instanceof Response ? result : json(result);
     }),
@@ -113,9 +127,10 @@ function answerProfile(answer: () => unknown = () => deltaProfile) {
 beforeEach(() => {
   weekAsked = [];
   overdueAsked = [];
-  contractsAsked = 0;
+  noticesAsked = 0;
   profileAsked = 0;
   answerWeek();
+  answerNotices();
   answerOverdue();
   answerContracts();
   answerProfile();
@@ -792,71 +807,213 @@ describe("sales dashboard: overdue receivables of a client", () => {
   });
 });
 
-describe("sales dashboard: contract notices", () => {
-  it("shows the contracts that need action to the manager", async () => {
+// E03: the notices come from GET /avisos, with the waiting orders and
+// "Marcar como tratado".
+describe("sales dashboard: notices", () => {
+  let handled: string[] = [];
+
+  function answerHandled(answer: () => Response = () => json({ id: "ok" })) {
+    handled = [];
+    server.use(
+      http.post(`${API}/contratos/:id/aviso-tratado`, ({ params }) => {
+        handled.push(String(params.id));
+        return answer();
+      }),
+    );
+  }
+
+  function conflict(codigo: string) {
+    return json(
+      {
+        type: "https://distrilux.dev/problems/notice",
+        title: "Conflict",
+        status: 409,
+        detail: "Refused.",
+        instance: "/contratos/x/aviso-tratado",
+        requestId: "test",
+        codigo,
+      },
+      409,
+    );
+  }
+
+  it("shows the contracts and the orders that need action to the manager", async () => {
     renderAt("/painel");
 
-    const notices = await findRegion("Avisos de contrato");
+    const notices = await findRegion("Avisos");
     expect(
-      notices.getByRole("heading", { name: "2 avisos pedem ação" }),
+      notices.getByRole("heading", { name: "3 avisos pedem ação" }),
     ).toBeVisible();
     const items = notices.getAllByRole("listitem");
-    expect(items).toHaveLength(2);
+    expect(items).toHaveLength(3);
     expect(items[0]).toHaveTextContent("Alfa Materiais Ltda");
     expect(items[0]).toHaveTextContent(
       "Contrato CT-2026-014 · Prazo de aviso vencido em 02/12/2026",
     );
-    expect(items[1]).toHaveTextContent("Delta Construções Ltda");
     expect(items[1]).toHaveTextContent(
       "Contrato CT-2026-020 · Avisar até 20/12/2026",
     );
-    expect(notices.queryByText(/Data limite do aviso/)).not.toBeInTheDocument();
     expect(
       notices.getAllByText("Ao vencer, o cliente fica bloqueado no ERP."),
     ).toHaveLength(2);
     expect(
-      notices.queryByRole("button", { name: /Marcar como tratado/ }),
-    ).not.toBeInTheDocument();
+      notices.getAllByRole("button", { name: /Marcar como tratado/ }),
+    ).toHaveLength(2);
+    const order = within(items[2] as HTMLElement);
+    expect(
+      order.getByText("Aguardando financeiro há mais de 1 dia útil"),
+    ).toBeVisible();
+    expect(order.getByText("Delta Construções Ltda")).toBeVisible();
+    expect(order.getByText("Vendedor: Patrícia Lins")).toBeVisible();
+    expect(order.getByText("R$ 1.234,56")).toBeVisible();
+    expect(order.getByRole("link", { name: /Abrir/ })).toHaveAttribute(
+      "href",
+      "/pedidos/019a0000-0000-7000-8000-000000000301",
+    );
+  });
+
+  it("reads each action with its contract or order", async () => {
+    renderAt("/painel");
+    const notices = await findRegion("Avisos");
+
+    expect(
+      notices.getByRole("button", {
+        name: "Marcar como tratado o aviso do contrato CT-2026-014",
+      }),
+    ).toBeVisible();
+    expect(
+      notices.getByRole("link", { name: "Abrir o pedido 1042" }),
+    ).toBeVisible();
   });
 
   it("uses the singular for one notice", async () => {
-    answerContracts(() =>
-      contractList(
-        contractList().contratos.filter((item) => item.situacao !== "AVISAR"),
-      ),
-    );
+    answerNotices(() => noticesList([noticeContract()], []));
     renderAt("/painel");
 
     expect(
-      (await findRegion("Avisos de contrato")).getByRole("heading", {
+      (await findRegion("Avisos")).getByRole("heading", {
         name: "1 aviso pede ação",
       }),
     ).toBeVisible();
   });
 
-  it("shows no box without notices", async () => {
-    answerContracts(() =>
-      contractList(
-        contractList().contratos.filter((item) => item.situacao === "EM_DIA"),
-      ),
+  it("marks a notice as handled after the confirmation and reads the notices again", async () => {
+    const user = userEvent.setup();
+    answerHandled();
+    renderAt("/painel");
+    const notices = await findRegion("Avisos");
+
+    await user.click(
+      notices.getAllByRole("button", {
+        name: /Marcar como tratado/,
+      })[0] as HTMLElement,
     );
+    expect(
+      notices.getByText("Marcar o aviso do contrato CT-2026-014 como tratado?"),
+    ).toBeVisible();
+    expect(handled).toEqual([]);
+    answerNotices(() => noticesList([noticesList().contratos[1]!], []));
+    await user.click(notices.getByRole("button", { name: "Confirmar" }));
+
+    await waitFor(() =>
+      expect(
+        notices.getByRole("heading", { name: "1 aviso pede ação" }),
+      ).toBeVisible(),
+    );
+    expect(handled).toEqual(["019a0000-0000-7000-8000-000000000201"]);
+    expect(notices.queryByText(/CT-2026-014/)).not.toBeInTheDocument();
+  });
+
+  it("closes the question on Cancelar and sends nothing", async () => {
+    const user = userEvent.setup();
+    answerHandled();
+    renderAt("/painel");
+    const notices = await findRegion("Avisos");
+
+    await user.click(
+      notices.getAllByRole("button", {
+        name: /Marcar como tratado/,
+      })[0] as HTMLElement,
+    );
+    await user.click(notices.getByRole("button", { name: "Cancelar" }));
+
+    expect(notices.queryByText(/como tratado\?/)).not.toBeInTheDocument();
+    expect(
+      notices.getByText(
+        "Contrato CT-2026-014 · Prazo de aviso vencido em 02/12/2026",
+      ),
+    ).toBeVisible();
+    expect(handled).toEqual([]);
+  });
+
+  it.each([
+    ["AVISO_JA_TRATADO", "Este aviso já foi tratado."],
+    ["CONTRATO_SEM_AVISO", "Este contrato não tem mais aviso para tratar."],
+  ])(
+    "answers %s with its message and reads the notices again",
+    async (codigo, message) => {
+      const user = userEvent.setup();
+      answerHandled(() => conflict(codigo));
+      renderAt("/painel");
+      const notices = await findRegion("Avisos");
+      await waitFor(() => expect(noticesAsked).toBe(1));
+
+      await user.click(
+        notices.getAllByRole("button", {
+          name: /Marcar como tratado/,
+        })[0] as HTMLElement,
+      );
+      await user.click(notices.getByRole("button", { name: "Confirmar" }));
+
+      expect(await screen.findByText(message)).toBeVisible();
+      await waitFor(() => expect(noticesAsked).toBeGreaterThan(1));
+    },
+  );
+
+  it("keeps the contract and asks to try again on any other failure", async () => {
+    const user = userEvent.setup();
+    answerHandled(() => failure());
+    renderAt("/painel");
+    const notices = await findRegion("Avisos");
+
+    await user.click(
+      notices.getAllByRole("button", {
+        name: /Marcar como tratado/,
+      })[0] as HTMLElement,
+    );
+    await user.click(notices.getByRole("button", { name: "Confirmar" }));
+
+    expect(
+      await screen.findByText(
+        "Não foi possível marcar o aviso como tratado. Tente de novo.",
+      ),
+    ).toBeVisible();
+    expect(
+      notices.getByText(
+        "Contrato CT-2026-014 · Prazo de aviso vencido em 02/12/2026",
+      ),
+    ).toBeVisible();
+  });
+
+  it("shows no box without notices", async () => {
+    answerNotices(() => noticesList([], []));
     renderAt("/painel");
 
     await screen.findByRole("region", { name: "Vendas da semana" });
-    await waitFor(() => expect(contractsAsked).toBe(1));
+    await waitFor(() => expect(noticesAsked).toBeGreaterThan(0));
     expect(
-      screen.queryByRole("region", { name: "Avisos de contrato" }),
+      screen.queryByRole("region", { name: "Avisos" }),
     ).not.toBeInTheDocument();
   });
 
-  it("shows no box to finance and does not ask for contracts", async () => {
+  it("shows no box to finance and does not ask for the notices", async () => {
     renderAt("/painel", "FINANCEIRO");
 
     await screen.findByRole("region", { name: "Vendas da semana" });
     expect(
-      screen.queryByRole("region", { name: "Avisos de contrato" }),
+      screen.queryByRole("region", { name: "Avisos" }),
     ).not.toBeInTheDocument();
-    expect(contractsAsked).toBe(0);
+    expect(noticesAsked).toBe(0);
   });
 });
 
@@ -869,7 +1026,7 @@ describe("sales dashboard: loading, errors and refresh", () => {
     expect(
       await screen.findByText("Não foi possível carregar a semana."),
     ).toBeVisible();
-    expect(await findRegion("Avisos de contrato")).toBeTruthy();
+    expect(await findRegion("Avisos")).toBeTruthy();
     answerWeek();
     await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
 
@@ -877,13 +1034,11 @@ describe("sales dashboard: loading, errors and refresh", () => {
   });
 
   it("shows the notices error with a retry", async () => {
-    answerContracts(() => failure());
+    answerNotices(() => failure());
     renderAt("/painel");
 
     expect(
-      await screen.findByText(
-        "Não foi possível carregar os avisos de contrato.",
-      ),
+      await screen.findByText("Não foi possível carregar os avisos."),
     ).toBeVisible();
     expect(await findRegion("Vendas da semana")).toBeTruthy();
   });
