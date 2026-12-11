@@ -39,7 +39,7 @@ Warn the salesperson that a client's contract expired before and when an order c
 
 ## Validations executed
 
-Run on 2026-12-10 with Node 22.24.0 (the machine's default is Node 26, under which the theme and triage tests fail for reasons unrelated to this change).
+Run on 2026-12-10 with Node 22.23.2 (the machine's default is Node 26, under which the theme and triage tests fail for reasons unrelated to this change).
 
 | Step                  | Command                                                                                                                | Result                                                                                                                                                     |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -48,13 +48,13 @@ Run on 2026-12-10 with Node 22.24.0 (the machine's default is Node 26, under whi
 | Green                 | `vitest run src/features src/shared/lib` and the customer and order route tests                                        | 834 passed, 1 failed of 835 (a typing test in `customer-pages.test.tsx`)                                                                                   |
 | Refactor              | `vitest run src/features/orders src/features/customers` and the two shared tests; then `customer-pages.test.tsx` alone | 332 of 332; 46 of 46                                                                                                                                       |
 | Format                | `pnpm format:check`                                                                                                    | passed                                                                                                                                                     |
-| Verify                | `pnpm verify`                                                                                                          | first run failed: 3 tests timed out and 2 workers did not start; with `VITEST_MAX_WORKERS=2`: exit 0, 1267 of 1267 tests, 17 of 17 specs                   |
-| Coverage              | `pnpm test:coverage`                                                                                                   | 2 workers: 4 failed; 1 worker: 2 failed; 1 worker again: 1267 of 1267, statements 97.86%, branches 94.58%, functions 97.36%, lines 97.85%                  |
+| Verify                | `pnpm verify`                                                                                                          | CI #101 passed; locally 1434 of 1437 (the 3 failures pass alone: 2 timeouts in `users-page.test.tsx` and the `customer-search.tsx` race)                   |
+| Coverage              | `pnpm test:coverage`                                                                                                   | 1437 of 1437, statements 98.08%, branches 95.04%, functions 97.70%, lines 98.08%                                                                           |
 | Build                 | `pnpm build`                                                                                                           | passed                                                                                                                                                     |
-| E2E                   | `pnpm test:e2e`                                                                                                        | 157 of 157 passed                                                                                                                                          |
+| E2E                   | `pnpm test:e2e`                                                                                                        | 184 of 184; 12 of 12 expired contract tests passed                                                                                                         |
 | Spec                  | `openspec validate block-expired-contract-orders --strict`                                                             | valid                                                                                                                                                      |
 
-The unit tests that failed in some runs were timing failures on a loaded machine, in a different set each time, mostly in the client list (`customer-pages.test.tsx`) and the order screen. A full coverage run of a clean copy of `origin/develop` did not reproduce them (1236 of 1237; the failure needs a git repository), so they are not proven to predate this change. No test or timeout was changed to hide them.
+Results above are from 56e367b, after merging develop.
 
 ## Related artifacts
 
