@@ -58,6 +58,18 @@ export function confirmProblem(error: unknown): ConfirmProblem | null {
     : null;
 }
 
+const BLOCKING_ALERTS = new Set([
+  "CLIENTE_BLOQUEADO",
+  "CLIENTE_INATIVO",
+  "CONTRATO_VENCIDO",
+  "PRODUTO_INATIVO",
+  "TOTAL_ACIMA_DO_LIMITE",
+]);
+
+export function alertTone(categoria: string): "info" | "error" {
+  return BLOCKING_ALERTS.has(categoria) ? "error" : "info";
+}
+
 export function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
 }

@@ -16,6 +16,7 @@ export type ChosenProduct = {
   codigoErp: string;
   descricao: string;
   unidade: string;
+  precoTabelaCentavos: number;
 };
 
 // What the person did with an item still to review. Checked items need
@@ -77,7 +78,11 @@ export function isPending(
       }
       return isPendingChoice(review);
     case "CONFIRMAR_SOMA":
-      return review?.kind !== "sum";
+      return !(
+        review?.kind === "sum" ||
+        (review?.kind === "quantity" &&
+          parseQuantity(review.quantidade) !== null)
+      );
     case "SEM_CORRESPONDENCIA":
       return isPendingChoice(review);
   }
@@ -199,19 +204,45 @@ export function reviewedLines(
   }));
 }
 
+export function sameUnit(documentUnit: string | null, unit: string): boolean {
+  return documentUnit?.toLowerCase() === unit.toLowerCase();
+}
+
 // Document price minus ERP price, in cents; null when they cannot be compared.
 export function priceDifference(
-  _item: TriageOrderItem,
-  _product: { unidade: string; precoTabelaCentavos: number },
+  item: TriageOrderItem,
+  product: { unidade: string; precoTabelaCentavos: number },
 ): number | null {
-  void [_item, _product];
-  throw new Error("Not implemented.");
+  return item.precoNoDocumentoCentavos !== null &&
+    sameUnit(item.unidadeNoDocumento, product.unidade)
+    ? item.precoNoDocumentoCentavos - product.precoTabelaCentavos
+    : null;
 }
 
 export function documentTotal(
-  _items: readonly TriageOrderItem[],
-  _reviews: ItemReviews,
+  items: readonly TriageOrderItem[],
+  reviews: ItemReviews,
 ): { totalCentavos: number; leftOut: number } {
-  void [_items, _reviews];
-  throw new Error("Not implemented.");
+  let totalCentavos = 0;
+  let leftOut = 0;
+  for (const item of items) {
+    const review = reviews[itemKey(item, items)];
+    if (review?.kind === "removed") {
+      continue;
+    }
+    const product = review?.kind === "product" ? review.produto : item.produto;
+    const line = isPending(item, review) ? null : lineOf(item, review);
+    const price = item.precoNoDocumentoCentavos;
+    if (
+      product === null ||
+      line === null ||
+      price === null ||
+      priceDifference(item, product) === null
+    ) {
+      leftOut += 1;
+    } else {
+      totalCentavos += price * line.quantidade;
+    }
+  }
+  return { totalCentavos, leftOut };
 }

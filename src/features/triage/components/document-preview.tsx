@@ -58,7 +58,7 @@ export function DocumentPreview({
       <iframe
         ref={frameRef}
         title={`Documento ${fileName}`}
-        className="h-[32rem] w-full rounded-tile border bg-surface lg:h-[48rem]"
+        className="h-[32rem] w-full rounded-tile border bg-surface lg:h-[min(48rem,calc(100dvh-8.5rem))]"
       />
       <a
         ref={linkRef}

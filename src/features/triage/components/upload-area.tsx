@@ -141,6 +141,16 @@ export function UploadArea({ client, clienteId, onUploaded }: UploadAreaProps) {
           >
             Enviar documento
           </Button>
+          <Button
+            variant="text"
+            disabled={upload.isPending}
+            onClick={() => {
+              upload.reset();
+              setFile(null);
+            }}
+          >
+            Remover arquivo
+          </Button>
         </div>
       ) : null}
 

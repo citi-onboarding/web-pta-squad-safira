@@ -1,8 +1,10 @@
 ## 1. SDD
 
 - [x] 1.1 Write the proposal, design, delta spec, and tasks.
-- [ ] 1.2 Answer Q1 of the design and record the ERP total after the review in the spec, with scenarios.
-- [ ] 1.3 Confirm Q2 to Q7 and adjust the spec.
+- [x] 1.2 Answer Q1 of the design and record the ERP total after the review in the spec, with scenarios.
+  - Decidido pela task; pode ser revisto pela PM. Q1: show `pedido.totalErpCentavos` as the server sends it.
+- [x] 1.3 Confirm Q2 to Q7 and adjust the spec.
+  - Decidido pela task; pode ser revisto pela PM. Q2 to Q7 stand as written in the spec.
 
 ## 2. Red
 
@@ -14,11 +16,12 @@
 
 ## 3. Green
 
-- [ ] 3.1 File removal, agent note, roll wording, and quantity reason.
-- [ ] 3.2 Sum review, alert placement, and alert tones.
-- [ ] 3.3 Price comparison and both totals.
-- [ ] 3.4 Sticky document column.
-- [ ] 3.5 Run the tests and typecheck. Pause for confirmation.
+- [x] 3.1 File removal, agent note, roll wording, and quantity reason.
+- [x] 3.2 Sum review, alert placement, and alert tones.
+- [x] 3.3 Price comparison and both totals.
+- [x] 3.4 Sticky document column.
+- [x] 3.5 Run the tests and typecheck. Pause for confirmation.
+  - Vitest on `src/features/triage` and `triage-pages.test.tsx`: 185 passed, 4 failed (upload tests that already fail on Node 24: 3 in the route, 1 in `triage-api.test.ts`). Typecheck passed. The e2e was not run, so 3.4 is not verified in a browser.
 
 ## 4. Refactor
 

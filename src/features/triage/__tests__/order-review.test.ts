@@ -30,6 +30,7 @@ const LAMP = {
   codigoErp: "P4004",
   descricao: "Luminária hermética LED 36 W",
   unidade: "UN",
+  precoTabelaCentavos: 8_990,
 };
 
 // Every pending item of ITEMS_OF_EACH_STATUS resolved.
