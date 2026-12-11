@@ -74,7 +74,7 @@ Run on Node 22 in `C:\dev\web-pta-squad-safira-e03`:
 - Specifications: `openspec/changes/handle-contract-notices/specs/sales-dashboard/spec.md`, `openspec/changes/handle-contract-notices/specs/contracts/spec.md`, `openspec/changes/handle-contract-notices/specs/auth/spec.md`
 - Design: `openspec/changes/handle-contract-notices/design.md`
 - Tasks: `openspec/changes/handle-contract-notices/tasks.md`
-- ADRs: ADR-003 (API data shared by features). Backend: change `handle-contract-notices` and its ADR 0012 in `backend-pta-squad-safira`.
+- ADRs: ADR-003 (API data shared by features). Backend: change `handle-contract-notices` and its ADR 0013 in `backend-pta-squad-safira`.
 
 ## Usage
 

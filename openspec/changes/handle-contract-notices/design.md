@@ -32,7 +32,7 @@ They need no new request: the block filters the list the page already reads, bef
 
 ## Risks / Trade-offs
 
-- [Coupled release] → The schema change breaks against the current backend only if the web ships first and the backend never does; both PRs ship together (backend ADR 0012).
+- [Coupled release] → The schema change breaks against the current backend only if the web ships first and the backend never does; both PRs ship together (backend ADR 0013).
 - [Count while loading] → The count is hidden while loading or failing, so a slow server shows no number rather than a stale one.
 
 ## Migration Plan
