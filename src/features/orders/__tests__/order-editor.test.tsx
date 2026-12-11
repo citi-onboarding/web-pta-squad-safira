@@ -21,6 +21,8 @@ import {
   product,
   productPage,
   savedOrder,
+  CONTRACT_WARNING,
+  withExpiredContract,
 } from "./order-test-data";
 import { renderOrder } from "./render-order";
 
@@ -1243,5 +1245,84 @@ describe("phone bar", () => {
       within(bar).getByText(`Disponível ${money(1_200_000)}`),
     ).toBeInTheDocument();
     expect(within(bar).getByRole("button", { name: "Enviar" })).toBeEnabled();
+  });
+});
+
+describe("OrderEditor: expired contract", () => {
+  const reason = "O pedido não pode ser enviado até a renovação do contrato.";
+  const draft = withExpiredContract({ itens: [line(cabo, 2)] });
+
+  it("warns, disables both send buttons, and shows why", async () => {
+    setup({ base: draft });
+
+    expect(await screen.findByText(CONTRACT_WARNING)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Enviar ao ERP" }),
+    ).toBeDisabled();
+    expect(screen.getByText(reason)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Salvar rascunho e sair" }),
+    ).toBeEnabled();
+
+    const bar = within(screen.getByRole("region", { name: "Total e envio" }));
+    const send = bar.getByRole("button", { name: "Enviar" });
+    expect(send).toBeDisabled();
+    expect(bar.getByText("Contrato vencido: envio bloqueado.")).toBeVisible();
+    expect(send).toHaveAccessibleDescription(
+      "Contrato vencido: envio bloqueado.",
+    );
+  });
+
+  it("still saves a quantity change", async () => {
+    const bodies = servePut(draft);
+    const { user } = setup({ base: draft });
+
+    const [quantity] = await screen.findAllByLabelText(
+      `Quantidade de ${cabo.descricao}`,
+    );
+    await user.clear(quantity!);
+    await user.type(quantity!, "3");
+
+    await waitFor(() => {
+      expect(bodies.at(-1)).toEqual([{ produtoId: cabo.id, quantidade: 3 }]);
+    });
+  });
+
+  it("gives the contract reason before the empty order one", async () => {
+    setup({ base: withExpiredContract() });
+
+    expect(await screen.findByText(reason)).toBeVisible();
+    expect(
+      screen.queryByText("Adicione pelo menos um item para enviar."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lets a client without an expired contract send", async () => {
+    setup({ base: order({ itens: [line(cabo, 2)] }) });
+
+    expect(
+      await screen.findByRole("button", { name: "Enviar ao ERP" }),
+    ).toBeEnabled();
+    expect(screen.queryByText(/Contrato/)).not.toBeInTheDocument();
+  });
+
+  it("keeps Tentar de novo enabled after a send error", async () => {
+    setup({
+      base: withExpiredContract({
+        itens: [line(cabo, 2)],
+        status: "ERRO_DE_ENVIO",
+      }),
+    });
+
+    expect(await screen.findByText(CONTRACT_WARNING)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Tentar de novo" }),
+    ).toBeEnabled();
+    expect(
+      screen.getByText("Use “Tentar de novo” para reenviar o pedido."),
+    ).toBeVisible();
+    expect(
+      screen.queryByText("Contrato vencido: envio bloqueado."),
+    ).not.toBeInTheDocument();
   });
 });

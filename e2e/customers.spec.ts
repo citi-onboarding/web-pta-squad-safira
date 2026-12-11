@@ -51,6 +51,7 @@ function profileOf(client: (typeof CLIENTS)[number]) {
   return {
     ...client,
     segmento: "Revenda de materiais elétricos",
+    contratoVencidoEm: null,
     credito: {
       limiteCreditoCentavos: 2_000_000,
       emAbertoCentavos: overLimit ? 1_950_000 : 500_000,

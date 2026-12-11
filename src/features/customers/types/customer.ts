@@ -46,6 +46,9 @@ export const customerProfileSchema = z.object({
   status: clientStatusSchema,
   codigoVendedor: z.string(),
   vendedorNome: z.string().nullable(),
+  // Backend develop 339410f (#64/#65): the day the contract expired, or null.
+  // The server computes it; the portal never compares dates.
+  contratoVencidoEm: z.iso.date().nullable(),
   credito: creditPositionSchema,
   titulosVencidos: z.array(overdueReceivableSchema),
   ultimoPedidoEm: z.iso.datetime({ offset: true }).nullable(),

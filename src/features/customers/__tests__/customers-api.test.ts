@@ -310,3 +310,35 @@ describe("getCustomerOrders", () => {
     ).rejects.toBeInstanceOf(ApiContractError);
   });
 });
+
+describe("getCustomer: expired contract", () => {
+  it.each([["2026-12-09"], [null]])(
+    "reads contratoVencidoEm %s from the profile",
+    async (contratoVencidoEm) => {
+      server.use(
+        http.get(`${API_URL}/clientes/${exemplo.id}`, () =>
+          HttpResponse.json({ ...customerProfile(), contratoVencidoEm }),
+        ),
+      );
+
+      await expect(
+        getCustomer(createTestClient(), exemplo.id),
+      ).resolves.toMatchObject({ contratoVencidoEm });
+    },
+  );
+
+  it("refuses a date that is not a calendar date", async () => {
+    server.use(
+      http.get(`${API_URL}/clientes/${exemplo.id}`, () =>
+        HttpResponse.json({
+          ...customerProfile(),
+          contratoVencidoEm: "09/12/2026",
+        }),
+      ),
+    );
+
+    await expect(
+      getCustomer(createTestClient(), exemplo.id),
+    ).rejects.toBeInstanceOf(ApiContractError);
+  });
+});

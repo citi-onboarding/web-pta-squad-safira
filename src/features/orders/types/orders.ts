@@ -59,6 +59,9 @@ export const orderSchema = z.object({
     codigoErp: z.string(),
     razaoSocial: z.string(),
     status: z.enum(["ATIVO", "BLOQUEADO", "INATIVO"]),
+    // Backend develop 339410f (#64/#65): the day the contract expired, or
+    // null. The server computes it; the portal never compares dates.
+    contratoVencidoEm: z.iso.date().nullable(),
   }),
   vendedor: z.object({
     codigoVendedor: z.string(),
@@ -173,6 +176,12 @@ export const submissionProblemSchema = z.discriminatedUnion("codigo", [
         }),
       )
       .min(1),
+  }),
+  // Backend develop 339410f (#64/#65).
+  z.object({
+    ...submissionProblemBase,
+    codigo: z.literal("CONTRATO_VENCIDO"),
+    contratoVencidoEm: z.iso.date(),
   }),
   // Provisional name in BACK-08; the behavior is final.
   z.object({

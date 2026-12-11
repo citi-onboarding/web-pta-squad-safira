@@ -51,7 +51,7 @@ const failed = {
 
 const order = {
   ...sent,
-  cliente: { ...cliente, status: "ATIVO" },
+  cliente: { ...cliente, status: "ATIVO", contratoVencidoEm: null },
   criadoPor: { id: SESSION.id, nome: SESSION.nome },
   itens: [
     {
@@ -107,6 +107,7 @@ const profile = {
   cidade: "Recife",
   uf: "PE",
   segmento: "Construtora",
+  contratoVencidoEm: null,
   status: "ATIVO",
   codigoVendedor: "V01",
   vendedorNome: "Patrícia Lins",
