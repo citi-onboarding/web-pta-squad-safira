@@ -40,6 +40,7 @@ export function contractItem(
     situacao: "EM_DIA",
     diasAteDataLimite: 60,
     avisoTratadoEm: null,
+    avisoTratadoPorNome: null,
     ...overrides,
   };
 }

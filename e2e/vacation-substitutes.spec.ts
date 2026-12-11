@@ -30,7 +30,19 @@ const substitution = {
   inicio: "2026-12-10",
   fim: "2026-12-11",
   situacao: "EM_VIGOR",
+  motivoSemEfeito: null,
   criadoEm: "2026-12-10T12:00:00.000Z",
+};
+// The substitute was deactivated after it was created.
+const withoutEffect = {
+  ...substitution,
+  vendedor: juliana,
+  substituto: patricia,
+  id: "7b6a5f4e-3d2c-4b1a-8f0e-9d8c7b6a5f4e",
+  inicio: "2026-12-14",
+  fim: "2026-12-18",
+  situacao: "SEM_EFEITO",
+  motivoSemEfeito: "SUBSTITUTO_INATIVO",
 };
 
 const manager = {
@@ -122,7 +134,7 @@ async function simulateApi(page: Page, session: object) {
         ultimaSincronizacaoOk: "2026-12-10T11:00:00.000Z",
         ultimoResultado: "SUCESSO",
       },
-      "/substituicoes": { itens: [substitution] },
+      "/substituicoes": { itens: [substitution, withoutEffect] },
       "/substituicoes/vendedores": [juliana, patricia],
       "/clientes": {
         itens: [client],
@@ -210,6 +222,14 @@ for (const viewport of VIEWPORTS) {
 
         await expect(
           page.getByText("Em vigor").filter({ visible: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByText("Sem efeito").filter({ visible: true }),
+        ).toBeVisible();
+        await expect(
+          page
+            .getByText("O acesso de Patrícia foi desativado.")
+            .filter({ visible: true }),
         ).toBeVisible();
         await expectAccessiblePage(page);
 

@@ -1,3 +1,5 @@
+import type { NoEffectReason } from "./substitutions";
+
 export const SUBSTITUTIONS_TITLE = "Substituições";
 export const SUBSTITUTIONS_TEXT =
   "Quem cobre a carteira de um vendedor durante as férias.";
@@ -10,7 +12,25 @@ export const NO_SUBSTITUTION = "Nenhuma substituição em vigor ou agendada.";
 export const SITUATION_LABELS = {
   EM_VIGOR: "Em vigor",
   AGENDADA: "Agendada",
+  SEM_EFEITO: "Sem efeito",
 } as const;
+
+const deactivated = (nome: string) => `O acesso de ${nome} foi desativado.`;
+const leftTheRole = (nome: string) => `${nome} deixou o papel de vendedor.`;
+
+// Why a substitution gives no coverage; the manager ends it and names another.
+export const noEffectReason = (
+  motivo: NoEffectReason,
+  vendedor: string,
+  substituto: string,
+) =>
+  ({
+    VENDEDOR_INATIVO: deactivated(vendedor),
+    VENDEDOR_NAO_E_VENDEDOR: leftTheRole(vendedor),
+    VENDEDOR_SEM_CODIGO: `${vendedor} está sem o código de vendedor do ERP.`,
+    SUBSTITUTO_INATIVO: deactivated(substituto),
+    SUBSTITUTO_NAO_E_VENDEDOR: leftTheRole(substituto),
+  })[motivo];
 
 export const SALESPERSON_FIELD = "Vendedor";
 export const SUBSTITUTE_FIELD = "Substituto";

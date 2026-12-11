@@ -24,6 +24,7 @@ export const inForce: Substitution = {
   inicio: "2026-12-10",
   fim: "2026-12-11",
   situacao: "EM_VIGOR",
+  motivoSemEfeito: null,
   criadoEm: "2026-12-10T12:00:00.000Z",
 };
 
@@ -35,6 +36,19 @@ export const scheduled: Substitution = {
   inicio: "2027-01-04",
   fim: "2027-01-15",
   situacao: "AGENDADA",
+  motivoSemEfeito: null,
+  criadoEm: "2026-12-10T12:00:00.000Z",
+};
+
+// The substitute was deactivated after the substitution was created.
+export const withoutEffect: Substitution = {
+  id: "7b6a5f4e-3d2c-4b1a-8f0e-9d8c7b6a5f4e",
+  vendedor: patricia,
+  substituto: juliana,
+  inicio: "2026-12-14",
+  fim: "2026-12-18",
+  situacao: "SEM_EFEITO",
+  motivoSemEfeito: "SUBSTITUTO_INATIVO",
   criadoEm: "2026-12-10T12:00:00.000Z",
 };
 
