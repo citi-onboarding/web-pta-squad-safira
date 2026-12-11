@@ -221,6 +221,89 @@ describe("salesperson's high-risk block on the client list", () => {
   });
 });
 
+// PM, 11/12: one line per client, the first five, and "Ver mais".
+describe("compact salesperson's block", () => {
+  function highRisks(count: number) {
+    return Array.from({ length: count }, (_, index) => {
+      const n = String(index + 1).padStart(3, "0");
+      return highRisk({
+        riscoId: `019a0000-0000-7000-8000-000000000${n}`,
+        cliente: {
+          id: `019a0000-0000-7000-8000-000000001${n}`,
+          codigoErp: `C9${n}`,
+          razaoSocial: `Cliente ${String(index + 1)} Ltda`,
+          segmento: "Construtora",
+        },
+      });
+    });
+  }
+
+  function names(entries: HTMLElement[]) {
+    return entries.map((entry) => within(entry).getByRole("link").textContent);
+  }
+
+  it("shows the first five clients and how many more there are", async () => {
+    answerList(() => riskList(highRisks(7)));
+    renderAt("/clientes");
+
+    const entries = await findEntries();
+    expect(names(entries)).toEqual([
+      "Cliente 1 Ltda",
+      "Cliente 2 Ltda",
+      "Cliente 3 Ltda",
+      "Cliente 4 Ltda",
+      "Cliente 5 Ltda",
+    ]);
+    expect(
+      (await findBlock()).getByRole("button", { name: "Ver mais 2 casos" }),
+    ).toBeVisible();
+  });
+
+  it("shows the other cases with the focus on the sixth, then fewer again", async () => {
+    const user = userEvent.setup();
+    answerList(() => riskList(highRisks(7)));
+    renderAt("/clientes");
+    const block = await findBlock();
+    await findEntries();
+
+    await user.click(block.getByRole("button", { name: "Ver mais 2 casos" }));
+
+    expect(names(await findEntries())).toHaveLength(7);
+    expect(block.getByRole("link", { name: "Cliente 6 Ltda" })).toHaveFocus();
+    await user.click(block.getByRole("button", { name: "Ver menos" }));
+    expect(names(await findEntries())).toHaveLength(5);
+  });
+
+  it.each([
+    [5, null],
+    [6, "Ver mais 1 caso"],
+  ])("with %s clients shows %s", async (count, label) => {
+    answerList(() => riskList(highRisks(count)));
+    renderAt("/clientes");
+
+    expect(await findEntries()).toHaveLength(5);
+    const block = await findBlock();
+    if (label === null) {
+      expect(
+        block.queryByRole("button", { name: /Ver mais/ }),
+      ).not.toBeInTheDocument();
+    } else {
+      expect(block.getByRole("button", { name: label })).toBeVisible();
+    }
+  });
+
+  it("keeps the full reason as the title of the line's reason", async () => {
+    answerList();
+    renderAt("/clientes");
+
+    const entry = await findEntryOf("Construtora Exemplo Ltda");
+    expect(entry.getByText("Está há 75 dias sem comprar.")).toHaveAttribute(
+      "title",
+      "Está há 75 dias sem comprar.",
+    );
+  });
+});
+
 describe("contact state in the salesperson's block", () => {
   it("shows the deadline of a contact still on time", async () => {
     answerList();
