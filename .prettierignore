@@ -10,5 +10,9 @@ test-results
 .agents/skills/openspec-*
 .claude/skills/openspec-*
 
+# Skill de video copiada de fora, com estilo e ambiente Node proprios.
+.agents/skills/video-arquitetura-citi
+.claude/skills/video-arquitetura-citi
+
 # Local cache of the impeccable design skill (ignored by Git)
 .impeccable/

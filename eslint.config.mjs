@@ -69,5 +69,7 @@ export default defineConfig([
     "playwright-report/**",
     "test-results/**",
     "tests/architecture/fixtures/**",
+    ".agents/skills/video-arquitetura-citi/**",
+    ".claude/skills/video-arquitetura-citi/**",
   ]),
 ]);
