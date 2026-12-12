@@ -13,6 +13,7 @@ import {
   JACANA_FILHO,
   BREAKER,
   CONTRACT_PROPOSAL,
+  ESCARPA,
   ITEMS_OF_EACH_STATUS,
   ORDER_ID,
   TRIAGE_ID,
@@ -1768,7 +1769,11 @@ function proposalResult(
   proposal: object = CONTRACT_PROPOSAL,
   overrides: object = {},
 ): TriageResult {
-  return contractResult({ contrato: proposal, ...overrides } as never);
+  return contractResult({
+    cliente: chosenClient(ESCARPA),
+    contrato: proposal,
+    ...overrides,
+  } as never);
 }
 
 const checkButton = () =>
@@ -1813,6 +1818,42 @@ describe("contract proposal", () => {
     expect(screen.getByText(COMPUTED_END)).toBeVisible();
   });
 
+  it("summarizes the proposal as in the prototype", async () => {
+    serveTriage(proposalResult());
+    renderAt(RESULT_PATH, "VENDEDOR");
+
+    expect(
+      await screen.findByText(
+        "Proposta do agente: cadastrar o contrato CT-2026-014",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Construtora Escarpa S.A. · vigência de 15/01/2026 a 14/01/2027 · aviso prévio de 30 dias · renovação automática",
+      ),
+    ).toBeVisible();
+  });
+
+  it("summarizes a proposal without a client or renewal", async () => {
+    serveTriage(
+      proposalResult(
+        {
+          ...CONTRACT_PROPOSAL,
+          cliente: null,
+          renovacaoAutomatica: false,
+        },
+        { cliente: null },
+      ),
+    );
+    renderAt(RESULT_PATH, "GERENTE");
+
+    expect(
+      await screen.findByText(
+        "Cliente não identificado · vigência de 15/01/2026 a 14/01/2027 · aviso prévio de 30 dias",
+      ),
+    ).toBeVisible();
+  });
+
   it("shows no alert and no note for a plain proposal", async () => {
     serveTriage(
       proposalResult({ ...CONTRACT_PROPOSAL, fimCalculadoPelaVigencia: false }),
@@ -1849,7 +1890,11 @@ describe("contract proposal", () => {
 
     const field = (name: string) => screen.getByRole("textbox", { name });
     expect(field("Número do contrato")).toHaveValue("CT-2026-014");
-    expect(screen.getByText("Construtora Escarpa S.A. · C9002")).toBeVisible();
+    const form = field("Número do contrato").closest("form");
+    expect(form).not.toBeNull();
+    expect(
+      within(form as HTMLElement).getByText("Construtora Escarpa S.A. · C9002"),
+    ).toBeVisible();
     expect(field("Início da vigência")).toHaveValue("15/01/2026");
     expect(field("Fim da vigência")).toHaveValue("14/01/2027");
     expect(field("Aviso prévio (dias)")).toHaveValue("30");
@@ -1989,7 +2034,9 @@ describe("contract proposal", () => {
       renderAt(RESULT_PATH, "GERENTE");
 
       expect(
-        await screen.findByText("Proposta do agente: cadastrar o contrato"),
+        await screen.findByText(
+          "Proposta do agente: cadastrar o contrato CT-2026-014",
+        ),
       ).toBeVisible();
       expect(checkButton()).not.toBeInTheDocument();
     },

@@ -5,7 +5,7 @@
 When the contract review form saves a contract with its document and the server refuses the document, the portal SHALL choose the message by `codigo`, never by its text, show it above the form, and keep the values:
 
 - `DOCUMENTO_JA_CONFIRMADO` shows "Este documento já foi cadastrado como contrato.";
-- `DOCUMENTO_INVALIDO` shows "Este documento não pode mais virar contrato. Abra a triagem de novo.".
+- `DOCUMENTO_INVALIDO` shows "Não foi possível cadastrar o contrato a partir deste documento.".
 
 #### Scenario: Document already confirmed
 
@@ -15,7 +15,7 @@ When the contract review form saves a contract with its document and the server 
 #### Scenario: Document no longer valid
 
 - **WHEN** the server answers 422 with `codigo` `DOCUMENTO_INVALIDO`
-- **THEN** the form shows "Este documento não pode mais virar contrato. Abra a triagem de novo." and keeps the values
+- **THEN** the form shows "Não foi possível cadastrar o contrato a partir deste documento." and keeps the values
 
 ### Requirement: Discard where the review was opened
 

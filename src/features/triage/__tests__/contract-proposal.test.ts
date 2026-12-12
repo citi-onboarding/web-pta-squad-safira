@@ -4,12 +4,18 @@ import { contractReviewValues } from "../lib/contract-proposal";
 import type { TriageResult } from "../types/triage";
 import {
   CONTRACT_PROPOSAL,
+  ESCARPA,
+  JACANA,
   TRIAGE_ID,
+  chosenClient,
   contractResult,
 } from "./triage-test-data";
 
 function withProposal(proposal: object = CONTRACT_PROPOSAL): TriageResult {
-  return contractResult({ contrato: proposal } as never);
+  return contractResult({
+    cliente: chosenClient(ESCARPA),
+    contrato: proposal,
+  } as never);
 }
 
 describe("contractReviewValues", () => {
@@ -59,8 +65,32 @@ describe("contractReviewValues", () => {
       avisoPrevioDias: "aviso de 60 dias",
       renovacaoAutomatica: "renova-se automaticamente",
       prazoPagamentoDias: "pagamento em 28 dias",
-      volumeMinimoCentavos: "mínimo de R$ 12.500,00 por mês",
+      volumeMinimo: "mínimo de R$ 12.500,00 por mês",
     });
+  });
+
+  it("takes the client the triage shows over the proposed one", () => {
+    const result = contractResult({
+      cliente: chosenClient(JACANA),
+      contrato: CONTRACT_PROPOSAL,
+    } as never);
+
+    expect(contractReviewValues(result)?.cliente).toEqual({
+      id: JACANA.id,
+      codigoErp: JACANA.codigoErp,
+      razaoSocial: JACANA.razaoSocial,
+    });
+  });
+
+  it("keeps the proposed client when the triage has none", () => {
+    const result = contractResult({
+      cliente: null,
+      contrato: CONTRACT_PROPOSAL,
+    } as never);
+
+    expect(contractReviewValues(result)?.cliente).toEqual(
+      CONTRACT_PROPOSAL.cliente,
+    );
   });
 
   it("gives nothing for a triage without a proposal", () => {

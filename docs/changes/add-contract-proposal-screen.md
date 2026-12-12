@@ -17,7 +17,7 @@ The sales manager registers a supply contract from its PDF without searching the
 ## Change made
 
 - The triage reads `contrato` with a strict schema copied from the backend `TriageContract` (branch `feat/contractProposal`), instead of an opaque object.
-- A `CONTRATO` triage shows, under "Proposta do agente: cadastrar o contrato", the registry alerts with the server's text, the addendum note, and the computed-end note.
+- A `CONTRATO` triage shows, under "Proposta do agente: cadastrar o contrato {número}", the summary line of the prototype (client, term, notice period, renewal), the registry alerts with the server's text, the addendum note, and the computed-end note.
 - "Conferir o cadastro" (GERENTE, triage waiting for confirmation, with a proposal) opens the existing `ContractReviewForm` beside the PDF. The triage maps its proposal to the form's values (`src/features/triage/lib/contract-proposal.ts`); the triage page in `src/app` composes the form through the `ContractReview` component prop, so neither feature imports the other.
 - `ContractReviewForm` gains two optional props: `onDiscard` (the confirmed discard is handed back instead of opening `/contratos`) and `onSaved` (told once the server accepts the contract). The triage uses `onSaved` to invalidate its own query, because the portal keeps queries fresh for 60 seconds.
 - Save refusals `DOCUMENTO_JA_CONFIRMADO` (409) and `DOCUMENTO_INVALIDO` (422) get their own messages.

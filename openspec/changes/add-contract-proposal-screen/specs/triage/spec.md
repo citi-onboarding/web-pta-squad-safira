@@ -2,13 +2,20 @@
 
 ### Requirement: Contract proposal
 
-A `CONTRATO` triage SHALL show, under "Proposta do agente: cadastrar o contrato", the agent's contract proposal when the server sends one:
+A `CONTRATO` triage SHALL show, under "Proposta do agente: cadastrar o contrato {número}", the agent's contract proposal when the server sends one:
+
+- a summary line, as in the prototype: the client's name (or "Cliente não identificado"), "vigência de {início} a {fim}" as dd/mm/aaaa, "aviso prévio de {N} dias", and "renovação automática" when the contract renews, joined by " · ";
 
 - each registry alert of the proposal (`CONTRATO_JA_CADASTRADO`, `CONTRATO_LIDO_JA_TERMINOU`, `PRAZO_DE_PAGAMENTO_A_CONFERIR`) as an alert with the server's `detalhe`, in the server's order;
 - when the contract has an addendum, "Este contrato tem termo aditivo. Valem a vigência e as condições do aditivo mais recente.";
 - when the end was computed from a term in months, "O fim da vigência foi calculado pela duração em meses. Confira no contrato.".
 
 The portal SHALL read the proposal with the server's exact shape; a proposal in another shape SHALL fail the read. A `CONTRATO` triage without a proposal SHALL show only the title and, for a VENDEDOR, "Quem cadastra contratos é a gerente comercial.".
+
+#### Scenario: Proposal summary
+
+- **WHEN** the proposal is for "CT-2026-014", client "Construtora Escarpa S.A.", from 2026-01-15 to 2027-01-14, 30 days of notice, with automatic renewal
+- **THEN** the title reads "Proposta do agente: cadastrar o contrato CT-2026-014" and the summary reads "Construtora Escarpa S.A. · vigência de 15/01/2026 a 14/01/2027 · aviso prévio de 30 dias · renovação automática"
 
 #### Scenario: Registry alerts
 

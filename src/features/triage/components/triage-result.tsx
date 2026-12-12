@@ -10,7 +10,7 @@ import { ErrorState } from "@/shared/components/ui/error-state";
 import { LoadingState } from "@/shared/components/ui/loading-state";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
-import { contractReviewValues } from "../lib/contract-proposal";
+import { contractReviewValues, proposalClient } from "../lib/contract-proposal";
 import type { ContractProposalValues } from "../lib/contract-proposal";
 import type { ItemReview, ItemReviews } from "../lib/order-review";
 import { isNotFound } from "../lib/triage-problems";
@@ -23,6 +23,7 @@ import {
   CONTRACT_BY_MANAGER,
   CONTRACT_COMPUTED_END,
   CONTRACT_PROPOSAL,
+  contractSummary,
   DISCARDED,
   OTHER_DOCUMENT,
   RESULT_FAILED,
@@ -233,7 +234,19 @@ function ResultView({
         {result.tipo === "CONTRATO" ? (
           <section aria-label="Contrato" className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
-              <p className="text-title-3 font-semibold">{CONTRACT_PROPOSAL}</p>
+              <p className="text-title-3 font-semibold">
+                {proposal
+                  ? `${CONTRACT_PROPOSAL} ${proposal.numero}`
+                  : CONTRACT_PROPOSAL}
+              </p>
+              {proposal ? (
+                <p className="text-body">
+                  {contractSummary({
+                    ...proposal,
+                    cliente: proposalClient(result),
+                  })}
+                </p>
+              ) : null}
               {role === "VENDEDOR" ? (
                 <p className="text-body text-muted">{CONTRACT_BY_MANAGER}</p>
               ) : null}

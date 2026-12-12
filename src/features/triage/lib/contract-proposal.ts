@@ -7,7 +7,7 @@ const EXCERPT_FIELDS = {
   avisoPrevioDias: "avisoPrevio",
   renovacaoAutomatica: "renovacao",
   prazoPagamentoDias: "prazoPagamento",
-  volumeMinimoCentavos: "volumeMinimo",
+  volumeMinimo: "volumeMinimo",
 } as const satisfies Record<string, keyof TriageContract["trechos"]>;
 
 type ExcerptField = keyof typeof EXCERPT_FIELDS;
@@ -27,6 +27,18 @@ export type ContractProposalValues = Omit<
   documentoId: string;
   trechos: Partial<Record<ExcerptField, string>>;
 };
+
+// The contract's client: the one the triage shows, which the person may have
+// picked or replaced above the proposal, else the one the agent proposed.
+export function proposalClient(
+  result: TriageResult,
+): TriageContract["cliente"] {
+  if (result.cliente !== null) {
+    const { id, codigoErp, razaoSocial } = result.cliente;
+    return { id, codigoErp, razaoSocial };
+  }
+  return result.contrato?.cliente ?? null;
+}
 
 // `null` when the triage carries no proposal.
 export function contractReviewValues(
@@ -48,7 +60,7 @@ export function contractReviewValues(
   }
   return {
     numero: proposal.numero,
-    cliente: proposal.cliente,
+    cliente: proposalClient(result),
     inicio: proposal.inicio,
     fim: proposal.fim,
     avisoPrevioDias: proposal.avisoPrevioDias,

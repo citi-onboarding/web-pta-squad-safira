@@ -8,7 +8,7 @@ export const CONTRACT_SAVE_MESSAGES: Record<ContractSaveProblem, string> = {
     "O PDF deste contrato não foi encontrado. Envie o contrato de novo pela triagem.",
   DOCUMENTO_JA_CONFIRMADO: "Este documento já foi cadastrado como contrato.",
   DOCUMENTO_INVALIDO:
-    "Este documento não pode mais virar contrato. Abra a triagem de novo.",
+    "Não foi possível cadastrar o contrato a partir deste documento.",
   FIM_INVALIDO:
     "Confira o fim da vigência: ele não pode ser antes do início, nem deixar a data limite antes do ano 1.",
 };

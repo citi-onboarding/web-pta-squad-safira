@@ -35,6 +35,17 @@ export const JACANA_FILHO = {
   codigoVendedor: "Carlos Souza",
 };
 
+// The client of the contract proposal (IA-04).
+export const ESCARPA = {
+  id: "20000000-0000-4000-8000-000000000002",
+  codigoErp: "C9002",
+  razaoSocial: "Construtora Escarpa S.A.",
+  cnpj: "44555666000199",
+  cidade: "Recife",
+  uf: "PE",
+  codigoVendedor: "Patrícia Lins",
+};
+
 export function chosenClient(
   base: typeof JACANA = JACANA,
   overrides: Partial<{

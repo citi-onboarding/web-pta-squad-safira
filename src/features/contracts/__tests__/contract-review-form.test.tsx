@@ -660,7 +660,7 @@ describe("contract review form", () => {
       [
         422,
         "DOCUMENTO_INVALIDO",
-        "Este documento não pode mais virar contrato. Abra a triagem de novo.",
+        "Não foi possível cadastrar o contrato a partir deste documento.",
       ],
     ])(
       "shows a %i %s in a banner and keeps the values",
