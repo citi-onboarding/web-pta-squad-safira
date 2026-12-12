@@ -119,6 +119,50 @@ export const triageOrderSchema = z.strictObject({
   temItemNoCatalogo: z.boolean(),
 });
 
+// The contract proposal of a CONTRATO triage (IA-04): TriageContract of the
+// backend change add-contract-proposal (branch feat/contractProposal). Dates
+// and the deadline are computed by the server (RN-11, RN-19).
+const excerpt = z.string().max(300).nullable();
+
+export const triageContractSchema = z.strictObject({
+  numero: z.string(),
+  cliente: z
+    .strictObject({
+      id: z.uuid(),
+      codigoErp: z.string(),
+      razaoSocial: z.string(),
+    })
+    .nullable(),
+  inicio: z.iso.date(),
+  fim: z.iso.date(),
+  fimCalculadoPelaVigencia: z.boolean(),
+  avisoPrevioDias: z.int().min(0),
+  renovacaoAutomatica: z.boolean(),
+  prazoPagamentoDias: z.int().min(0).nullable(),
+  prazoPagamentoNoDocumento: z.string().nullable(),
+  volumeMinimoCentavos: z.int().min(0).nullable(),
+  temAditivo: z.boolean(),
+  antecedenciaAvisoDias: z.literal(30),
+  dataLimiteAviso: z.iso.date(),
+  trechos: z.strictObject({
+    fim: excerpt,
+    avisoPrevio: excerpt,
+    renovacao: excerpt,
+    prazoPagamento: excerpt,
+    volumeMinimo: excerpt,
+  }),
+  alertas: z.array(
+    z.strictObject({
+      categoria: z.enum([
+        "CONTRATO_JA_CADASTRADO",
+        "CONTRATO_LIDO_JA_TERMINOU",
+        "PRAZO_DE_PAGAMENTO_A_CONFERIR",
+      ]),
+      detalhe: z.string(),
+    }),
+  ),
+});
+
 const documentType = z.enum(["PEDIDO", "CONTRATO", "OUTRO"]);
 const reason = z.string().min(1).max(300);
 
@@ -135,9 +179,7 @@ const commonShape = {
   alertas: z.array(clientAlertSchema),
   passos: z.array(stepSchema),
   pedido: triageOrderSchema.nullable(),
-  // The contract proposal of a CONTRATO triage (IA-04, backend #75). The
-  // review screen of S3T16 reads it; until then the result only accepts it.
-  contrato: z.looseObject({}).nullable(),
+  contrato: triageContractSchema.nullable(),
 };
 
 // The three shapes of TriageResult, by `situacao`.
@@ -174,6 +216,7 @@ export type TriageClient = z.infer<typeof triageClientSchema>;
 export type TriageProduct = z.infer<typeof triageProductSchema>;
 export type TriageOrderItem = z.infer<typeof triageOrderItemSchema>;
 export type TriageOrder = z.infer<typeof triageOrderSchema>;
+export type TriageContract = z.infer<typeof triageContractSchema>;
 export type TriageResult = z.infer<typeof triageResultSchema>;
 export type TriageObservation = TriageResult["observacoes"][number];
 export type TriageClientAlert = TriageResult["alertas"][number];

@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { server } from "@/shared/testing/msw/server";
@@ -46,7 +46,11 @@ beforeEach(() => {
   sent = [];
 });
 
-function renderForm(initialValues: ContractReviewValues = EXAMPLE) {
+function renderForm(
+  initialValues: ContractReviewValues = EXAMPLE,
+  onDiscard?: () => void,
+  onSaved?: () => void,
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -58,6 +62,8 @@ function renderForm(initialValues: ContractReviewValues = EXAMPLE) {
           <ContractReviewForm
             client={createApiClient({ baseUrl: API_URL })}
             initialValues={initialValues}
+            onDiscard={onDiscard}
+            onSaved={onSaved}
           />
         ),
       },
@@ -643,6 +649,34 @@ describe("contract review form", () => {
       expect(field("Número do contrato")).toHaveValue("CT-EX-01");
     });
 
+    // IA-04: the triage's document was already confirmed, or can no longer
+    // become a contract.
+    it.each([
+      [
+        409,
+        "DOCUMENTO_JA_CONFIRMADO",
+        "Este documento já foi cadastrado como contrato.",
+      ],
+      [
+        422,
+        "DOCUMENTO_INVALIDO",
+        "Não foi possível cadastrar o contrato a partir deste documento.",
+      ],
+    ])(
+      "shows a %i %s in a banner and keeps the values",
+      async (status, codigo, message) => {
+        serveContracts(refuse(status, { codigo }));
+        renderForm();
+        const user = userEvent.setup({ delay: null });
+
+        await user.click(save());
+
+        expect(await screen.findByText(message)).toBeVisible();
+        expect(field("Número do contrato")).toHaveValue("CT-EX-01");
+        expect(field("Fim da vigência")).toHaveValue("14/01/2027");
+      },
+    );
+
     it("clears the client the server did not find and marks Cliente", async () => {
       serveContracts(refuse(422, { codigo: "CLIENTE_NAO_ENCONTRADO" }));
       renderForm();
@@ -733,6 +767,20 @@ describe("contract review form", () => {
     });
   });
 
+  it("tells the page that opened it once the contract is saved", async () => {
+    serveContracts();
+    const onSaved = vi.fn();
+    const { router } = renderForm(EXAMPLE, undefined, onSaved);
+    const user = userEvent.setup({ delay: null });
+
+    await user.click(save());
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/contratos");
+    });
+    expect(onSaved).toHaveBeenCalledOnce();
+  });
+
   describe("discarding", () => {
     it("asks on the screen and goes to the list without sending", async () => {
       serveContracts();
@@ -752,6 +800,24 @@ describe("contract review form", () => {
 
       expect(await screen.findByText("Lista de contratos")).toBeVisible();
       expect(router.state.location.pathname).toBe("/contratos");
+      expect(sent).toEqual([]);
+    });
+
+    it("hands the discard to the page that opened it", async () => {
+      serveContracts();
+      const onDiscard = vi.fn();
+      const { router } = renderForm(EXAMPLE, onDiscard);
+      const user = userEvent.setup({ delay: null });
+
+      await user.click(screen.getByRole("button", { name: "Descartar" }));
+      await user.click(
+        within(
+          screen.getByRole("group", { name: "Descartar este contrato?" }),
+        ).getByRole("button", { name: "Descartar" }),
+      );
+
+      expect(onDiscard).toHaveBeenCalledOnce();
+      expect(router.state.location.pathname).toBe("/conferir");
       expect(sent).toEqual([]);
     });
 

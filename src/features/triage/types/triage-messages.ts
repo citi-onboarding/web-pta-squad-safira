@@ -1,6 +1,8 @@
 // Interface texts of the triage. The task, the prototype, and the proposals
 // sent to the PM (design, "Questions to the PM").
 
+import { formatDate } from "@/shared/lib/format-date";
+
 export const PAGE_TEXT =
   "Envie qualquer documento que um cliente mandou. O agente diz se é pedido, contrato ou outro documento, e de qual cliente, consulta o portal e propõe o que fazer. Nada é gravado nem enviado sem a sua confirmação.";
 export const UPLOAD_LIMITS =
@@ -80,6 +82,7 @@ export const CONFIRM_NOTE =
 export const TOO_MANY_LINES =
   "O pedido passa de 50 itens. Remova itens para continuar.";
 export const ALREADY_ORDER = "Este documento já virou um pedido.";
+export const ALREADY_CONTRACT = "Este documento já virou um contrato.";
 export const DOCUMENT_REFUSED =
   "Não foi possível montar o pedido a partir deste documento.";
 export const CONFIRM_FAILED =
@@ -91,11 +94,36 @@ export const ITEMS_NOT_COPIED =
 export const CONTRACT_PROPOSAL = "Proposta do agente: cadastrar o contrato";
 export const CONTRACT_BY_MANAGER =
   "Quem cadastra contratos é a gerente comercial.";
+export const CHECK_CONTRACT = "Conferir o cadastro";
+export const CONTRACT_ADDENDUM =
+  "Este contrato tem termo aditivo. Valem a vigência e as condições do aditivo mais recente.";
+export const CONTRACT_COMPUTED_END =
+  "O fim da vigência foi calculado pela duração em meses. Confira no contrato.";
 export const OTHER_DOCUMENT = "Este documento não é pedido nem contrato.";
 
 export const DISCARDED = "Este documento foi descartado.";
 export const DISCARD_FAILED =
   "Não foi possível descartar a triagem. Tente de novo.";
+
+// The proposal line of the prototype: client, term, notice period and renewal,
+// with the dates as dd/mm/aaaa (US-020, criterion 3).
+export function contractSummary(proposal: {
+  cliente: { razaoSocial: string } | null;
+  inicio: string;
+  fim: string;
+  avisoPrevioDias: number;
+  renovacaoAutomatica: boolean;
+}) {
+  const parts = [
+    proposal.cliente?.razaoSocial ?? "Cliente não identificado",
+    `vigência de ${formatDate(proposal.inicio)} a ${formatDate(proposal.fim)}`,
+    `aviso prévio de ${String(proposal.avisoPrevioDias)} ${proposal.avisoPrevioDias === 1 ? "dia" : "dias"}`,
+  ];
+  if (proposal.renovacaoAutomatica) {
+    parts.push("renovação automática");
+  }
+  return parts.join(" · ");
+}
 
 export function otherPortfolio(vendedor: string) {
   return `Este cliente é da carteira de ${vendedor}. Só o vendedor da carteira ou a gerente monta o pedido.`;

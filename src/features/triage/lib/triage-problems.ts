@@ -61,6 +61,8 @@ export function confirmProblem(error: unknown): ConfirmProblem | null {
 const BLOCKING_ALERTS = new Set([
   "CLIENTE_BLOQUEADO",
   "CLIENTE_INATIVO",
+  // Saving the proposal's number again is refused (409).
+  "CONTRATO_JA_CADASTRADO",
   "CONTRATO_VENCIDO",
   "PRODUTO_INATIVO",
   "TOTAL_ACIMA_DO_LIMITE",

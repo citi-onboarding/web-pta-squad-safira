@@ -48,6 +48,10 @@ export const contractCreateProblemSchema = z.object({
     "CONTRATO_JA_CADASTRADO",
     "CLIENTE_NAO_ENCONTRADO",
     "DOCUMENTO_NAO_ENCONTRADO",
+    // IA-04: the triage's document was already confirmed (409), or is not a
+    // contract waiting for confirmation any more (422).
+    "DOCUMENTO_JA_CONFIRMADO",
+    "DOCUMENTO_INVALIDO",
   ]),
 });
 

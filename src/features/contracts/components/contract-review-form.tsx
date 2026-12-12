@@ -46,6 +46,12 @@ const YES_NO = [
 type ContractReviewFormProps = {
   client: ApiClient;
   initialValues: ContractReviewValues;
+  // Handles the confirmed discard where the review was opened (the triage);
+  // without it, the discard opens the contract list.
+  onDiscard?: () => void;
+  // Told once the server accepts the contract, before the list opens: the
+  // triage reads its document again.
+  onSaved?: () => void;
 };
 
 // The review of a contract read from its PDF: the manager checks every
@@ -54,6 +60,8 @@ type ContractReviewFormProps = {
 export function ContractReviewForm({
   client,
   initialValues,
+  onDiscard,
+  onSaved,
 }: ContractReviewFormProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -85,6 +93,7 @@ export function ContractReviewForm({
       void queryClient.invalidateQueries({ queryKey: CONTRACTS_KEY });
       // The dashboard box and the menu count follow the saved contract (E03).
       void queryClient.invalidateQueries({ queryKey: NOTICES_KEY });
+      onSaved?.();
       void navigate(CONTRACTS_PATH);
     },
     onError: (error) => {
@@ -320,7 +329,11 @@ export function ContractReviewForm({
             <Button
               variant="secondary"
               onClick={() => {
-                void navigate(CONTRACTS_PATH);
+                if (onDiscard) {
+                  onDiscard();
+                } else {
+                  void navigate(CONTRACTS_PATH);
+                }
               }}
             >
               Descartar

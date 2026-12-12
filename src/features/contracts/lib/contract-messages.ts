@@ -6,6 +6,9 @@ export const CONTRACT_SAVE_MESSAGES: Record<ContractSaveProblem, string> = {
     "O cliente escolhido não foi encontrado. Escolha o cliente de novo.",
   DOCUMENTO_NAO_ENCONTRADO:
     "O PDF deste contrato não foi encontrado. Envie o contrato de novo pela triagem.",
+  DOCUMENTO_JA_CONFIRMADO: "Este documento já foi cadastrado como contrato.",
+  DOCUMENTO_INVALIDO:
+    "Não foi possível cadastrar o contrato a partir deste documento.",
   FIM_INVALIDO:
     "Confira o fim da vigência: ele não pode ser antes do início, nem deixar a data limite antes do ano 1.",
 };
