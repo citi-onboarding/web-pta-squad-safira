@@ -1970,9 +1970,12 @@ describe("contract proposal", () => {
     });
     await router.navigate(RESULT_PATH);
 
-    expect(
-      await screen.findByText("Este documento já virou um contrato."),
-    ).toBeVisible();
+    // The page may render the cached triage before the new read lands.
+    await waitFor(() => {
+      expect(
+        screen.getByText("Este documento já virou um contrato."),
+      ).toBeVisible();
+    });
     expect(checkButton()).not.toBeInTheDocument();
   });
 
